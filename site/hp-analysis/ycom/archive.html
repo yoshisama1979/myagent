@@ -176,6 +176,45 @@
   </div>
 
   <section class="border-2 border-gray-400 rounded-lg p-5 mb-6 bg-white">
+    <h3 class="text-xl font-semibold mb-1">Cycle 136 — 2026-11-05（y-com.info・<strong class="text-sky-700">定例（5日ごと）＋11/1 社長方針の反映＋10月の対応実績</strong>）</h3>
+    <p class="text-xs text-gray-500 mb-3">起動＝cron 02:00:06（<span class="font-mono">claude -p /hp-loop ycom</span>・制限40分）。データ＝GSC ✅（28日 10/8〜11/5）／GA4 ✅（10月）／Google広告 ✅（停止確認）／Clarity ✅／本番GET ✅／受信箱 ✅（新着0）。判断待ちの門番＝5/15（起票可）。</p>
+
+    <div class="bg-indigo-50 border-2 border-indigo-300 rounded p-3 mb-3">
+      <p class="text-sm font-bold text-indigo-900 mb-1">① 11/1 のご方針（D-035）をレンズにして、生きている提案を並べ直しました</p>
+      <p class="text-sm text-gray-800 mb-2">出典＝<span class="font-mono">from-president.md</span> の「2026-11-01 triage」節と「2026-11-01（board・D-035 便）」節（対応：Cycle 136）。board の補足どおり<strong>入口は閉じず、受注の線だけを変える</strong>読み方にしました。</p>
+      <table class="w-full text-sm border-collapse mb-1">
+        <thead><tr class="text-left border-b border-indigo-300 text-indigo-900"><th class="py-1 pr-3">扱い</th><th class="py-1 pr-3">提案</th><th class="py-1 pr-3">理由</th></tr></thead>
+        <tbody>
+          <tr class="border-b border-indigo-100"><td class="py-1 pr-3 font-bold text-rose-700">撤回</td><td class="py-1 pr-3">R-050・R-051・R-052・R-053（広告）</td><td class="py-1 pr-3">「制作の問い合わせを広告で増やす」前提。11/1「今の案のままでは進めない」。開発側への R-050 依頼は取り下げを同送</td></tr>
+          <tr class="border-b border-indigo-100"><td class="py-1 pr-3 font-bold text-gray-700">集約</td><td class="py-1 pr-3">R-054</td><td class="py-1 pr-3">撤回4件の学び3点＋LP 3枚の件を、AIチャット広告の組み直しへの引き継ぎとして1本に</td></tr>
+          <tr class="border-b border-indigo-100"><td class="py-1 pr-3 font-bold text-emerald-700">上げる候補</td><td class="py-1 pr-3">R-040・R-048・R-031・R-049</td><td class="py-1 pr-3">コーディング受託（提携ページ）・AI・システム実績・保守運用＝「積極的に受ける」側。<strong>正式な並べ替えは Q-021 のご回答後</strong></td></tr>
+          <tr><td class="py-1 pr-3 font-bold text-amber-700">下げる候補</td><td class="py-1 pr-3">R-055（料金表）</td><td class="py-1 pr-3">ホームページ制作の単価で来る人の受け皿。閉じない（入口は広いまま）</td></tr>
+        </tbody>
+      </table>
+      <p class="text-xs text-gray-600">R-023（計測の「正」）・R-056（CV 3層）は方針に関係なく必要な土台なので据え置き。ただし R-023 の最後の手順「月約93件の問い合わせを Google広告へつなぐ」は、旧広告案の前提だったため<strong>手順から外しました</strong>（組み直しの設計で改めて決める）。</p>
+    </div>
+
+    <div class="bg-sky-50 border border-sky-300 rounded p-3 mb-3">
+      <p class="text-sm font-bold text-sky-900 mb-1">② 方針に沿う入口が、すでに検索に出ているのに沈んでいる＝「コーディング 外注 大阪」</p>
+      <p class="text-sm text-gray-800">提携ページ（<span class="font-mono">/partners/alliance.html</span>）の90日の検索語＝<strong>「コーディング 外注 大阪」117表示・22.8位・0クリック</strong>（このページの最大の語）。ほかは「ホームページ運営支援 大阪」71・「運用代行 大阪」70（ともに0クリック）。ページの題は「大阪でホームページ制作の下請け、外注、提携先をお探しなら」＝<strong>「コーディング」という言葉が題に無い</strong>。28日では 120表示・16.8位・0クリック。<br>
+      <span class="text-xs text-gray-600">※この語自体は 9/2〜9/5 に R-040 で確認済み（当時 28日 48表示・24.7位）。<strong>新しいのは意味のほう</strong>＝11/1 のご方針で、このページが「積極的に受ける」側の唯一の入口になりました。</span><br>
+      → <strong>新しい提案番号は振らず、R-040（提携ページの文案・9/5 に開発側へ送付済み）の優先を上げる候補にしました</strong>。R-040 は開発側の受信箱が止まっているため未着手です（Q-020）。推測：題・見出しに「コーディング」を入れるだけでも、この語の順位が動く余地があります（L-01＝title 単独では page2 を動かさない、の例外かどうかは未検証）。</p>
+    </div>
+
+    <div class="bg-white border border-gray-300 rounded p-3 mb-3">
+      <p class="text-sm font-bold text-gray-800 mb-1">③ 日次の定点</p>
+      <p class="text-sm text-gray-800">GSC 28日＝<strong>1,018クリック・44,985表示</strong>（前回 1,057／45,685）。<strong><span class="font-mono">/service/system/</span> が 6表示・8.5位＝5回続けて0だったのが初めて出ました</strong>（母数6＝まだ読まない）。<span class="font-mono">/service/ai/</span> 5表示・5.6位。料金表 <span class="font-mono">basic.html</span> 1,238表示/3クリック・22.3位。「ホームページ制作 費用」は 152表示・<strong>19.2位</strong>（前回 15.8位から後退）＝前回見つけた「費用」語の移動は続いているが順位は上がっていない。運用代行 142/2・WordPress 146/2・<span class="font-mono">/service/</span> 153/1・提携 120/0・会社概要 96/3。トップ 73,529B（15回連続同一）・title 不変。広告＝YCOM 停止継続（64日目・他社の転送は正常）。Clarity 取得済み。受信箱＝新着0。</p>
+    </div>
+
+    <div class="bg-white border border-gray-300 rounded p-3">
+      <p class="text-sm text-gray-800"><strong>④ 週次の一部を前倒し（提携ページの画面＋「コーディング 外注 大阪」の競合）→ 新規提案 R-058</strong>＝検索上位10件はコーディング代行の<strong>専用サービスページ</strong>（ok-coding・clarenet・rebirth・kojin-shoten）と求人・マッチング。自社の提携ページは見出し・リードとも「コーディング」の語が無く、相手を「自社に技術がない企業」に置いている（PC/SP 撮影・SP は AIチャットの吹き出しが本文に重なる＝11ページ目）。<span class="text-xs text-gray-600">お問い合わせ実測（#10）・完全性批評（#7）は次回 11/10（10日目＝必須）。広告週次（#11）は停止確認のみ。</span></p>
+    </div>
+
+    <div class="bg-white border border-gray-300 rounded p-3">
+      <p class="text-sm text-gray-800"><strong>新規提案 1件（R-058）・新しいご質問 1件（Q-021）</strong>（判断待ち 5/15 → 起票後 7/15 見込み）。在庫＝R-048・R-055・R-057 などの開発側の作業は、受信箱（Q-020・63日目・未読76通）が再開するまで動きません＝社長待ちではありません。</p>
+    </div>
+  </section>
+  <section class="border-2 border-gray-400 rounded-lg p-5 mb-6 bg-white">
     <h3 class="text-xl font-semibold mb-1">Cycle 135 — 2026-10-31（y-com.info・<strong class="text-sky-700">定例（5日ごと）＋週次（お問い合わせ実測の6回目・「制作の流れ」の画面・競合・見落としの点検・広告）</strong>／主産物＝<strong class="text-rose-700">①料金表ページに当たる検索語が「料金表」から「費用」へ移っている（費用系6語 15 → 298表示）②検索からのお問い合わせは 12件 → 17件以上（58日ずつ）＝「増」を維持 ③「制作の流れ」ページの本文に誤字5箇所 ④開発側の受信箱は58日目（未読70通）</strong>）</h3>
     <p class="text-sm text-gray-500 mb-4">データ状況：GSC ✅（集計最終日 10/23 → 10/28＝平常・<span class="font-mono">--days 28</span> 窓 1,057クリック／45,685表示／2.31%／9.3位）／GA4 ✅／Google広告 ✅（YCOM広告は配信データなし＝停止59日目・よしだ歯科とソリデンテは 10/29 まで届いている＝転送は正常）／Clarity ✅（10/31 分）／本番ページ取得 ✅／画面撮影 ✅（<span class="font-mono">/flow/</span>）／検索画面の取得 ✅（スマホのみ。パソコン側は Yahoo が「約0件」を返し判定に使えず）。起動＝cron の定例（02:00）。</p>
 
