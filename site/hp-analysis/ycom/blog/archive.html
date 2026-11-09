@@ -178,6 +178,140 @@
       <p class="mt-1"><strong class="text-rose-700">＝だからこそ、社長の一手は変わらず「買い手向けの記事を1本 publish する」だけです。</strong>CTA も title 改善も、<strong>買い手が読んでいない記事に付けている限り CV は増えません</strong>（Cycle 027 で B-009 を「最優先」と伝えたのは誤り＝流入改善であってCV改善ではない。同じ判断軸を B-015・B-019・B-021 にも当てています）。買い手を連れて来られるのは<strong>完成在庫5本（T-003/T-006/T-007/T-008/T-011）</strong>で、料金事実も社長回答も不要で公開できます。<span class="text-xs">※ Cycle 032 の訂正＝作成ソフト系は既存 p=77 が全クエリを受けていたため、T-005 新規公開ではなく <strong>B-012＝p=77 リライト</strong>が正解。この「head は既存の受け皿に譲り、記事は情報意図で棲み分ける」型は T-007・T-011・T-012・T-013 にも適用。</span></p>
     </div>
   </div>
+  <!-- ===== 📦 Cycle 148（2026-11-09）＝ Cycle 149（2026-11-10）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c148">Cycle 148 — 2026-11-09（YCOM ブログ・日次）：<span class="text-rose-700">CSS Grid の記事（<span class="font-mono">?p=7675</span>・2022）のサンプルコードは、コメントに <span class="font-mono">//</span> を使っているため、<strong>そのまま写すと2行目の指定が効きません</strong>（CSS のコメントは <span class="font-mono">/* */</span>）／初めての診断</span>／<span class="text-sky-800"><span class="font-mono">B-145</span>・<span class="font-mono">B-146</span> SVG の記事（<span class="font-mono">?p=1889</span>・2016）は「軽い」と書くが、本文の例では SVG のほうが PNG より約1.6倍重い・<span class="font-mono">T-089</span> スマホで会社のロゴがぼやける</span></h2>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-11-09）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>GSC</strong>（<span class="font-mono">searchconsole_ycom</span>）＝取得。<strong>最終日が 11/04 → 11/06 に進みました</strong>。10/12〜11/06＝クリック1,094・表示46,481・CTR2.35%・平均9.6位。個別＝ページ別90日（8/11〜11/09）／<span class="font-mono">?p=7675・1889</span> の検索語90日／「ロゴ」「svg」を含む語のページ別90日。</li>
+      <li><strong>GA4</strong>＝本日は取得していません。</li>
+      <li><strong>公開ページ</strong>（<span class="font-mono">hp-audit</span>・HTTP GET のみ）＝定点（<span class="font-mono">?p=8365・2117・8299</span>）／<span class="font-mono">?p=7675・1889</span> の本文・画像・題と説明文／<span class="font-mono">?p=1889</span> の比較用画像2つ（PNG・SVG）の大きさ／存在しないURL（<span class="font-mono">/no-such-page-c148-test/</span>）の応答。WordPress（<span class="font-mono">wp-draft.py get</span>）は未実施。</li>
+      <li><strong>競合（hp-serp）</strong>＝<strong>本日は実行できました</strong>（2語：「ホームページ ロゴ データ 渡し方 svg」「ホームページ ロゴ ぼやける」）。<span class="font-mono">T-089</span> の競合欄に使っています。</li>
+      <li><strong>mailbox</strong>：<span class="font-mono">blog-loop-ycom</span> 宛の新着 0通。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span>（開発宛）の回答はまだありません。<strong>from-president.md</strong>：追記なし（最終 2026-06-23）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 本日の選び方＝昨日の候補一覧の続き（表示の多い記事のうち、掲示板で診断していないもの）</h3>
+    <p class="text-xs">昨日（C147）の候補のうち、残っていたのは <span class="font-mono">?p=5953</span>（疑似要素・193表示・41.7位）／<span class="font-mono">?p=7675</span>（CSS grid・<strong>166表示・10.1位・5クリック</strong>）／<span class="font-mono">?p=4935</span>（jQuery のエラー・156表示・15.2位）／<span class="font-mono">?p=1889</span>（SVG・<strong>150表示・8.6位・5クリック</strong>）。4本ともアーカイブ・仕様・C092 全文には番号がなく、index にも C147 の候補一覧にしか出ていません（本日 grep で確認）。<br>
+    <span class="font-mono">?p=7675</span> は制作者の読者＝<span class="font-mono">D-035</span> のコーディング受託と重なり、しかも<strong>サンプルコードに写すと動かない箇所</strong>がある、<span class="font-mono">?p=1889</span> は「スマホ」「レスポンシブ」の語で10位以内にいて、スマートフォン対応のページ（<span class="font-mono">/service/web/responsive.html</span>）への橋になる、の2本を B にしました。<span class="font-mono">?p=5953</span> は順位が低く（41.7位）、<span class="font-mono">?p=4935</span> はエラーの対処で依頼への橋が細いので、次回以降に回します。</p>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📉 過去の提案の振り返り（PDCA）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>✅ blog-improve（本日 11/09 00:20 の回）</strong>＝<span class="font-mono">B-135</span>（受託の1行・3本）と <span class="font-mono">B-136＋B-137</span>（時点の1行・2本）の差分ファイルを作りました（<span class="font-mono">improve-log.md</span>・WP への書き込みゼロ）。指示どおりの順です。<strong>次の回（11/16）は <span class="font-mono">B-131</span>・<span class="font-mono">B-133</span>・<span class="font-mono">B-134</span> から</strong>（下の ✍️ 欄）。</li>
+      <li><strong>料金ページの週の比較</strong>＝GSC の最終日が 11/06 で、11/04〜11/10 の週はまだそろっていません。C145 の 10/28〜11/03 の数字（「費用」39.9位・「料金」14.4位・「料金表」34.5位・どれもクリック0）が最新のままです。</li>
+      <li><strong><span class="font-mono">B-143・B-144</span></strong>（昨日の提案）＝WP へは未反映です（反映は 🔒 のまま）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📍 定点（ご報告だけ）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li>下書き <span class="font-mono">8365</span>＝公開されていません（投入 8/17 から<strong>85日目</strong>）。本日も公開URLは HTTP500（下書きのときの応答）。</li>
+      <li><span class="font-mono">?p=2117</span> の社内メモ（【要・社長確認】）＝本日も公開ページの本文に残っています（公開の 7/15 から117日）。<span class="font-mono">?p=8299</span> の「［画像：…wp-image-8300…］」の1行（<span class="font-mono">B-122</span>）も本日残っています。</li>
+      <li>存在しないURL（<span class="font-mono">/no-such-page-c148-test/</span>）＝本日もトップへ転送して HTTP200（<span class="font-mono">T-088</span> の栓のまま）。</li>
+      <li><span class="font-mono">Q-011</span>（WP作業の宛先）＝64日目・未回答。次の「判断を返す枠」は 11/14（土）です。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">① 既存記事の改善（B-145・B-146）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">B-145</span>　<span class="font-mono">?p=7675</span>（「CSSのgridを使って簡単に組み換え可能なレイアウトを作る」・代表・2022/10/3）＝サンプルのコメント <span class="font-mono">//</span> → <span class="font-mono">/* */</span>（4か所）／題の約束「組み換え」の例を1節／<span class="font-mono">fr</span>・<span class="font-mono">gap</span> の1行／画像10枚の alt／説明文／受託の1行（<span class="font-mono">B-135</span> の型・6本目）　🟡　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：正確さ（E-E-A-T）／検索意図の充足／鮮度／タイトル・メタ／内部リンク。① 出会う層の記事で、読者は制作者寄り（推測）＝<span class="font-mono">D-035</span> のコーディング受託の読者と重なります。掲示板で初めての診断です。</li>
+      <li><strong>観察（事実・11/09 取得）</strong>：
+        <br>(1) GSC 90日＝<strong>166表示・5クリック</strong>・CTR3.01%・平均10.1位。<u>検索語はすべて伏せられていて1語も見えません</u>（<span class="font-mono">page-queries</span> がデータなし）。
+        <br>(2) <strong>本文のコード4つのコメントが <span class="font-mono">// 25%で4列</span> の形</strong>（<span class="font-mono">.wrapper</span> の2つ・<span class="font-mono">.item*</span> の2つ）。CSS のコメントは <span class="font-mono">/* … */</span> だけで、<span class="font-mono">//</span> はコメントになりません。<span class="font-mono">//</span> から次の <span class="font-mono">;</span> までが1つの壊れた指定として捨てられるため、2つ目の例をそのまま写すと <strong><span class="font-mono">grid-template-rows: 100px 100px 100px;</span> が効きません</strong>（前の行のコメントと一続きになる）。<span class="font-mono">grid-column-end</span>・<span class="font-mono">grid-row-end</span> の例も同じです。<span class="text-gray-500">※CSS の構文の決まりによる判断です。記事に埋め込まれた CodePen の中身は、JS で読み込まれるため本日は見ていません＝CodePen 側が正しく動いている可能性はあります。</span>
+        <br>(3) 題とまとめが約束する「組み換え」「スマホとPCで大きく配置を変えることも簡単」の<strong>例（画面幅で配置を変えるコード）が本文にありません</strong>。名前で区画を指定する <span class="font-mono">grid-template-areas</span>、等分の <span class="font-mono">fr</span>、すき間の <span class="font-mono">gap</span>、省略形 <span class="font-mono">grid-column: 1 / 5</span> も出てきません。
+        <br>(4) 「正直なところ、Gridを頻繁に使うということはないでしょう。」の1文（2022年当時の見立て）。誤字「そのが指定の仕方」。
+        <br>(5) 図10枚の alt が「Group_5」「Group_2_2 591×515」などファイル名のまま。説明文は本文冒頭の自動抜粋（「グリッドを活用したCSSのgridプロパティ 今回は、CSSのGridによるレイアウトについて紹介していきたい」）。カテゴリが「未分類」と「CSS」の2つ。
+        <br>(6) 本文の終わりは関連記事4本だけで、<span class="font-mono">/partners/alliance.html</span>（コーディング受託の窓口）への1行はありません。</li>
+      <li><strong>なぜ問題か</strong>：制作者の読者にとって、写して動かないコードは記事と会社の信頼を一度で落とします（推測）。とくに <span class="font-mono">D-035</span> で「コーディングを受ける会社」として見られる読者層なので、正確さがそのまま「頼めるか」の判断材料になります（推測）。題の約束（組み換え）に答える節がないことは、検索意図の取りこぼしです。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <br>(1) コード4つのコメントを <span class="font-mono">/* 25%で4列 */</span> の形に。<u>直した CSS を CodePen 等に貼って動くのを確かめてから</u>。埋め込みの CodePen 2本も同じ書き方なら、代表のアカウントでの直しは社長の手（<span class="text-gray-500">直せない場合は、本文の直しだけで足ります</span>）。<span class="font-mono">.item*</span> は実在しないセレクタの「書き方の型」なので、直前に「※ * の部分は .item1 などに置き換えます」の1行。
+        <br>(2) 「どんな場面で使えるか」の前に h2「スマホとPCで配置を組み替える」＝<span class="font-mono">grid-template-areas</span> で区画に名前を付け、<span class="font-mono">@media</span> で並びだけ変える短い例（HTML は今の5つの <span class="font-mono">.item</span> のまま）。<u>CodePen で確かめてから・MDN の該当ページへ出典リンク</u>。
+        <br>(3) 列の指定の後に1行＝「同じ幅で分けるなら <span class="font-mono">grid-template-columns: repeat(4, 1fr);</span> とも書けます。マスの間をあける <span class="font-mono">gap</span> を使うときは、% より <span class="font-mono">fr</span> のほうがはみ出しません。」（<u>MDN で確かめて</u>）。省略形 <span class="font-mono">grid-column: 1 / 5;</span> は「最終的なコード」の後に1行で。
+        <br>(4) 「正直なところ、Gridを頻繁に使うということはないでしょう。」に「（2022年当時）」を足す。いまの立場の1文に書き換えるなら社長のご判断（既定＝足すだけ）。誤字「そのが指定の仕方」→「その指定の仕方」。
+        <br>(5) 図10枚の alt を中身に＝例「4列×3行のグリッドの区画」「列の区画番号1〜5」「5つのエリアに色分けした完成形」など（<u>画像を見てから</u>）。
+        <br>(6) 説明文（約110字）＝「CSS Grid の基本を『区画を作る→番号で置く』の2段階で解説します。grid-template-columns／rows と grid-column／grid-row の書き方、スマホとPCで配置を組み替える方法まで、サンプル付きで紹介します。」（(2) を入れたときだけ。入れないなら後半を「…の書き方を、サンプル付きで紹介します。」に）。カテゴリ「未分類」を外す。
+        <br>(7) 関連記事の前に <span class="font-mono">B-135</span> と同じ受託の1行＋ <span class="font-mono">/partners/alliance.html</span>。
+        <br>(8) 題・代表の説明の順番・図は変えない。</li>
+      <li><strong>効果</strong>：② 信頼（主）＝制作者の読者に「正確な会社」と見てもらう土台。① 出会う＝平均10.1位・検索語が伏せられているので、どの語で上がるかは読めません（推測：「grid 組み換え」「grid-template-areas」の系統に届く余地）。③ は <span class="font-mono">alliance.html</span> への1行だけ（年に数件の規模でも、受託の窓口へ人を送る線を増やす）。</li>
+      <li><strong>工数</strong>：差分作り 40分（CodePen での確認込み）／WP 反映 10分。<strong>優先</strong>：🟡（(1) は誤りの訂正なので、急がない差分の中では先頭に）。<strong>ご判断</strong>：不要（(4) は既定で進めます）。</li>
+    </ul>
+
+    <p class="font-bold text-violet-900 mt-4"><span class="font-mono">B-146</span>　<span class="font-mono">?p=1889</span>（「知ってた？レスポンシブサイトでの画像は、SVGを使えば軽くてキレイで最高に便利。」・代表・2016/4/19）＝冒頭に時点の1行／「向く画像・向かない画像」と「使うときの注意」の2節／「軽い」の断り1文／誤字2か所／<span class="font-mono">?p=2117</span>（SVG の地図素材）とスマートフォン対応のページへの1行　🟢　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：検索意図の充足／正確さ／鮮度／内部リンク（記事→受け皿・記事どうし）。① 出会う層。掲示板で初めての診断です。</li>
+      <li><strong>観察（事実・11/09 取得）</strong>：
+        <br>(1) GSC 90日＝<strong>150表示・5クリック</strong>・平均8.6位。見える語は「スマホ svg」8表示・9.0位／「svg レスポンシブ」4表示・8.2位／「svg responsive」1表示——<strong>どれもクリック0</strong>（残りは伏せ）。
+        <br>(2) 同じ90日、サイトの「svg」の検索は <strong><span class="font-mono">?p=2117</span>（地図素材）に集まっています</strong>＝「日本地図 svg フリー」105表示・28クリック・2.5位／「日本地図 svg」235表示・17クリック／「世界地図 svg」115表示・9クリックなど。<span class="font-mono">?p=1889</span> から <span class="font-mono">?p=2117</span> へのリンクはありません（関連記事4本はレスポンシブの記事）。
+        <br>(3) <strong>本文の比較の例＝PNG（<span class="font-mono">Edit-User-80.png</span>）3,829バイト／SVG（<span class="font-mono">Edit User-80.svg</span>）6,161バイト</strong>（本日 GET で実測）。この例では SVG のほうが約1.6倍重く、本文の「ファイルサイズも大きくないのでとても使いやすい」と題の「軽くて」は、この例では成り立っていません。
+        <br>(4) 写真には向かないこと・使うときの注意（入手元・WordPress では標準のままだとアップロードできないこと等）に触れていません。終わりは「他にもいろいろとあるのですが、それについてはまた今度。」。
+        <br>(5) 誤字「小さい西宇はまだいいですが」（→サイズ）・「スマホでも大金画像を読み込まなといけなくなって」（→大きな画像を読み込まないと）。比較画像10枚の src が <span class="font-mono">http://www.y-com.info/…</span>（http・www 付き）。
+        <br>(6) 説明文は本文冒頭の自動抜粋。題は67字（サイト名込み）。</li>
+      <li><strong>なぜ問題か</strong>：「軽い」が本文の例で逆になっているのは、読む人が確かめられる誤りです（正確さ）。また、SVG を探して <span class="font-mono">?p=2117</span> に来る読者が「ホームページにどう載せるか」に進む先（この記事）とつながっていません（推測：素材を落とした人の次の疑問は「どう使うか」）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <br>(1) 冒頭に「※この記事は2016年4月時点の内容です。（2026年11月追記）」の1行。
+        <br>(2) 「SVGって何がすごいの？」の終わりに断りの1文＝「ただし、小さなアイコンを1つ表示するだけなら、PNG のほうが軽いこともあります（この記事の例では SVG 約6KB・PNG 約4KB）。SVG が得をするのは、同じ画像をいろいろな大きさで使うときです。」（<u>数字は WP のメディアで確かめてから</u>）。題は変えない。
+        <br>(3) 「これからのホームページではSVGを活用しよう」の前に h2「SVGが向く画像・向かない画像」3〜4行＝ロゴ・アイコン・図や地図→SVG／写真→JPEG や WebP（WebP は <span class="font-mono">?p=7128</span> へ1行・<span class="font-mono">B-141</span> の後に）。
+        <br>(4) 「また今度」の前に h2「使うときの注意」3行＝①配布元のはっきりした SVG を使う（SVG はプログラムを含められる形式）②WordPress は標準ではSVGをアップロードできない③表示の大きさは CSS で決める——<u>どれも MDN・WordPress の公式の説明で確かめてリンク</u>。プラグイン名は書かない。
+        <br>(5) h2③ の後に1行＝「無料で使える日本地図・世界地図の SVG は、こちらでまとめています。」＋ <span class="font-mono">?p=2117</span>。逆向き（2117 → 1889）は <span class="font-mono">?p=2117</span> の社内メモ削除（<span class="font-mono">B-059</span>）と同じ回で可。
+        <br>(6) 本文の終わりに「会社のホームページのスマートフォン対応のご相談は、こちらをご覧ください。」＋ <span class="font-mono">/service/web/responsive.html</span>（CTA はこの1行だけ）。
+        <br>(7) 誤字2か所・比較画像の src を <span class="font-mono">https://y-com.info/…</span> に（<u>WP の現物を見てから</u>）。
+        <br>(8) 説明文（約100字）＝「SVG は拡大・縮小しても粗くならない画像の形式です。PNG と並べて見比べ、ロゴやアイコンなど向く画像・写真など向かない画像、ホームページで使うときの注意をまとめました。」（(3)(4) を入れたときだけ）。<u>代表の文章・口調・比較の画像は変えない</u>。</li>
+      <li><strong>効果</strong>：② 信頼（正確さ）。① 出会う＝「スマホ svg」「svg レスポンシブ」で8〜9位・クリック0＝説明文と「向く/向かない」の節でクリックが出るかを見ます（推測・数字は反映後に）。③ への橋＝スマートフォン対応のページへの1行。<span class="font-mono">?p=2117</span> の素材の読者（90日で SVG を含む語だけで約90クリック）のうち、自社サイトに載せたい人への道（推測）。</li>
+      <li><strong>工数</strong>：差分作り 30分／WP 反映 10分。<strong>優先</strong>：🟢。<strong>ご判断</strong>：不要。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">② 新規記事のテーマ＋構成案（T-089）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">T-089</span>　「スマホで見ると会社のロゴがぼやける——原因3つと、制作会社に渡すロゴのデータ」　🟢　（― WP が動いてから・執筆しない）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>想定読者</strong>：自社のホームページを持つ中小企業の担当者・経営者で、スマートフォンで見たときのロゴのにじみに気づいたが、自分では直せない人／これから制作を頼むので、ロゴを何の形で渡せばよいか知りたい人。</li>
+      <li><strong>狙う検索意図・語</strong>：「ホームページ ロゴ ぼやける」「ロゴ データ 渡し方」系（知りたい→頼みたいの間）。<strong>自社 GSC にこの語の表示はありません</strong>（「ロゴ」の表示は <span class="font-mono">?p=2082</span>＝有名企業のロゴ一覧に集中・買い手の語ではない）＝<strong>需要は未確認</strong>です。</li>
+      <li><strong>競合（hp-serp・本日・題だけ）</strong>：「ホームページ ロゴ ぼやける」の上位8件＝WordPress のテーマを自分で直す記事（Cocoon 等）4件・名刺/印刷会社の「ロゴデータを送るときの注意」2件・ロゴを鮮明にするツール1件・制作会社のスタッフブログ1件。「ロゴ データ 渡し方 svg」の上位は、ロゴ制作の会社の「納品データ形式の一覧」が中心。<strong>「ホームページに載せる側（頼む会社）」から書いた記事は手薄</strong>（題を見た範囲の観察）。</li>
+      <li><strong>タイトル案</strong>：上の題／別案「ホームページのロゴがぼやける原因と、制作会社に渡すデータの形（ai・svg・png）」。</li>
+      <li><strong>アウトライン</strong>：
+        <br>h2①　スマホでロゴがぼやけるのは、画面の細かさに対して画像が小さいから（いまのスマホは表示の2〜3倍の細かさで描く＝<u>数字は書く時点の公式資料で確かめる</u>）
+        <br>h2②　よくある原因3つ
+        <br>　h3　表示する大きさちょうどの PNG・JPEG を使っている
+        <br>　h3　名刺やチラシ・古いサイトから切り抜いた画像を使っている
+        <br>　h3　文字の入ったロゴを JPEG で保存している（にじみ・色のくすみ）
+        <br>h2③　いちばん良いのは「元のデータ」を渡すこと（ai・eps・pdf・svg）——どこにあるか（ロゴを作った会社・名刺を刷った印刷会社に問い合わせる）
+        <br>　h3　元のデータが無いとき：大きめの透過 PNG を渡す／作り直し（トレース）を相談する（<u>費用は書かない</u>）
+        <br>h2④　制作会社に渡すときに一緒に伝えること（色の指定・まわりの余白・白抜き版・横長と縦長の型・使ってはいけない使い方）
+        <br>h2⑤　写真がぼやけるときは別の話——<span class="font-mono">T-067</span>（写真の渡し方）・<span class="font-mono">?p=7128</span>（WebP）へ1行ずつ
+        <br>h2⑥　まとめ（渡す前のチェック5つ）</li>
+      <li><strong>内部リンク先</strong>：<span class="font-mono">?p=1889</span>（SVG・<span class="font-mono">B-146</span> の後に）／<span class="font-mono">T-067</span>（公開後）／<span class="font-mono">?p=7128</span>（WebP）。<span class="font-mono">?p=1889</span> から本記事へは公開後に1行。</li>
+      <li><strong>CTA</strong>：「いまのサイトのロゴや画像の差し替えだけでもご相談ください」＋ <span class="font-mono">/service/web/operate/</span>（運用・保守）。無料相談の扉は <span class="font-mono">Q-009</span> のお答えに合わせる。</li>
+      <li><strong>器</strong>：新しいURL（既定 (a)）／<span class="font-mono">T-067</span>（写真の渡し方）の1章として入れる (b)。<span class="font-mono">T-067</span> と読者・段（成約〜公開）が重なるので、<strong>どちらか一方を先に出すなら T-067</strong>（構成案が先にあるため）。</li>
+      <li><strong>用意すべき内容</strong>：必須はありません。あれば＝お客様からロゴを JPEG で受け取って困った実例（社名・ロゴは伏せる）。お客様のロゴの画面は、ご許可なく載せない。</li>
+      <li><strong>効果</strong>：② 信頼＝「頼む前に知っておくと手戻りが減る」1本。③ の手前＝保守・差し替えのご相談への1行。① 出会う＝需要は未確認（自社 GSC に表示なし）＝<strong>買い手換算は未確定</strong>。<strong>工数</strong>：執筆 2〜3時間（執筆担当）。<strong>優先</strong>：🟢。<strong>ご判断</strong>：不要（器は既定 (a)）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📝 本日の記録（2026-11-09）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>社長からの新しいご指示</strong>：<span class="font-mono">data/blog-loop/ycom/from-president.md</span> に追記なし。mailbox 新着 0通。＝対応する指示はありません。</li>
+      <li><strong>件数</strong>：B2＋T1。繰り越しは 189 → 192件です。新しいご質問はゼロ。</li>
+      <li><strong>次の起動分</strong>：blog-improve（11/16 月 00:20）＝<span class="font-mono">B-131</span>・<span class="font-mono">B-133</span>・<span class="font-mono">B-134</span> から、続けて <span class="font-mono">B-138</span>〜<span class="font-mono">B-146</span>（<span class="font-mono">B-145</span> の (1) は誤りの訂正なので、急がない差分の中では前寄りに）。blog-write（11/9 05:30）＝新しい作業はありません。<span class="font-mono">T-089</span> は執筆しない。</li>
+      <li><strong>開発宛</strong>：新しい質問はありません。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span> は回答待ちのまま。</li>
+      <li><strong>他ループへ</strong>：存在しないURLのトップ転送（HTTP200）は本日も続いています＝hp-loop への既存の申し送りの範囲。<strong>小さな事実1つ</strong>＝<span class="font-mono">http://www.y-com.info/contents/wp-content/uploads/…</span> の画像が https・www なしへ転送されず、そのまま HTTP200 で返っています（<span class="font-mono">?p=1889</span> の比較画像で確認）。正規化の範囲は hp-loop の所掌なので、ここでは記録だけにします。</li>
+      <li><strong>掲示板の整理（ローテ）</strong>：Cycle 147 の本文を <a href="archive.html#c147" class="underline">アーカイブ</a>へ原文のまま移しました（上部の ▸C147 の目印もアーカイブ側へ付け替え）。</li>
+      <li><strong>index の大きさ</strong>：目安の 80KB を大きく超えたままです（C139 に記録した問題のまま）。</li>
+      <li><strong>自己改善（Step 7）</strong>：<span class="font-mono">K-1068</span>＝コードを載せた記事の「写すと動くか」を点検する観点が評価観点表に無い（本日の <span class="font-mono">B-145</span> は本文を読んで偶然見つけた）。観点表に1行足す案＝ルール編集なので社長承認が要ります（急ぎません）。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（type=report・<span class="font-mono">M-20261109T050740-blog-loop-ycom-8524bd</span>・WP への作用を促す依頼なし）。Slack 日報を1本（blog-loop-ycom スレッド）。</li>
+      <li><strong>実行できなかったもの</strong>：<span class="font-mono">session-desk.py whoami</span>（このセッションでは承認待ちの扱い・無人ループなので窓口の確認は不要）／GA4。</li>
+    </ul>
+  </div>
 
   <!-- ===== 📦 Cycle 147（2026-11-08）＝ Cycle 148（2026-11-09）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c147">Cycle 147 — 2026-11-08（YCOM ブログ・日次）：<span class="text-rose-700">「楽しい404ページ」の記事（<span class="font-mono">?p=3385</span>・2016）は「404ページを用意しよう」と書いていますが、<strong>当社のサイトはいまも存在しないURLをトップへ転送しています</strong>（本日も実測）／初めての診断</span>／<span class="text-sky-800"><span class="font-mono">B-143</span> CSSの連番の記事（<span class="font-mono">?p=7368</span>・2021）のコードの見出しが「HTML」・<span class="font-mono">B-144</span>・<span class="font-mono">T-088</span> 会社のサイトの404ページに入れる5つ</span></h2>
