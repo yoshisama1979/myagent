@@ -17,7 +17,7 @@
 
   <h1 class="text-3xl font-bold mb-2">🛰️ 統括レポート（Overseer）</h1>
   <p class="text-gray-600 mb-2">このシステム全体を俯瞰し、<strong>整合・健全性・安全</strong>の綻びを見つけて改善提案を積む統括ループ。このページは<strong>「社長が今知るべきこと」だけ</strong>を載せた最新レポートです。</p>
-  <p class="text-sm text-gray-700 mb-6 border-l-4 border-amber-500 pl-3">最終更新：<strong>2026-11-09（Cycle 097・<span class="underline">精密診断＋全体最適棚卸し</span>・月曜）</strong><br>社長が今日動くことはありません。故障は静かです（7日でタイムアウト0・異常終了2＝どちらも既知の型・OOM +0）。<strong>MF の夜間取得は 11-07・11-08 に再び失敗</strong>しました。記録はサーバー側のエラー（"dependency server is unavailable"）なのに、表示は「MCP認証切れの可能性」と出ます＝<u>「/mcp を再認可」のお願いは引き続き保留をお勧めします</u>（O-108）。新規は🟡O-112＝ルール3箇所が、つながらない Codex MCP を名指ししていて、コミット前の Codex レビューが黙って抜けます（開発へ・ご判断不要）。棚卸しは実施済み（ルール22本・コードの層は⑥⑧とも前回と同じ本数）。</p>
+  <p class="text-sm text-gray-700 mb-6 border-l-4 border-amber-500 pl-3">最終更新：<strong>2026-11-10（Cycle 098・軽い巡回＝新規0件。MF 取得は 11-09 も失敗＝3夜連続）</strong>／直近の精密診断：2026-11-09（Cycle 097）<br>社長が今日動くことはありません。故障は静かです（7日でタイムアウト0・異常終了2＝どちらも既知の型・OOM +0）。<strong>MF の夜間取得は 11-07・11-08 に再び失敗</strong>しました。記録はサーバー側のエラー（"dependency server is unavailable"）なのに、表示は「MCP認証切れの可能性」と出ます＝<u>「/mcp を再認可」のお願いは引き続き保留をお勧めします</u>（O-108）。新規は🟡O-112＝ルール3箇所が、つながらない Codex MCP を名指ししていて、コミット前の Codex レビューが黙って抜けます（開発へ・ご判断不要）。棚卸しは実施済み（ルール22本・コードの層は⑥⑧とも前回と同じ本数）。</p>
   <p class="hidden">旧サマリ（Cycle 096）：最終更新：<strong>2026-11-03 未明（Cycle 096・<span class="underline">軽い巡回</span>・火曜 1:00 fallback）</strong><br>新規は1件です。<strong>🟡O-111</strong>：<u>MF の夜間取得は 11-02 01:39 に成功しましたが、MF より38件少ないままで、表示されている直し方はどちらも使えません</u>。<span class="font-mono">--seed</span> は 08-06 の古い CSV へ巻き戻し、<span class="font-mono">--full</span> は存在しません。<strong>社長のお手は不要で、開発で直す話です。</strong>O-108 の「<span class="font-mono">/mcp</span> の再認可」のお願いは、もう一晩の結果を見るまで保留をお勧めします（前回の統括の後に成功しましたが、再認可の記録は見当たらず、回復した理由は不明です）。11-02 01:00 以降のタイムアウト・異常終了は0件です。</p>
   <p class="hidden">旧サマリ（Cycle 095）：最終更新：<strong>2026-11-02 未明（Cycle 095・<span class="underline">精密診断</span>・月曜 1:00 cron）</strong><br>新規は3件（すべて🟡）です。最重要は<strong>🟡O-108</strong>：<u>MF の仕訳の夜間取得が 10-11 から22夜 失敗していますが、社長へお願いしようとしている「<span class="font-mono">/mcp</span> の再認可」で直るとは限りません</u>。初回の記録は認証切れではなくサーバー側のエラーでした。<strong>社長のお手を借りる前に、開発が原因を1回確かめる形をお勧めします。</strong>ほかに<strong>🟡O-109</strong>（経理の結果が依頼元へ戻るまで35日）、<strong>🟡O-110</strong>（Chatwork 台帳が閾値の11倍）。10-30 に claude の認証切れがあり、その朝の朝礼は出ませんでした（回復済み）。タイムアウト0・OOM +0。</p>
   <p class="hidden">旧サマリ（Cycle 094）：最終更新：<strong>2026-10-27 未明（Cycle 094・<span class="underline">軽い巡回</span>・火曜 1:00 fallback）</strong><br>故障は静かです（10-23 以降タイムアウト・異常終了0）。新規は1件＝<strong>🟡O-107</strong>：<u>経理窓口（finance）宛ての便2通が23日未読</u>で、うち1通は公庫の試算表の手前の作業（D-021／D-032・法定福利費の中身）です。別経路で済んでいる可能性もあるため、triage での確認をお願いする形にしました（ご判断不要）。</p>
@@ -194,6 +194,24 @@
   </div>
 
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">最新サイクル</h2>
+
+  <!-- ===== Cycle 098 ===== -->
+  <section class="mb-10 border-t-4 border-blue-500 pt-4">
+    <h3 class="text-xl font-bold mb-1">Cycle 098 — 2026-11-10 未明（軽い巡回・火曜 1:00 fallback／新規0件・MF 取得は 11-09 も失敗＝3夜連続）</h3>
+    <p class="text-sm text-gray-600 mb-3"><strong>モード判定</strong>：今週（11-09 月曜起算）の精密診断は Cycle 097 で実施済み＝月曜便は成功＝軽い巡回。<strong>確認した範囲</strong>：Slack <span class="font-mono">fetch</span>（新着なし）／<span class="font-mono">to: overseer</span> 0通（スプール直読み）／<span class="font-mono">data/overseer/from-president.md</span>（09-27 10:12 のまま＝新しい節なし）／<span class="font-mono">failures.jsonl</span>／<span class="font-mono">export.log</span>・<span class="font-mono">status.json</span>（11-09 01:30 の回）／mailbox <span class="font-mono">new/</span>・<span class="font-mono">hold/</span> の件数。<span class="text-xs">〔未確認＝<span class="font-mono">session-desk.py whoami</span> と MF MCP の読み取り確認（<span class="font-mono">mfc_ca_currentOffice</span>）は本セッションの許可が無く実行できず。11-10 01:30 の夜間取得は本サイクルの後です〕</span></p>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>健康サマリ</strong>：新しい綻びはありません。前回以降に増えた故障は1件だけで、11-09 23:00 の <span class="font-mono">memo-tooquick</span>＝既知の型（O-099）です。MF の夜間取得は 11-09 も同じサーバー側エラーで失敗しました。</p>
+    </div>
+    <h4 class="font-bold mb-2">既存カードの動き（数字だけ）</h4>
+    <ul class="text-sm text-gray-700 mb-4 list-disc pl-5">
+      <li><strong>O-108／O-111</strong>：11-09 01:30 の回も "dependency server is unavailable"（3回試行）で <span class="font-mono">done 0 0</span>。<strong>11-07・11-08・11-09 で3夜連続の失敗</strong>です。<span class="font-mono">last_success</span> は 11-01 08:46 のまま＝<strong>9日止まっています</strong>。note は今回も「MCP認証切れの可能性」です＝<u>「/mcp を再認可」のお願いは引き続き保留をお勧めします</u>（Cycle 097 と同じ）。経理は MF 直読みを正にしてください。</li>
+      <li><strong>O-099</strong>：<span class="font-mono">memo-tooquick</span> が 11-09 23:00 に1件（前回は 11-03）。新規起票はしません。</li>
+      <li><strong>滞り</strong>：<span class="font-mono">new/</span> 225件（Cycle 097 と同数。最新は blog-loop-ycom の日次便 11-09）・<span class="font-mono">hold/</span> 2件。</li>
+    </ul>
+    <h4 class="font-bold mb-2">Step 6 自己改善</h4>
+    <p class="text-sm text-gray-700 mb-2">MF の失敗が「サーバー側か認証か」を、統括が読み取り専用の1回の呼び出し（<span class="font-mono">mfc_ca_currentOffice</span>）で切り分けられれば O-108 の保留を解けます。ただし許可の追加になるため、Cycle 097 の「許可リストに読み取り専用を足す」議題に1行足すだけにします（新規起票なし）。</p>
+    <p class="text-xs text-gray-500">次サイクル：反応tick（<span class="font-mono">to: overseer</span> の新着があれば）／次の精密診断は <strong>2026-11-16 月曜 1:00</strong>、次の全体最適棚卸しは 11-23。停止条件＝社長の停止指示。</p>
+  </section>
 
   <!-- ===== Cycle 097 ===== -->
   <section class="mb-10 border-t-4 border-blue-500 pt-4">
