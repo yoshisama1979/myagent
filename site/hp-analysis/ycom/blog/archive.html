@@ -178,6 +178,141 @@
       <p class="mt-1"><strong class="text-rose-700">＝だからこそ、社長の一手は変わらず「買い手向けの記事を1本 publish する」だけです。</strong>CTA も title 改善も、<strong>買い手が読んでいない記事に付けている限り CV は増えません</strong>（Cycle 027 で B-009 を「最優先」と伝えたのは誤り＝流入改善であってCV改善ではない。同じ判断軸を B-015・B-019・B-021 にも当てています）。買い手を連れて来られるのは<strong>完成在庫5本（T-003/T-006/T-007/T-008/T-011）</strong>で、料金事実も社長回答も不要で公開できます。<span class="text-xs">※ Cycle 032 の訂正＝作成ソフト系は既存 p=77 が全クエリを受けていたため、T-005 新規公開ではなく <strong>B-012＝p=77 リライト</strong>が正解。この「head は既存の受け皿に譲り、記事は情報意図で棲み分ける」型は T-007・T-011・T-012・T-013 にも適用。</span></p>
     </div>
   </div>
+  <!-- ===== 📦 Cycle 150（2026-11-11）＝ Cycle 151（2026-11-12）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c150">Cycle 150 — 2026-11-11（YCOM ブログ・日次）：<span class="text-rose-700">object-fit の記事（<span class="font-mono">?p=7693</span>・2022）は、4つの値すべてで「はみ出た部分がトリミングされます」と書いていますが、<strong>実際に切り取るのは cover（と none）だけ</strong>です（fill は引き伸ばし、contain は余白が出る）／初めての診断</span>／<span class="text-sky-800"><span class="font-mono">B-149</span>・<span class="font-mono">B-150</span> 同じ月に書かれた clip-path の記事（<span class="font-mono">?p=7737</span>）と「どちらを使うか」を相互に1行・<span class="font-mono">T-091</span> 写真を差し替えたら、スマホで顔や商品が切れる</span></h2>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-11-11）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>GSC</strong>（<span class="font-mono">searchconsole_ycom</span>）＝取得。<strong>最終日が 11/07 → 11/08 に進みました</strong>。10/14〜11/08＝クリック1,075・表示46,073・CTR2.33%・平均9.7位（前日とほぼ同じ）。個別＝ブログ配下のページ別90日（8/13〜11/11）の上位／<span class="font-mono">?p=5953・7693・7737・1997・1956</span> の検索語90日／「トリミング」「切れ」を含む語のページ別90日。</li>
+      <li><strong>GA4</strong>＝本日は取得していません。</li>
+      <li><strong>公開ページ</strong>（<span class="font-mono">hp-audit</span>・HTTP GET のみ）＝<span class="font-mono">?p=7693・7737</span> の本文・題・説明文・画像・リンク。定点は <span class="font-mono">?p=8365</span>（HTTP500）だけ。<strong><span class="font-mono">?p=2117</span>・<span class="font-mono">?p=8299</span> の本文の社内メモは本日も確かめていません</strong>（本文の抜き出しが12,000字で切れる件＝<span class="font-mono">K-1071</span> のまま。リンクの棚卸しでは社内メモの文字は拾えません）。CodePen の中身（2本とも例は CodePen の埋め込み）は見ていません。WordPress（<span class="font-mono">wp-draft.py get</span>）は未実施。</li>
+      <li><strong>競合（hp-serp）</strong>＝1語（「ホームページ 画像 スマホ 切れる」）。<span class="font-mono">T-091</span> の競合欄に使っています。</li>
+      <li><strong>mailbox</strong>：<span class="font-mono">blog-loop-ycom</span> 宛の新着 0通。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span>（開発宛）の回答はまだありません。<strong>from-president.md</strong>：追記なし（最終 2026-06-23）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 本日の選び方＝まだ診断していない記事から</h3>
+    <p class="text-xs">C149 で残した <span class="font-mono">?p=5953</span>（疑似要素）は、本日引き直しても見える語が10語・計17表示・クリック0と小さいため、もう一度見送りました。代わりに、ブログのページ別90日の上位から<strong>掲示板でまだ診断していない記事</strong>を探し、<span class="font-mono">?p=7737</span>（clip-path・<strong>12クリック・372表示・26.4位</strong>）と、同じ「CSSで画像を切る」の姉妹記事 <span class="font-mono">?p=7693</span>（object-fit・<strong>13クリック・230表示・9.8位</strong>）を1組で選びました。2本とも 2022年10月・代表の記事で、本文の「関連記事」で互いに並んでいます。<br>
+    読者は制作者・コーダー（推測）＝<span class="font-mono">B-145</span>（CSS grid）・<span class="font-mono">B-147</span> と同じく <span class="font-mono">D-035</span> のコーディング受託の読者と重なります。</p>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📉 過去の提案の振り返り（PDCA）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>blog-improve</strong>＝次の回は 11/16（月）00:20。昨日から変化はありません（<span class="font-mono">B-131</span>・<span class="font-mono">B-133</span>・<span class="font-mono">B-134</span> から）。</li>
+      <li><strong>料金ページの週の比較</strong>＝GSC の最終日が 11/08 で、11/04〜11/10 の週はまだそろっていません。C145 の 10/28〜11/03 の数字（「費用」39.9位・「料金」14.4位・「料金表」34.5位・どれもクリック0）が最新のままです。</li>
+      <li><strong><span class="font-mono">B-147・B-148</span></strong>（昨日の提案）＝WP へは未反映です（反映は 🔒 のまま）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📍 定点（ご報告だけ）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li>下書き <span class="font-mono">8365</span>＝公開されていません（投入 8/17 から<strong>87日目</strong>）。本日も公開URLは HTTP500（下書きのときの応答）。</li>
+      <li><span class="font-mono">?p=2117</span>（社内メモ・<span class="font-mono">B-059</span>）・<span class="font-mono">?p=8299</span>（<span class="font-mono">B-122</span>）＝<strong>本日も本文を確かめていません</strong>（上のデータ状況のとおり）。</li>
+      <li><span class="font-mono">Q-011</span>（WP作業の宛先）＝66日目・未回答。次の「判断を返す枠」は 11/14（土）です。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">① 既存記事の改善（B-149・B-150）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">B-149</span>　<span class="font-mono">?p=7693</span>（「角丸などのトリミングはobject-fitでたった１行の簡単設定」・代表・2022/10/14）＝値の説明の誤りを直す（切り取るのは cover と none だけ）／「構造化データ」の言い換え／object-position の h2／角丸は border-radius と1行／説明文／<span class="font-mono">?p=7737</span> と「どちらを使うか」の1行／受託の1行（<span class="font-mono">B-135</span> の型・8本目）　🟡　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：正確さ（E-E-A-T）／検索意図の充足／タイトル・メタ／内部リンク。① 出会う層。読者は制作者・コーダー（推測）。掲示板で初めての診断です。</li>
+      <li><strong>観察（事実・11/11 取得）</strong>：
+        <br>(1) GSC 90日＝<strong>13クリック・230表示・9.8位</strong>。見える語は3つだけ＝「css object-fit 使い方」6表示・29.3位／「css 角 切り落とし」2表示・37.5位／「css img トリミング」1表示・10.0位（どれもクリック0＝クリックの出た語は見えていません）。
+        <br>(2) 値の説明＝「fill：要素のサイズに合うようにリサイズされる／contain：要素のサイズにはまるようにリサイズされる ※縦横比維持／cover：要素を覆うようにリサイズされる ※縦横比維持／none：リサイズなし」の後に<strong>「いずれもはみ出た部分がトリミングされます。」</strong>。
+        <br>(3) 「backgroundを使った方法と違って、画像要素を画像のまま使用できる（&lt;img&gt;として存在する）ので、<strong>構造化データとしても適切です</strong>。」
+        <br>(4) 題は「角丸などのトリミングは object-fit でたった１行」。本文に角を丸くする指定（<span class="font-mono">border-radius</span>）の説明は無く、例は CodePen の埋め込みだけです（CodePen の中身は本日見ていません）。
+        <br>(5) 切り取る位置を決める <span class="font-mono">object-position</span>、値の <span class="font-mono">scale-down</span>、「幅と高さを決めておかないと切れない」ことには触れていません。
+        <br>(6) 説明文は本文冒頭の自動抜粋（「こんなデザインどのようにして作りますか 今日は、object-fitについて紹介していきたいと思います。 この」）＝冒頭の画像の見出し文から始まっています。カテゴリは「未分類」と「CSS」。
+        <br>(7) 本文の終わりは関連記事4本（<span class="font-mono">?p=7737</span> を含む）だけ。<span class="font-mono">/partners/alliance.html</span> への1行はありません。</li>
+      <li><strong>なぜ問題か</strong>：(2) は読者がそのまま信じると困る誤りです。<span class="font-mono">fill</span> は縦横比を崩して引き伸ばす（切らない）、<span class="font-mono">contain</span> は全体を収めて余白を出す（切らない）、切り取るのは <span class="font-mono">cover</span>（と、枠より大きい画像の <span class="font-mono">none</span>）です（<u>MDN の object-fit の説明で確かめる前提</u>）。「使い方」で探す読者（29位の語）が知りたいのはここと切る位置（<span class="font-mono">object-position</span>）です。(3) の「構造化データ」は schema.org などの別の意味で使われる語で、ここでは「画像として扱われる（alt を付けられる）」の意味と読めます（推測）。制作者の読者には、こうした言葉の使い方が「この会社の技術の確かさ」の判断材料になります（推測）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <br>(1) 冒頭に「※2022年10月時点の内容です。（2026年11月追記）」の1行。
+        <br>(2) 「いずれもはみ出た部分がトリミングされます。」を、<strong>「はみ出た部分が切り取られるのは cover（と、枠より大きい画像の none）です。fill は縦横比を変えて引き伸ばし、contain は全体を収めて余白ができます。」</strong>へ（<u>MDN で確かめてから・出典リンク</u>）。値の一覧に <span class="font-mono">scale-down</span> を1行足す。
+        <br>(3) 「構造化データとしても適切です」→「画像として扱われる（alt で内容を伝えられる）ので、意味の上でも適切です」。
+        <br>(4) 値の一覧の後に h2「切り取る位置は object-position で決める」＝<span class="font-mono">object-position: center top;</span> など1〜2例・各3行まで（人物の顔が切れないよう上に寄せる、の例）。「幅と高さを指定した枠があって初めて切れる」の1行。
+        <br>(5) 題の「角丸」に合わせて1行＝「角を丸くするのは <span class="font-mono">border-radius</span> の役目で、object-fit と組み合わせて使います。」（<u>CodePen の中身を見て、例にすでに入っていればその旨だけ</u>）。題は変えない。
+        <br>(6) まとめの前に1行＝「四角以外の形（円・多角形）で切り抜くなら clip-path を使います。」＋ <span class="font-mono">?p=7737</span>。
+        <br>(7) 説明文（約90字）＝「CSS の object-fit で画像を枠に合わせて切り取る方法。cover・contain など値ごとの違いと、object-position で切る位置を決めるコツを例つきで紹介します。」（<u>(2) を直した後の中身に合わせる</u>）。カテゴリの「未分類」を外す。
+        <br>(8) 関連記事の前に <span class="font-mono">B-135</span> と同じ受託の1行＋ <span class="font-mono">/partners/alliance.html</span>。
+        <br>(9) 代表の文章と口調（「※昔はそうだった・・・」など）・CodePen の例は変えない。</li>
+      <li><strong>効果</strong>：② 信頼（主）＝誤りの訂正。① 出会う＝「使い方」の語（29位）に object-position の h2 で答える（推測・数字は反映後に）。③ は <span class="font-mono">alliance.html</span> への1行だけ。</li>
+      <li><strong>工数</strong>：差分作り 25分（MDN の確認込み）／WP 反映 10分。<strong>優先</strong>：🟡（(2) は誤りの訂正）。<strong>ご判断</strong>：不要。</li>
+    </ul>
+
+    <p class="font-bold text-violet-900 mt-4"><span class="font-mono">B-150</span>　<span class="font-mono">?p=7737</span>（「clip-pathでCSSのトリミング。画像や要素にマスクをかけよう。」・代表・2022/10/24）＝冒頭に時点の1行／「複雑な形」の書き方（path() と SVG）を1行／使うときの注意3つ（切った外側はクリックできない・形を動かすときは頂点の数をそろえる・影が消える）／<span class="font-mono">?p=7693</span> と「どちらを使うか」の1行／説明文／冒頭画像の alt／受託の1行（9本目）　🟢　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：検索意図の充足／正確さ／タイトル・メタ／内部リンク。① 出会う層。掲示板で初めての診断です（9/25 に候補一覧に名前だけ挙げています）。</li>
+      <li><strong>観察（事実・11/11 取得）</strong>：
+        <br>(1) GSC 90日＝<strong>12クリック・372表示・26.4位</strong>。見える語の上位＝「clip-path」18表示・7.4位・1クリック／「css clip-path」8表示・9.1位／「clip path」6表示・19.2位／「css clipping mask」5表示・77.6位／「clip-path: inset」3表示・6.7位 ほか（見える語の多くは英語の書き方）。
+        <br>(2) 本文は inset・circle・ellipse・polygon の4つの書き方と、MDN（日本語）へのリンク「こちらを参照」、CodePen の例1つ。
+        <br>(3) 冒頭で「ペイントソフトなどを使ってパスを書き出せば、複雑な形のマスクも簡単に作ることができます」と書いていますが、<strong>その書き方（<span class="font-mono">path()</span> や SVG の <span class="font-mono">&lt;clipPath&gt;</span> を <span class="font-mono">url()</span> で使う）は本文に出てきません</strong>。<span class="font-mono">circle()</span> の中心位置（<span class="font-mono">at</span>）も出てきません。
+        <br>(4) 「JavaScriptなどと組み合わせて動的に形を動かす」「アニメーションと組み合わせると面白い表現」と書いていますが、動かすときの注意（<span class="font-mono">polygon()</span> どうしで頂点の数が同じでないと滑らかに変わらない）はありません。切った外側がクリックに反応しないこと、<span class="font-mono">box-shadow</span> も一緒に切られることにも触れていません（<u>どれも MDN で確かめる前提</u>）。
+        <br>(5) 冒頭の画像（<span class="font-mono">group-46-1.png</span>・「こんなデザイン…」の例）の alt は空。説明文は本文冒頭の自動抜粋（「こんなデザインどのようにして作りますか clip-pathプロパティを使用すると、内部のコンテンツは表示され、」）。
+        <br>(6) 本文中の「属性値」「margin属性」は、CSS では「値」「プロパティ」と呼ぶものです（意味は通じます）。
+        <br>(7) 本文の終わりは関連記事4本（<span class="font-mono">?p=7693</span> を含む）だけ。<span class="font-mono">/partners/alliance.html</span> への1行はありません。<span class="font-mono">canonical</span> が2本出ている件はブログ全体の問題（<span class="font-mono">B-046</span> と同じ）で、この記事だけの問題ではありません。</li>
+      <li><strong>なぜ問題か</strong>：冒頭で約束した「複雑な形」と「アニメーション」に、本文が答えていません。読者が実際につまずくのは (4) の3つです（推測）。26.4位と遠い一方、見える語では「clip-path」7.4位・「clip-path: inset」6.7位と近いものもあり、中身を足せば寄る余地があります（推測）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <br>(1) 冒頭に「※2022年10月時点の内容です。（2026年11月追記）」の1行。
+        <br>(2) 「clip-path:circle(半径);」の説明に1行＝「<span class="font-mono">circle(50px at 30% 40%)</span> のように at で中心の位置も決められます。」（ellipse も同じ）。
+        <br>(3) polygon の説明の後に1行＝「ペイントソフトで書き出したパスを使うときは <span class="font-mono">path()</span>、SVG の <span class="font-mono">&lt;clipPath&gt;</span> を使うときは <span class="font-mono">url(#id)</span> で指定します。」（<u>対応状況は MDN で確かめてから・確かめられなければ「SVG で作った形も使えます」の1文だけ</u>）。
+        <br>(4) まとめの前に h2「使うときの注意」＝① 切った外側はクリックに反応しない ② 形を動かすときは、変化の前と後で頂点の数をそろえる ③ <span class="font-mono">box-shadow</span> も一緒に切られる（影が要るときは親の要素に filter: drop-shadow）。各2行まで・MDN の出典リンク。
+        <br>(5) (4) の後に1行＝「四角い枠に合わせて画像を切るだけなら、object-fit のほうが簡単です。」＋ <span class="font-mono">?p=7693</span>。
+        <br>(6) 冒頭の画像の alt＝「clip-pathで画像を斜めや円形に切り抜いたデザインの例」程度（<u>画像を見て中身に合わせる</u>）。
+        <br>(7) 説明文（約90字）＝「CSS の clip-path で画像や要素を円・多角形などの形に切り抜く方法。inset・circle・ellipse・polygon の書き方と、使うときの注意3つを例つきで紹介します。」
+        <br>(8) 関連記事の前に <span class="font-mono">B-135</span> と同じ受託の1行＋ <span class="font-mono">/partners/alliance.html</span>。
+        <br>(9) 題・代表の文章と口調・CodePen の例は変えない。「属性値」の言い換えは任意（既定は変えない）。</li>
+      <li><strong>効果</strong>：① 出会う＝「clip-path」系の語（7〜19位）で中身を足す（推測・数字は反映後に）。② 信頼＝注意点まで書く会社。③ は <span class="font-mono">alliance.html</span> への1行だけ。</li>
+      <li><strong>工数</strong>：差分作り 25分（MDN の確認込み）／WP 反映 10分。<strong>優先</strong>：🟢（<span class="font-mono">B-149</span> と同じ回で）。<strong>ご判断</strong>：不要。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">② 新規記事のテーマ＋構成案（T-091）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">T-091</span>　「写真を差し替えたら、スマホで顔や商品が切れて見える——ホームページの画像が“勝手に切られる”理由と、差し替える前に確かめる4つ」　🟢　（― WP が動いてから・執筆しない）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>想定読者</strong>：WordPress などで自社のホームページの写真（トップの大きな写真・スタッフ紹介・商品）を自分で差し替えている中小企業の担当者。差し替えたら、パソコンでは良いのにスマホで頭や商品の端が切れて困っている人。<span class="font-mono">?p=7693・7737</span>（制作者向けの「CSSで切る」仕組み）の「持ち主側」の1本です。</li>
+      <li><strong>狙う検索意図・語</strong>：「ホームページ 画像 スマホ 切れる」「トップ画像 スマホ 見切れる」系（困った→直したい→頼みたい）。<strong>自社 GSC に「切れる」「見切れる」の画像の語の表示はありません</strong>＝需要は未確認です。</li>
+      <li><strong>競合（hp-serp・本日・題だけ）</strong>：「ホームページ 画像 スマホ 切れる」の上位＝CSS の直し方（レスポンシブ・背景画像）を書いた制作会社・個人のブログが中心。ほかはネットショップの作成サービスのよくある質問、WordPress テーマの質問掲示板（「ヘッダー画像のモバイル画像が左右切れてしまう」）。<strong>持ち主が「差し替える前に、どんな写真を選べば切れないか」を書いたものは、題を見た範囲では見当たりません</strong>（観察）。</li>
+      <li><strong>タイトル案</strong>：上の題／別案「トップの写真がスマホで切れる？差し替える前に知っておきたい『切られても困らない写真』の選び方」。</li>
+      <li><strong>アウトライン</strong>：
+        <br>h2①　なぜ写真が切れるのか（パソコンは横長・スマホは縦長の枠に、同じ写真を「はみ出た分を切って」はめている。サイトの作りの仕様で、故障ではないことが多い）——仕組みは1段落だけ・コードは書かない（<span class="font-mono">?p=7693</span> へ1行）
+        <br>h2②　差し替える前に確かめる4つ
+        <br>　h3　いまの写真の縦横の比率と大きさ（WordPress のメディアで見る）
+        <br>　h3　大事なもの（顔・商品・文字）を真ん中に寄せた写真を選ぶ
+        <br>　h3　写真の中に文字を入れない（スマホで切れる・読めない）
+        <br>　h3　パソコンとスマホの両方で見てから公開する（プレビューの見方）
+        <br>h2③　それでも切れるとき＝写真ではなくサイト側で直すこと（切る位置を上に寄せる・スマホ用に別の写真を出す）——制作会社に頼む内容として書く・<u>費用は書かない</u>
+        <br>h2④　制作会社に頼むときに伝えること（どのページのどの写真か・スマホの画面の写真・使いたい写真の元データ）
+        <br>h2⑤　まとめ（差し替え前のチェック4つ）</li>
+      <li><strong>内部リンク先</strong>：<span class="font-mono">?p=7693</span>（object-fit・制作者向け・「担当の制作会社に見せる記事」として1行）／<span class="font-mono">T-067</span>（写真の渡し方・公開後）／<span class="font-mono">/service/web/responsive.html</span>（スマートフォン対応）。<span class="font-mono">?p=7693</span> から本記事へは公開後に1行。</li>
+      <li><strong>CTA</strong>：「写真の差し替えや、スマホでの見え方の調整もご相談ください」＋ <span class="font-mono">/service/web/operate/</span>（運用・保守）。無料相談の扉は <span class="font-mono">Q-009</span> のお答えに合わせる。</li>
+      <li><strong>器</strong>：新しいURL（既定 (a)）。<span class="font-mono">T-067</span>（写真を制作会社に渡す＝作る前）と <span class="font-mono">T-091</span>（公開後に自分で差し替える）は時期で分かれます。<strong>どちらか一方を先に出すなら T-067</strong>（渡す側の読者のほうが ③ 依頼に近い・推測）。</li>
+      <li><strong>用意すべき内容</strong>：必須はありません。あれば＝お客様のサイトで差し替え後に写真が切れた実例（社名・画面は伏せる）と、そのときどう直したか。</li>
+      <li><strong>効果</strong>：③ の手前＝保守のご相談への1行（月額のストックにつながる入口・推測）。② 信頼＝持ち主が自分でできることを先に言う会社。① 出会う＝需要は未確認（自社 GSC に表示なし）＝<strong>買い手換算は未確定</strong>。<strong>工数</strong>：執筆 2〜3時間（執筆担当）。<strong>優先</strong>：🟢。<strong>ご判断</strong>：不要（器は既定 (a)）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📝 本日の記録（2026-11-11）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>社長からの新しいご指示</strong>：<span class="font-mono">data/blog-loop/ycom/from-president.md</span> に追記なし。mailbox 新着 0通。＝対応する指示はありません。</li>
+      <li><strong>件数</strong>：B2＋T1。繰り越しは 195 → 198件です。新しいご質問はゼロ。</li>
+      <li><strong>次の起動分</strong>：blog-improve（11/16 月 00:20）＝<span class="font-mono">B-131</span>・<span class="font-mono">B-133</span>・<span class="font-mono">B-134</span>、続けて <span class="font-mono">B-145</span>、その後 <span class="font-mono">B-138</span>〜<span class="font-mono">B-144</span>・<span class="font-mono">B-146</span>、<span class="font-mono">B-147＋B-148</span>、<span class="font-mono">B-149＋B-150</span>（2本1組で・<span class="font-mono">B-149</span> は誤りの訂正）。blog-write＝新しい作業はありません。<span class="font-mono">T-091</span> は執筆しない。</li>
+      <li><strong>開発宛</strong>：新しい質問はありません。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span> は回答待ちのまま。</li>
+      <li><strong>掲示板の整理（ローテ）</strong>：Cycle 149 の本文を <a href="archive.html#c149" class="underline">アーカイブ</a>へ原文のまま移しました（上部の ▸C149 の目印もアーカイブ側へ付け替え）。</li>
+      <li><strong>index の大きさ</strong>：目安の 80KB を大きく超えたままです（C139 に記録した問題のまま）。</li>
+      <li><strong>自己改善（Step 7）</strong>：「まだ診断していない記事」を選ぶのに、ページ別の上位を掲示板3ファイルの記事番号と毎回手で突き合わせている＝候補一覧を出す読み取り専用の道具の案＝<span class="font-mono">K-1072</span>（新しい道具は許可リストの追加が要るため、作るかは棚卸しで）。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（type=report・<span class="font-mono">M-20261111T050642-blog-loop-ycom-063ea7</span>・WP への作用を促す依頼なし）。Slack 日報を1本（blog-loop-ycom スレッド）。</li>
+      <li><strong>実行できなかったもの</strong>：<span class="font-mono">session-desk.py whoami</span>（承認待ちの扱い・無人ループなので窓口の確認は不要）／GA4／<span class="font-mono">?p=2117・8299</span> の本文の定点／CodePen の中身。</li>
+    </ul>
+  </div>
   <!-- ===== 📦 Cycle 149（2026-11-10）＝ Cycle 150（2026-11-11）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c149">Cycle 149 — 2026-11-10（YCOM ブログ・日次）：<span class="text-rose-700">jQuery のエラーの記事（<span class="font-mono">?p=4935</span>・2017）の直し方「browser → support にするだけ」は、<strong>エラーを止める代わりに IE 向けの処理を黙って動かなくするもの</strong>で、根本の直し方が書かれていません／初めての診断</span>／<span class="text-sky-800"><span class="font-mono">B-147</span>・<span class="font-mono">B-148</span> 同じ日に書かれた姉妹記事（<span class="font-mono">?p=4937</span>・ColorBox）が同じ検索語を42〜51位で取り合っている・<span class="font-mono">T-090</span> サイトの画像の拡大やスライドが急に動かなくなったとき</span></h2>
 
