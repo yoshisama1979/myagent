@@ -179,6 +179,144 @@
     </div>
   </div>
 
+  <!-- ===== 📦 Cycle 152（2026-11-13）＝ Cycle 153（2026-11-14）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c152">Cycle 152 — 2026-11-13（YCOM ブログ・日次）：<span class="text-rose-700">郵便番号から住所を自動入力する記事（<span class="font-mono">?p=6920</span>・yubinbango・2020）の「都道府県だけ分ける」例は、<strong>都道府県と市区町村の欄が2つずつ重なっていて</strong>、そのまま写すと同じ値が2回入るフォームになります／初めての診断</span>／<span class="text-sky-800"><span class="font-mono">B-153</span>・<span class="font-mono">B-154</span> 同じ問いの姉妹記事（<span class="font-mono">?p=6656</span>・ajaxzip3・2019）とは片方向のリンクしかない・<span class="font-mono">T-093</span> 住所の自動入力、どれを入れるかの選び方</span></h2>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-11-13）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>GSC</strong>（<span class="font-mono">searchconsole_ycom</span>）＝取得。<strong>最終日が 11/09 → 11/10 に進みました</strong>。10/16〜11/10（28日）＝クリック1,051・表示46,333・CTR2.27%・平均9.8位（前日とほぼ同じ）。個別＝ブログ配下のページ別90日（8/15〜11/13）の上位150件／<span class="font-mono">?p=6920・6656・7167・7250・1997・1956・1461・1898</span> の検索語90日／「住所」「フォーム」を含む語のページ別90日。</li>
+      <li><strong>GA4</strong>＝本日は取得していません。</li>
+      <li><strong>公開ページ</strong>（<span class="font-mono">hp-audit</span>・HTTP GET のみ）＝<span class="font-mono">?p=6920・6656</span> の本文・題・説明文・見出し・画像・リンク。<strong><span class="font-mono">?p=8365</span>・<span class="font-mono">?p=2117</span>・<span class="font-mono">?p=8299</span> の定点は本日取っていません</strong>（下の「定点」）。記事の中の DEMO が動くかは見ていません（JavaScript を動かさない取得のため）。</li>
+      <li><strong>競合（hp-serp）</strong>＝3語（「郵便番号 住所 自動入力 フォーム」「contact form 7 郵便番号 住所 自動入力」「問い合わせフォーム 入力項目 減らす 離脱」）。<span class="font-mono">T-093</span> の競合欄に使っています。</li>
+      <li><strong>mailbox</strong>：<span class="font-mono">blog-loop-ycom</span> 宛の新着 0通。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span>（開発宛）の回答はまだありません。<strong>from-president.md</strong>：追記なし（最終 2026-06-23）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 本日の選び方＝まだ診断していない記事から</h3>
+    <p class="text-xs">C151 と同じ方法（掲示板4ファイルの記事番号を <span class="font-mono">grep -oE 'p=[0-9]+' | sort | uniq -c</span> で数え、ページ別90日の上位と突き合わせ）。言及が0〜2回の候補＝<span class="font-mono">?p=7167</span>（22クリック・見える語は1表示だけ）・<span class="font-mono">?p=7250</span>（23クリック・見える語1表示）・<span class="font-mono">?p=1997</span>（フロアマップ・見える語は計47表示・クリック0）・<span class="font-mono">?p=1956</span>（フォント）・<span class="font-mono">?p=1461</span>（ジェスチャーのイラスト・1〜3位で98表示・クリック0＝画像検索の可能性）・<span class="font-mono">?p=1898</span>（アイコン・「イケてるアイコン」75表示・7.5位・クリック0）・<strong><span class="font-mono">?p=6920</span>（郵便番号から住所・4クリック・341表示・15.0位）</strong>。素材系は受注に遠いので見送り、<strong>問い合わせフォームという、どのサイトにもある部品の作り方</strong>の <span class="font-mono">?p=6920</span> を選び、同じ問いを書いた <span class="font-mono">?p=6656</span>（ajaxzip3・アーカイブで3回「未診断のまま見送り」）と1組にしました。
+    読者は制作者・コーダー、または自社サイトのフォームを触る担当者（推測）＝<span class="font-mono">B-151</span> と同じく <span class="font-mono">D-035</span> のコーディング受託の読者と重なります。</p>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📉 過去の提案の振り返り（PDCA）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>blog-improve</strong>＝次の回は 11/16（月）00:20。昨日から変化はありません。</li>
+      <li><strong>料金ページの週の比較</strong>＝GSC の最終日が 11/10 になり、<strong>11/04〜11/10 の週がそろいました</strong>が、本日は語ごとの週の数字を取っていません＝明日 C153 で C145（10/28〜11/03：「費用」39.9位・「料金」14.4位・「料金表」34.5位・どれもクリック0）と並べます。</li>
+      <li><strong><span class="font-mono">B-151・B-152</span></strong>（昨日の提案）＝WP へは未反映です（反映は 🔒 のまま）。90日は <span class="font-mono">?p=8295</span> 59クリック・921表示・7.9位（昨日 897表示）／<span class="font-mono">?p=7284</span> 28クリック・186表示・7.2位＝ほぼ同じです。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📍 定点（ご報告だけ）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li>下書き <span class="font-mono">8365</span>＝投入 8/17 から<strong>89日目</strong>。<strong>本日は公開URLを取っていません</strong>（昨日 11/12 は HTTP500＝下書きのまま）。</li>
+      <li><span class="font-mono">?p=2117</span>（社内メモ・<span class="font-mono">B-059</span>）・<span class="font-mono">?p=8299</span>（<span class="font-mono">B-122</span>）＝<strong>本日も本文を確かめていません</strong>（<span class="font-mono">K-1071</span> のまま）。</li>
+      <li><span class="font-mono">Q-011</span>（WP作業の宛先）＝68日目・未回答。<strong>次の「判断を返す枠」は明日 11/14（土）です。</strong></li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">① 既存記事の改善（B-153・B-154）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">B-153</span>　<span class="font-mono">?p=6920</span>（「簡単なのに優秀！郵便番号から住所の自動入力を簡単に実装できるjavascript」・代表・2020/01/23）＝「都道府県だけ分ける」例の重なりを直す／本文中の “ ” を直す／<span class="font-mono">autocomplete</span>・<span class="font-mono">inputmode</span> の1段／「住所から郵便番号」はできない旨の1行／<span class="font-mono">?p=6656</span> と「どちらを使うか」を1行／説明文・カテゴリ／受託の1行（<span class="font-mono">B-135</span> の型・12本目）　🟡　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：正確さ（E-E-A-T）／検索意図の充足（コピペして動くか）／タイトル・メタ／内部リンク・カニバリ。① 出会う層。掲示板で初めての診断です。</li>
+      <li><strong>観察（事実・11/13 取得）</strong>：
+        <br>(1) GSC 90日＝<strong>4クリック・341表示・15.0位</strong>。見える語＝<strong>「住所だけで 郵便番号入力できるフォーム」81表示・22.2位・0</strong>／「郵便番号だけで住所補完できるツール」11表示・18.0位・0／「フォーム 住所 自動入力」5表示・25.4位・0／「yubinbango.js 使い方」2表示・33.5位・0 ほか＝<u>どの語もクリック0・2ページ目以降</u>。
+        <br>(2) 「例えば、都道府県だけ分けたければこんな感じです。」のコード＝入力欄が <span class="font-mono">p-region</span>／<span class="font-mono">p-locality</span>／<span class="font-mono">p-region</span>／<span class="font-mono">p-locality p-street-address p-extended-address</span> の4つ＝<strong>都道府県の欄が2つ・市区町村を受ける欄が2つ</strong>。直前の「すべて分ける」例を書き換えた残りに見えます（推測）。
+        <br>(3) 本文の地の文に <span class="font-mono">class=”p-region p-locality p-street-address p-extended-address”</span>（引用符が全角の ” ）＝写すと HTML として効きません。コードの枠の中は半角です。
+        <br>(4) 入力欄に <span class="font-mono">autocomplete</span>（ブラウザの自動入力の手がかり）・<span class="font-mono">inputmode="numeric"</span>（スマホで数字のキーボードを出す）の記載はありません。郵便番号の欄は <span class="font-mono">type="text" size="8" maxlength="8"</span>。
+        <br>(5) 「住所から郵便番号を出す」ことには触れていません（いちばん表示の多い語はこの向き）。
+        <br>(6) 誤字＝「お客さんに<u>を</u>入れて欲しいと言われる」（目的語が抜けている）・「やりたい思ってる」。
+        <br>(7) 説明文は本文冒頭の自動抜粋（「こんにちは。 今日は郵便番号から住所を自動入力するスクリプトの紹介します。…」）。カテゴリは「jQueryプラグイン」「ホームページの作り方」（本文に jQuery の読み込みはありません）。見出し h2=3・h3=6。
+        <br>(8) 関連記事4本の中に <span class="font-mono">?p=6656</span>（ajaxzip3）があります（逆向き＝6656 → 6920 のリンクはありません・<span class="font-mono">B-154</span>）。<span class="font-mono">/partners/alliance.html</span> への1行はありません。</li>
+      <li><strong>なぜ問題か</strong>：(2) はコピペで使う読者が「都道府県が2回入る」フォームをそのまま納品しかねない箇所です（誤りの訂正）。(3) も同じくコピペで動かない原因になります。(4) はブラウザの自動入力と郵便番号のスクリプトが両方動くと、入力の手間がさらに減る一方で、片方が書き換えてしまう組み合わせもあります（推測＝<u>執筆時に実機で確かめる</u>）。(5) は表示81の語に対して、読者が知りたい「できるのか」に1行で答えられます。(1) どの語も2ページ目以降で、同じ問いの記事が2本（<span class="font-mono">B-154</span>）に分かれています（推測：役割を分けて相互にリンクすると、どちらかが寄る余地）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <br>(1) 「都道府県だけ分けたければ」のコードを、入力欄2つ＝<span class="font-mono">p-region</span> ＋ <span class="font-mono">p-locality p-street-address p-extended-address</span> に直す（<u>ブラウザで動かして確かめてから</u>）。直後の「必要な入力項目の数だけinputタグを用意して…」はそのまま。
+        <br>(2) 地の文の <span class="font-mono">class=”…”</span> を半角の <span class="font-mono">class="…"</span> に。
+        <br>(3) 「住所欄を分けてみよう」の後に h2「スマホとブラウザの自動入力にも合わせる」＝① 郵便番号の欄に <span class="font-mono">autocomplete="postal-code"</span> と <span class="font-mono">inputmode="numeric"</span> ② 住所の欄に <span class="font-mono">autocomplete="address-level1"</span>（都道府県）・<span class="font-mono">address-level2</span>（市区町村）・<span class="font-mono">address-line1</span> など ③ 両方を入れたときに値が上書きされないかを実機で1回見る。各3行まで・MDN の出典リンク（<u>属性名は MDN の autocomplete の表で確かめてから</u>）。
+        <br>(4) まとめの前に1行＝「住所から郵便番号を出す（逆引き）は、yubinbango ではできません。」＋必要なら別の手段がある旨（<u>yubinbango の README で確かめてから・手段の名前は確かめられたものだけ</u>）。
+        <br>(5) 冒頭（「こんにちは。」の後）に1行＝「ajaxzip3 との違い：yubinbango はクラス名を付けるだけで動き、ajaxzip3 は入力欄にイベントを書きます。ajaxzip3 の使い方はこちら。」＋ <span class="font-mono">?p=6656</span>（<u>違いの書き方は両方の README で確かめてから</u>）。
+        <br>(6) 冒頭に「※2020年1月時点の内容です。（2026年11月追記）」の1行。
+        <br>(7) 誤字2か所＝「お客さんに<u>この機能</u>を入れて欲しい」「やりたい<u>と</u>思ってる」。
+        <br>(8) 説明文（約90字）＝「郵便番号を入れると住所が自動で入るフォームを、yubinbango で作る方法。クラス名を付けるだけの設置手順と、郵便番号・住所の欄を分ける書き方をコード例つきで紹介します。」。カテゴリ「jQueryプラグイン」を外し「JavaScript」系へ（あれば）。
+        <br>(9) 関連記事の前に <span class="font-mono">B-135</span> と同じ受託の1行＋ <span class="font-mono">/partners/alliance.html</span>。
+        <br>(10) 題・代表の文章と口調・(1) 以外のコード例は変えない。</li>
+      <li><strong>効果</strong>：② 信頼（主）＝コピペして正しく動くコードを渡す会社（誤りの訂正）。① 出会う＝表示81の語に1行で答える・姉妹記事と役割を分ける（推測・数字は反映後に）。③ は <span class="font-mono">alliance.html</span> への1行だけ。</li>
+      <li><strong>工数</strong>：差分作り 25分（ブラウザ・MDN・README の確認込み）／WP 反映 10分。<strong>優先</strong>：🟡（(1)(2) は誤りの訂正）。<strong>ご判断</strong>：不要。</li>
+    </ul>
+
+    <p class="font-bold text-violet-900 mt-4"><span class="font-mono">B-154</span>　<span class="font-mono">?p=6656</span>（「設置が簡単！郵便番号から自動で住所入力してくれるスクリプト「ajaxzip3」を紹介」・代表・2019/07/01）＝題の頭に「ajaxzip3の使い方」／本文中の ‘ ’ を直す／中身の表示されない「Pythonの本はこちら」の2文を外す／冒頭に時点の1行／<span class="font-mono">?p=6920</span> へ1行／説明文／受託の1行（13本目）　🟢　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：タイトル・メタ（CTR）／正確さ（コピペして動くか）／内部リンク・カニバリ。① 出会う層。掲示板で初めての診断です（アーカイブで3回、候補として名前だけ）。</li>
+      <li><strong>観察（事実・11/13 取得）</strong>：
+        <br>(1) GSC 90日＝<strong>5クリック・220表示・8.5位</strong>。見える語＝<strong>「ajaxzip3」36表示・9.9位・0</strong>／<strong>「ajaxzip3.zip2addr」23表示・7.4位・0</strong>＝1ページ目にいてクリック0。
+        <br>(2) 題は「設置が簡単！郵便番号から自動で住所入力してくれるスクリプト「ajaxzip3」を紹介」＝検索語「ajaxzip3」が題の後ろ半分にあります（サイト名を足して69字）。
+        <br>(3) 地の文の書き方の例＝<span class="font-mono">AjaxZip3.zip2addr(‘zip’, ”, ‘address’, ‘address’)</span>・<span class="font-mono">AjaxZip3.zip2addr( ‘zip1’, ‘zip2’ , ‘address’, ‘address’);</span> など、引用符が全角の ‘ ’ ” です（コードの枠の中は半角）。
+        <br>(4) 記事の後半（約25行）＝「久しぶりにブログを再開しています。」から、Python の勉強・Twitter（<span class="font-mono">@hachidaime</span>）・「自分が今読んでいるPythonの本はこちら。どちらもわかりやすくて優良な書籍ですね。」が続きますが、<strong>本の画像もリンクも表示されていません</strong>（本文の画像は sample と download の2枚・Amazon へのリンクは0本）。
+        <br>(5) 誤字＝「キーボードを押して<u>話した</u>タイミング」（離した）。
+        <br>(6) 説明文は本文冒頭の自動抜粋（「郵便番号から自動で住所をフォームに入力してくれるスクリプト ホームページで問い合わせや資料請求などのを作るとき」＝見出しから始まり、「などのを」で目的語が抜けている）。見出し h2=13・h3=2。
+        <br>(7) 関連記事4本＝jQuery の this／CLNDR.js／テキストを動かす／ページ内リンク＝<strong><span class="font-mono">?p=6920</span>（yubinbango）はありません</strong>。<span class="font-mono">/partners/alliance.html</span> への1行もありません。</li>
+      <li><strong>なぜ問題か</strong>：(1)(2) は「ajaxzip3」とだけ打つ読者（使い方を知りたい人と推測）に、題の頭で「使い方の記事だ」と見えていない可能性があります（推測・CTR 0 の理由は断定しない）。(3) は地の文から写すと動きません。(4) は読者に何も見えない「こちら」が残っています（以前の本の埋め込みが外れたと推測）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <br>(1) 題＝「ajaxzip3の使い方｜郵便番号から住所を自動入力（コピペで使える5パターン）」（約35字・本文の「いろいろな自動住所入力のパターン」は5つ＝数えてから）。
+        <br>(2) 地の文の ‘ ’ ” を半角の ' ' に（コードの枠の中は変えない）。
+        <br>(3) 「自分が今読んでいるPythonの本はこちら。どちらもわかりやすくて優良な書籍ですね。」の2文を外す（既定 (a)）。ブログ再開・Python の話そのものは代表の文章として残す（外すかは触れない）。
+        <br>(4) 冒頭に「※2019年7月時点の内容です。（2026年11月追記）」の1行。「ほとんどの人がこれ使ってると思われる」はそのまま（時点の1行で足りる）。
+        <br>(5) 「ajaxzip3で簡単に住所の自動入力」の段の終わりに1行＝「クラス名を付けるだけで動く yubinbango という方法もあります。違いと使い方はこちら。」＋ <span class="font-mono">?p=6920</span>。
+        <br>(6) 誤字1か所＝「離した」。
+        <br>(7) 説明文（約90字）＝「ajaxzip3 で郵便番号から住所を自動入力する使い方。読み込み方と zip2addr の引数の意味、郵便番号2枠・都道府県のプルダウン・都道府県コードの5パターンをコピペできるコードで紹介します。」
+        <br>(8) 関連記事の前に <span class="font-mono">B-135</span> と同じ受託の1行＋ <span class="font-mono">/partners/alliance.html</span>。
+        <br>(9) 代表の文章と口調・コードの枠の中・都道府県のプルダウンの一覧は変えない。</li>
+      <li><strong>効果</strong>：① 出会う（主）＝1ページ目にいる「ajaxzip3」「ajaxzip3.zip2addr」計59表示のクリック0に、題の頭で答える（推測・数字は反映後に）。② 信頼＝コピペして動く・空の「こちら」を消す。③ は <span class="font-mono">alliance.html</span> への1行だけ。</li>
+      <li><strong>工数</strong>：差分作り 15分／WP 反映 10分。<strong>優先</strong>：🟢（<span class="font-mono">B-153</span> と同じ回で・2本1組）。<strong>ご判断</strong>：不要（(3) を残すなら1行で却下を）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">② 新規記事のテーマ＋構成案（T-093）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">T-093</span>　「郵便番号から住所の自動入力、どれを入れる？——yubinbango・ajaxzip3・WordPress のフォーム・ブラウザの自動入力の選び方（2026）」　🟢　（― WP が動いてから・執筆しない）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>想定読者</strong>：問い合わせ・資料請求のフォームを作る／直すコーダー、WordPress のフォームを触る担当者。<span class="font-mono">?p=6920・6656</span> を読んだ人と、「どれを使えばいいか」で迷っている人。<span class="font-mono">D-035</span> のコーディング受託の読者です。</li>
+      <li><strong>狙う検索意図・語</strong>：「郵便番号 住所 自動入力」「フォーム 住所 自動入力」「yubinbango ajaxzip3 違い」系（比べて選びたい）。<strong>自社 GSC の90日で「住所」を含む語は <span class="font-mono">?p=6920</span> に計105表示・クリック0（18〜70位）</strong>＝語は見えているが取れていない。</li>
+      <li><strong>競合（hp-serp・本日・題だけ）</strong>：「郵便番号 住所 自動入力 フォーム」の上位＝Qiita・制作会社のコラム（YubinBango.js）・kintone のフォームの会社・有料 API の会社（PostcodeJP）・フォーム作成サービス（form.run「離脱を防ぐ8つのポイント」）。「contact form 7 …」の上位はほぼ全部が<strong>1つのプラグイン（zipaddr-jp）か1つのスクリプトの手順</strong>。<strong>複数の方法を「どういうときにどれ」で並べたものは、題を見た範囲では form.run 以外に見当たりません</strong>（観察・form.run はフォームの作り方全般）。</li>
+      <li><strong>タイトル案</strong>：上の題／別案「住所の自動入力は4通り——フォームの作り方で選ぶ yubinbango・ajaxzip3・プラグイン・autocomplete」。</li>
+      <li><strong>アウトライン</strong>：
+        <br>h2①　郵便番号から住所を入れる方法は4通り（スクリプト2つ・WordPress のフォームのプラグイン・ブラウザの自動入力）——表1枚（設置の仕方／HTML を触るか／データはどこから来るか）
+        <br>h2②　手で HTML を書くフォームなら：yubinbango と ajaxzip3 の違い
+        <br>　h3　yubinbango＝クラス名を付けるだけ（→ <span class="font-mono">?p=6920</span>）
+        <br>　h3　ajaxzip3＝入力欄に関数を書く・都道府県コードも扱える（→ <span class="font-mono">?p=6656</span>）
+        <br>h2③　WordPress のフォーム（Contact Form 7 など）なら：プラグインかスクリプトか（更新の止まったプラグインを選ばない見方＝最終更新日・対応バージョン）
+        <br>h2④　ブラウザの自動入力（<span class="font-mono">autocomplete</span>）と一緒に使う——属性の付け方と、上書きされないかの確かめ方
+        <br>h2⑤　入れる前に決める3つ（住所を本当に聞くか／欄を分けるか・1つにするか／住所から郵便番号は出せない）
+        <br>h2⑥　まとめ（＋フォームを含むコーディングのご依頼の1行）
+        <br>※コードは各3〜5行まで・出典は各スクリプトの README と MDN（<u>データの出どころ・更新の状況・属性名は執筆時に確かめる＝推測で書かない</u>）。</li>
+      <li><strong>内部リンク先</strong>：<span class="font-mono">?p=6920</span>（yubinbango）／<span class="font-mono">?p=6656</span>（ajaxzip3）／<span class="font-mono">?p=7097</span>（datepicker・フォームの日付）／<span class="font-mono">?p=6072</span>（問い合わせフォーム・<span class="font-mono">T-059</span> の器）／<span class="font-mono">T-092</span>（納品前に確かめる3つ）。<span class="font-mono">?p=6920・6656</span> から本記事へは公開後に1行。</li>
+      <li><strong>CTA</strong>：「フォームを含むコーディングをお受けしています」＋ <span class="font-mono">/partners/alliance.html</span>。</li>
+      <li><strong>器</strong>：新しいURL（既定 (a)）。<span class="font-mono">?p=6920・6656</span> は書き直さず、手順の記事として残し、本記事を「選び方」の入口にします（2本を1本に統合する案もありますが、6656 は「ajaxzip3」で1ページ目にいるため残す方が安全と推測）。</li>
+      <li><strong>用意すべき内容</strong>：当社がふだん入れている方法（yubinbango／ajaxzip3／プラグインのどれか）。<span class="font-mono">?p=6920</span> に「弊社でも使っている」「最近はほぼ全員に入れる」（2020年時点）とあるので、いまも同じなら一般論でなく実例として書けます。無ければ一般論で書けます。</li>
+      <li><strong>効果</strong>：① 出会う（主）＝「住所 自動入力」の語は自社にも見えている（105表示・クリック0）。② 信頼＝選び方まで示せる制作会社。③ ＝<span class="font-mono">alliance.html</span> への CTA。<strong>買い手換算は未確定</strong>（読者は作る側）。<strong>工数</strong>：執筆 2〜3時間（執筆担当）。<strong>優先</strong>：🟢。<strong>ご判断</strong>：不要（器は既定 (a)）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-gray-300 rounded-lg p-5 mb-6 text-sm text-gray-800">
+    <h3 class="font-bold text-gray-900 mb-2">📝 本日の記録（2026-11-13）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>社長からの新しいご指示</strong>：<span class="font-mono">data/blog-loop/ycom/from-president.md</span> に追記なし。mailbox 新着 0通。＝対応する指示はありません。</li>
+      <li><strong>件数</strong>：B2＋T1。繰り越しは 201 → 204件です。新しいご質問はゼロ。</li>
+      <li><strong>次の起動分</strong>：blog-improve（11/16 月 00:20）＝C151 までの順のあとに <span class="font-mono">B-153＋B-154</span>（2本1組で・<span class="font-mono">B-153</span> (1)(2) は誤りの訂正）。blog-write＝新しい作業はありません。<span class="font-mono">T-093</span> は執筆しない。</li>
+      <li><strong>開発宛</strong>：新しい質問はありません。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span> は回答待ちのまま。</li>
+      <li><strong>掲示板の整理（ローテ）</strong>：Cycle 151 の本文を <a href="archive.html#c151" class="underline">アーカイブ</a>へ原文のまま移しました（上部の ▸C151 の目印もアーカイブ側へ付け替え）。</li>
+      <li><strong>index の大きさ</strong>：目安の 80KB を大きく超えたままです（C139 に記録した問題のまま）。</li>
+      <li><strong>自己改善（Step 7）</strong>：本日は対話セッションから起動され、<span class="font-mono">python3</span> の手元の小さな道具（<span class="font-mono">strip.py</span>）・<span class="font-mono">curl</span>・<span class="font-mono">sed -i</span> が承認待ちで使えず、掲示板の移し替えを <span class="font-mono">head</span>／<span class="font-mono">tail</span>／<span class="font-mono">cat</span> で行いました（原文無改変・バイト数の合計で検算）＝kaizen に記録（<span class="font-mono">K-1076</span>）。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（type=report・<span class="font-mono">M-20261113T050654-blog-loop-ycom-60480f</span>・WP への作用を促す依頼なし）。Slack 日報を1本（blog-loop-ycom スレッド）。</li>
+      <li><strong>実行できなかったもの</strong>：<span class="font-mono">session-desk.py whoami</span>（承認待ち）／GA4／<span class="font-mono">?p=8365・2117・8299</span> の定点／料金ページの週の比較（明日へ）／記事の DEMO の動作。</li>
+    </ul>
+  </div>
+
   <!-- ===== 📦 Cycle 151（2026-11-12）＝ Cycle 152（2026-11-13）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c151">Cycle 151 — 2026-11-12（YCOM ブログ・日次）：<span class="text-rose-700">CSS のボタンの記事（<span class="font-mono">?p=8295</span>・2024）は「css ボタン」で <strong>8.6位・170表示</strong>まで来ていますが、<strong>例の「三角形」はボタンにそのまま使うと三角になりません</strong>／まとめに<strong>本文に無い「疑似要素のアイコン」の段</strong>が書かれています／初めての診断</span>／<span class="text-sky-800"><span class="font-mono">B-151</span>・<span class="font-mono">B-152</span> 枠線のアニメーションの記事（<span class="font-mono">?p=7284</span>・CTR 15%）と1組・<span class="font-mono">T-092</span> ホバーで動くボタンは、スマホとキーボードでは見えていない</span></h2>
 
