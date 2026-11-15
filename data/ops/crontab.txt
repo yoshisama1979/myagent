@@ -2,7 +2,7 @@
 # 目的＝A-065② の解消：VPS を再構築しても朝礼・解析ループの定義を復元できるようにする。
 # 復元＝ crontab data/ops/crontab.txt （先頭のコメント行はそのまま渡して問題ありません）
 # 生成＝ bin/backup-crontab.sh（毎朝 6:20 の cron／手動でも可）。手で編集しないこと。
-# 取得日時: 2026-10-11 10:38:42 JST  取得元: vpsuser@x210-131-217-220
+# 取得日時: 2026-11-15 10:17:40 JST  取得元: vpsuser@x210-131-217-220
 #
 PATH=/home/vpsuser/.local/bin:/home/vpsuser/.nvm/versions/node/v24.16.0/bin:/home/vpsuser/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
 MAILTO=""
@@ -10,12 +10,12 @@ MAILTO=""
 0 1 * * 1 /home/vpsuser/projects/myagent/bin/agent-tick.sh daily overseer >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 0 1 * * 2 /home/vpsuser/projects/myagent/bin/agent-tick.sh daily overseer >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 0 2 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-ycom     >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-30 2 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-yoshida  >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-0 3 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-fujisaka >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-30 3 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-yokohawaii >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-0 4 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-rally    >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-30 4 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-konjaku  >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-45 1 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-shigatoyota >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-10-18 site-analyzerへ移設 30 2 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-yoshida  >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-10-18 site-analyzerへ移設 0 3 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-fujisaka >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-10-18 site-analyzerへ移設 30 3 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-yokohawaii >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-10-18 site-analyzerへ移設 0 4 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-rally    >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-10-18 site-analyzerへ移設 30 4 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-konjaku  >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-10-18 site-analyzerへ移設 45 1 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-shigatoyota >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 0 5  * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily blog-loop-ycom
 30 5 * * 1 /home/vpsuser/projects/myagent/bin/agent-tick.sh daily blog-write-ycom
 20 0 * * 1 /home/vpsuser/projects/myagent/bin/agent-tick.sh daily blog-improve-ycom
@@ -45,3 +45,10 @@ MAILTO=""
 # 毎日1:20：社長がブラウザで見る「いまの現在地」を再生成（LLM 不使用・外部API も叩かない）
 # system-health.py(1:15) の直後＝サイズ履歴が最新の状態で作る（2026-09-13 社長ご承認）
 20 1 * * * python3 /home/vpsuser/projects/myagent/bin/build-status-page.py >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+# 窓口の受信箱と判断待ちの件数を毎日1回記録する（K-929・推移を出すための履歴）
+25 1 * * * python3 /home/vpsuser/projects/myagent/bin/ledger-watch.py snapshot >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+
+# 統括の追跡tick（毎日 8:00・2026-11-15 社長ご承認「案A」）＝出した指摘が入ったかを追う。
+# 前段 followup-tick.sh が ①社長が見る画面を機械で作り直し ②やることが無い日は claude を起動しない
+# （crontab は毎日のまま＝ペースの正を1箇所に保つ）。精密診断（月1:00）は従来どおり。
+0 8 * * * /home/vpsuser/projects/myagent/bin/followup-tick.sh >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1

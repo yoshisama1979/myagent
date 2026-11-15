@@ -19,6 +19,17 @@ CASES = [
     ("有人: 生CSVを編集", {}, "Write", {"file_path": "data/financial/journal/FY2025.csv"}, 0),
 
     # ── comms（既存挙動の非回帰）───────────────────────────────
+    # 統括の追跡tick（2026-11-15）。ルール「掲示板 index.html に書かない」を機械で担保する。
+    ("追跡tick: 追跡台帳", {"A": "overseer-followup"}, "Write",
+     {"file_path": "data/overseer/followups.md"}, 0),
+    ("追跡tick: 掲示板へ越境（膨張の原因）", {"A": "overseer-followup"}, "Write",
+     {"file_path": "site/overseer/index.html"}, 2),
+    ("追跡tick: 機械生成の画面を直接書く", {"A": "overseer-followup"}, "Write",
+     {"file_path": "site/overseer/followups.html"}, 2),
+    ("追跡tick: 他モードの台帳へ越境", {"A": "overseer-followup"}, "Write",
+     {"file_path": "data/partner/ledger.md"}, 2),
+    ("追跡tick: 読み取りツールは通る", {"A": "overseer-followup"}, "Bash",
+     {"command": "python3 bin/overseer-followup.py today"}, 0),
     ("comms: 台帳", {"A": "comms"}, "Write", {"file_path": "data/comms/chatwork/ledger.md"}, 0),
     ("comms: 掲示板", {"A": "comms"}, "Write", {"file_path": "site/comms/index.html"}, 0),
     ("comms: 財務台帳へ越境", {"A": "comms"}, "Write", {"file_path": "data/financial/ledger.md"}, 2),

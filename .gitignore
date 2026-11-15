@@ -28,6 +28,9 @@ data/monthly/
 data/overseer/
 data/slack/
 site/overseer/last-tick.txt
+# 統括の追跡の画面（2026-11-15）。毎日 overseer-followup.py html が作り直す生成物で、
+# 正は data/overseer/followups.md（それ自体 git外）＝入れると毎日の差分ノイズになる。
+site/overseer/followups.html
 # 3Dオフィスが参照する hana-tools オフィス状況の30秒キャッシュ
 # （クライアント名・作業内容が入る実行時データ＝クライアント情報はgit外の方針に従う）
 data/office/

@@ -54,6 +54,20 @@ CLAUDE="/home/vpsuser/.local/bin/claude"
 # choom は timeout の下で exec して claude 本体になる（プロセスは増えず timeout の kill 対象は同じ）。
 # choom が無い環境では黙って素通りする＝起動を止めない。
 if command -v choom >/dev/null 2>&1; then CHOOM=(choom -n 800 --); else CHOOM=(); fi
+
+# --- エージェント別のモデル指定（2026-11-15 社長ご指示：統括は fable 5.2）---------------
+# 指定が無いエージェントは --model を付けない＝アカウントの既定モデルのまま（従来の挙動）。
+# ★エイリアス（'fable'）ではなく完全名で固定する理由：'fable' は常に最新を指すので、
+#   5.3 が出た日に黙ってモデルが変わる。どのモデルで回したかを掲示板の履歴と突き合わせられる
+#   ようにするため、版まで焼き付けて「変えるのは人の判断」にする。
+# 環境変数で上書きできる（テスト・一時的な切り替え用）。存在しない名前は claude 側が
+# unrecognized_model で即座に落ちるので、黙って別モデルで回ることはない。
+agent_model() {
+  case "$1" in
+    overseer|overseer-followup) printf '%s' "${OVERSEER_MODEL-claude-fable-5-2}" ;;
+    *)        printf '%s' "" ;;
+  esac
+}
 LOG="$PROJ/data/overseer/tick.log"
 LOG_MAX_BYTES=1048576                                # 1MB を超えたら末尾512KBに切り詰め
 HEARTBEAT_WEB="$PROJ/site/overseer/last-tick.txt"   # Web から生存確認できる場所
@@ -289,6 +303,7 @@ SILENT_BYTES=200   # 200バイト未満しか出していない（認証切れ�
 done_signature() {   # done_signature <label> → そのモードが完了時に必ず出す文字列（無ければ空）
   case "${1%%:*}" in
     comms) printf 'comms done:' ;;
+    overseer-followup) printf 'followup done:' ;;
     *)     printf '' ;;
   esac
 }
@@ -691,7 +706,11 @@ dispatch() {
     local ctmp; ctmp=$(mktemp "${TMPDIR:-/tmp}/agent-tick-out.XXXXXX")
     # 進捗を測る基準時刻。この後に更新された成果物＝この実行が進めた分
     local wstamp; wstamp=$(mktemp "${TMPDIR:-/tmp}/agent-tick-stamp.XXXXXX")
-    MYAGENT_UNATTENDED=1 MYAGENT_AGENT="$to" timeout --kill-after=30s "${tmo}s" "${CHOOM[@]}" "$CLAUDE" -p "$slash" --permission-mode acceptEdits >"$ctmp" 2>&1
+    # モデル指定（agent_model が空なら --model を付けない＝既定モデル）
+    local -a model_args=(); local _m; _m=$(agent_model "$label")
+    [ -n "$_m" ] && model_args=(--model "$_m")
+    [ -n "$_m" ] && echo "$(now) [run] model=$_m （label=$label）" >>"$LOG"
+    MYAGENT_UNATTENDED=1 MYAGENT_AGENT="$to" timeout --kill-after=30s "${tmo}s" "${CHOOM[@]}" "$CLAUDE" -p "$slash" --permission-mode acceptEdits "${model_args[@]}" >"$ctmp" 2>&1
     # ログ側（sed >>$LOG）の失敗も拾う（Codex🟡11）＝ログが書けない状況ではクールダウンの記録も
     # 書けない可能性が高く、この安全機構そのものが効かなくなる。ログに書けないので Slack で鳴らす。
     rc=$?
@@ -861,6 +880,10 @@ dispatch "chat"     "/chat"     "hanasaka-main"
 [ "$MODE" = "normal" ] && dispatch "memo-triage" "/memo-triage" "memo"
 [ "$MODE" = "daily" ]  && dispatch "memo"        "/memo-intake" "memo"
 dispatch "overseer" "/overseer" "overseer"
+# 追跡tick（毎日・2026-11-15 社長ご承認「案A」）＝統括が出した指摘が入ったかだけを追う。
+# 新しい綻びは探さない（それは週1の精密診断の仕事）。起動の可否は followup-tick.sh が
+# overseer-followup.py check の終了コードで決めるので、やることが無い日は claude を起動しない。
+dispatch "overseer-followup" "/overseer-followup" "overseer-followup"
 # 経営パートナー（右腕）：社長が #partner に渡した情報（mailbox to: partner）を反応tickで取り込み
 # その用件にスレッド返信する。毎朝の「朝礼ブリーフィング」は daily partner（07:00）で投稿する。
 dispatch "partner"  "/partner"  "partner"
