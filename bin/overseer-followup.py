@@ -166,6 +166,19 @@ def _write_atomic(path, text, fingerprint):
 
 # ---------------------------------------------------------------- 台帳を読む
 
+def _split_row(line):
+    """台帳の1行をセルに割る → (cells, 壊れているか)。
+
+    ★1箇所にまとめる理由★ 読み手（read_ledger）と書き手（enrich）で別々に割っていたため、
+      列数の扱いが片方だけ変わる余地があった。壊れた行の判定もここで1回だけ決める。
+    """
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    bad = len(cells) != len(COLS)
+    if len(cells) < len(COLS):
+        cells += [""] * (len(COLS) - len(cells))
+    return cells, bad
+
+
 def read_ledger(path=None):
     """台帳 → (rows, warning)。無ければ ([], 理由)。"""
     path = path or LEDGER
@@ -175,10 +188,7 @@ def read_ledger(path=None):
     for lineno, line in enumerate(io.open(path, encoding="utf-8"), 1):
         if not ROW_RE.match(line):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        bad = len(cells) != len(COLS)   # 列数が違う＝確認方法に `|` が入った等
-        if len(cells) < len(COLS):
-            cells += [""] * (len(COLS) - len(cells))
+        cells, bad = _split_row(line)   # 列数が違う＝確認方法に `|` が入った等
         r = dict(zip(COLS, cells[:len(COLS)]))
         r["lineno"] = lineno
         if bad:
@@ -491,8 +501,8 @@ def cmd_enrich(a):
             src = found.get(oid)
             if not src or src.get("src") == "掲示板のみ":
                 continue
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) != len(COLS):
+            cells, bad = _split_row(line)
+            if bad:
                 continue      # 形が壊れた行は触らない（brief が別区分で出す）
             touched = []
             for idx, col in enumerate(COLS):
