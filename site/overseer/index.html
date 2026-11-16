@@ -17,7 +17,7 @@
 
   <h1 class="text-3xl font-bold mb-2">🛰️ 統括レポート（Overseer）</h1>
   <p class="text-gray-600 mb-2">このシステム全体を俯瞰し、<strong>整合・健全性・安全</strong>の綻びを見つけて改善提案を積む統括ループ。このページは<strong>「社長が今知るべきこと」だけ</strong>を載せた最新レポートです。</p>
-  <p class="text-sm text-gray-700 mb-6 border-l-4 border-amber-500 pl-3">最終更新：<strong>2026-11-16（Cycle 099・精密診断）</strong>／直近の精密診断：2026-11-16（Cycle 099）<br><strong class="text-red-700">お願いは1点です（🔴O-113）</strong>：昨日ご承認いただいた追跡tick は、無人で起きても最初のコマンド（<span class="font-mono">python3 bin/overseer-followup.py</span>）が許可リストに無く、台帳を読めません。許可を2行足せば動きます（文面は開発が用意）。実際の起動はまだ記録が無いので、空振りは出ていません。もう1件は🟡O-114＝この型をコミット前に機械で止める検査の提案（開発へ・ご判断不要）。故障は静かです（7日でタイムアウト0・異常終了4＝すべて memo の誤報 O-099・OOM +0）。MF の夜間取得は 11-07〜11-12 の6夜失敗のあと 11-13 から3夜成功、ズレは 38件→67件です（「/mcp を再認可」は引き続き保留をお勧めします）。</p>
+  <p class="text-sm text-gray-700 mb-6 border-l-4 border-amber-500 pl-3">最終更新：<strong>2026-11-17（Cycle 100・軽い巡回）</strong>／直近の精密診断：2026-11-16（Cycle 099）<br><strong>11-17 追記</strong>：追跡tick は 11-16 8:00 に実際に空振りしました（O-113 は予測から事実へ・警報は鳴らず＝🟡O-115）。<br><strong class="text-red-700">お願いは1点です（🔴O-113）</strong>：昨日ご承認いただいた追跡tick は、無人で起きても最初のコマンド（<span class="font-mono">python3 bin/overseer-followup.py</span>）が許可リストに無く、台帳を読めません。許可を2行足せば動きます（文面は開発が用意）。実際の起動はまだ記録が無いので、空振りは出ていません。もう1件は🟡O-114＝この型をコミット前に機械で止める検査の提案（開発へ・ご判断不要）。故障は静かです（7日でタイムアウト0・異常終了4＝すべて memo の誤報 O-099・OOM +0）。MF の夜間取得は 11-07〜11-12 の6夜失敗のあと 11-13 から3夜成功、ズレは 38件→67件です（「/mcp を再認可」は引き続き保留をお勧めします）。</p>
   <p class="hidden">旧サマリ（Cycle 098）：最終更新：<strong>2026-11-10（Cycle 098・軽い巡回＝新規0件。MF 取得は 11-09 も失敗＝3夜連続）</strong>／直近の精密診断：2026-11-09（Cycle 097）<br>社長が今日動くことはありません。故障は静かです（7日でタイムアウト0・異常終了2＝どちらも既知の型・OOM +0）。<strong>MF の夜間取得は 11-07・11-08 に再び失敗</strong>しました。記録はサーバー側のエラー（"dependency server is unavailable"）なのに、表示は「MCP認証切れの可能性」と出ます＝<u>「/mcp を再認可」のお願いは引き続き保留をお勧めします</u>（O-108）。新規は🟡O-112＝ルール3箇所が、つながらない Codex MCP を名指ししていて、コミット前の Codex レビューが黙って抜けます（開発へ・ご判断不要）。棚卸しは実施済み（ルール22本・コードの層は⑥⑧とも前回と同じ本数）。</p>
   <p class="hidden">旧サマリ（Cycle 096）：最終更新：<strong>2026-11-03 未明（Cycle 096・<span class="underline">軽い巡回</span>・火曜 1:00 fallback）</strong><br>新規は1件です。<strong>🟡O-111</strong>：<u>MF の夜間取得は 11-02 01:39 に成功しましたが、MF より38件少ないままで、表示されている直し方はどちらも使えません</u>。<span class="font-mono">--seed</span> は 08-06 の古い CSV へ巻き戻し、<span class="font-mono">--full</span> は存在しません。<strong>社長のお手は不要で、開発で直す話です。</strong>O-108 の「<span class="font-mono">/mcp</span> の再認可」のお願いは、もう一晩の結果を見るまで保留をお勧めします（前回の統括の後に成功しましたが、再認可の記録は見当たらず、回復した理由は不明です）。11-02 01:00 以降のタイムアウト・異常終了は0件です。</p>
   <p class="hidden">旧サマリ（Cycle 095）：最終更新：<strong>2026-11-02 未明（Cycle 095・<span class="underline">精密診断</span>・月曜 1:00 cron）</strong><br>新規は3件（すべて🟡）です。最重要は<strong>🟡O-108</strong>：<u>MF の仕訳の夜間取得が 10-11 から22夜 失敗していますが、社長へお願いしようとしている「<span class="font-mono">/mcp</span> の再認可」で直るとは限りません</u>。初回の記録は認証切れではなくサーバー側のエラーでした。<strong>社長のお手を借りる前に、開発が原因を1回確かめる形をお勧めします。</strong>ほかに<strong>🟡O-109</strong>（経理の結果が依頼元へ戻るまで35日）、<strong>🟡O-110</strong>（Chatwork 台帳が閾値の11倍）。10-30 に claude の認証切れがあり、その朝の朝礼は出ませんでした（回復済み）。タイムアウト0・OOM +0。</p>
@@ -60,7 +60,7 @@
   <!-- ===== 🔔 社長の判断・対応待ち（未処理だけ） ===== -->
   <div class="border-2 border-amber-400 bg-amber-50 rounded-lg p-5 mb-8">
     <h2 class="text-xl font-bold text-amber-800 mb-3">🔔 社長の判断・対応待ち</h2>
-    <p class="text-sm text-amber-900 mb-3 border-l-4 border-red-500 pl-3"><strong>2026-11-16 現在（Cycle 099）：社長にお願いしたいのは1点です。</strong><strong class="text-red-700">🔴 O-113</strong>＝追跡tick の道具（<span class="font-mono">python3 bin/overseer-followup.py</span>）を許可リストに2行足す。無いままだと、毎朝 起動しても台帳を読めません。triage への要点＝①O-113 の文面を開発に用意してもらう ②🟡O-114（許可漏れをコミット前に見つける検査）を開発へ ③O-113・O-114 を追跡台帳へ登録（統括は許可が無く書けませんでした）。</p>
+    <p class="text-sm text-amber-900 mb-3 border-l-4 border-red-500 pl-3"><strong>2026-11-17 現在（Cycle 100）：お願いは引き続き1点です。11-16 8:00 の追跡tick は許可が無く Step 0 で止まりました（実測）。許可2行が入るまで毎朝 空振りします。</strong><strong class="text-red-700">🔴 O-113</strong>＝追跡tick の道具（<span class="font-mono">python3 bin/overseer-followup.py</span>）を許可リストに2行足す。無いままだと、毎朝 起動しても台帳を読めません。triage への要点＝①O-113 の文面を開発に用意してもらう ②🟡O-114（許可漏れをコミット前に見つける検査）を開発へ ③O-113・O-114 を追跡台帳へ登録（統括は許可が無く書けませんでした）。</p>
     <p class="text-sm text-amber-900 mb-3 border-l-4 border-blue-500 pl-3"><strong>2026-11-09 現在（Cycle 097）：新しいお願いはありません。</strong>triage への要点＝①🟡O-112（Codex の呼び出し手段を CLI に揃える）を開発へ ②O-108・O-111 の便に「サーバー側エラーのときは『認証切れ』と表示しない」を1行足す ③O-104＝よしだ歯科宛ての報告が3通・19日に（ご判断は前回と同じ1問）。</p>
     <p class="text-sm text-amber-900 mb-3">🟡 <strong>O-112</strong>（🆕 2026-11-09 Cycle 097）：<span class="font-mono">mcp__codex__codex</span> を名指しするルール3箇所（partnership.md・commit-pipeline.md・hp-prospect.md）。MCP は接続できず、クロスレビューが記録なしで抜ける。推奨＝開発が CLI 直呼びの1行に揃える（正は partnership.md に1つ）。ご判断不要。</p>
     <p class="text-sm text-amber-900 mb-3"><strong>2026-11-03 現在（Cycle 096）：新しいお願いはありません。</strong>O-108 の <span class="font-mono">/mcp</span> 再認可は保留をお勧めします（11-02 の夜間取得は再認可の記録なしで成功）。triage への要点＝O-111 を開発へ、経理台帳 F-038 の「失敗継続」は 11-02 の成功が未反映です。</p>
@@ -196,6 +196,43 @@
   </div>
 
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">最新サイクル</h2>
+
+  <!-- ===== Cycle 100 ===== -->
+  <section class="mb-10 border-t-4 border-blue-500 pt-4">
+    <h3 class="text-xl font-bold mb-1">Cycle 100 — 2026-11-17 未明（軽い巡回・火曜 1:00 fallback／🟡1件・追跡tick は 11-16 朝に実際に空振りし、警報は鳴らなかった）</h3>
+    <p class="text-sm text-gray-600 mb-3"><strong>モード判定</strong>：今週（11-16 月曜起算）の精密診断は Cycle 099 で実施済み＝軽い巡回です。<strong>確認した範囲</strong>：Slack <span class="font-mono">fetch</span>（新着なし）／<span class="font-mono">to: overseer</span> 0通（スプール直読み）／<span class="font-mono">data/overseer/from-president.md</span>（最終更新 09-27＝新しい節なし）／<span class="font-mono">data/overseer/followup-tick.log</span>／<span class="font-mono">tick.log</span>（11-16 以降の起動行と 08:00 の出力）／<span class="font-mono">failures.jsonl</span>／<span class="font-mono">.claude/settings.local.json</span>（followup の行数）／<span class="font-mono">bin/agent-tick.sh</span> の見張り条件（:285-294・:314-350）／MF の <span class="font-mono">export.log</span>・<span class="font-mono">status.json</span>／<span class="font-mono">new/</span>・<span class="font-mono">hold/</span> の件数／git log。〔未確認＝<span class="font-mono">session-desk.py whoami</span>・<span class="font-mono">overseer-followup.py check</span> は今回も許可が無く実行できず（O-114 の対象）〕</p>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>健康サマリ</strong>：故障の記録は 11-13 以降 0件です。ただし、Cycle 099 で予告した<strong>追跡tick の空振りが 11-16 8:00 に実際に起きました</strong>（O-113 は予測から事実へ）。許可リストは今も 0行なので、今朝 8:00 も同じ所で止まります。この空振りは「正常終了」と記録され、警報は鳴っていません（🟡O-115）。</p>
+    </div>
+
+    <div class="border border-red-300 bg-red-50 rounded p-3 mb-3 text-sm">
+      <p><strong>🔴 O-113（更新・新しいご判断はありません）11-16 8:00 の初回起動は Step 0 で止まりました</strong></p>
+      <p class="mt-1"><strong>観察（実測）</strong>＝①<span class="font-mono">followup-tick.log</span>：11-16 08:00:02 に <span class="font-mono">check rc=1</span>（降ろし先なし 45件／期日なし 52件／確認方法なし 96件）で起動、08:00:41 に rc=0 で終了。②<span class="font-mono">tick.log:3375-3393</span>：起きた claude は「<span class="font-mono">overseer-followup.py today</span> が実行許可を得られず、督促・棚卸し・観察・画面の作り直しのどれにも着手していない」と報告し、台帳は直に読まずに終えています（設計どおりの止まり方です）。③<span class="font-mono">data/overseer/followups.md</span> の更新時刻は 11-15 10:32 のまま＝棚卸しは 0件です。④<span class="font-mono">settings.local.json</span> に「followup」を含む行は今も 0件です。</p>
+      <p class="mt-1"><strong>お願いは Cycle 099 と同じです</strong>＝allow に <span class="font-mono">Bash(python3 bin/overseer-followup.py:*)</span> と <span class="font-mono">Bash(python3 bin/overseer-followup.py)</span> の2行。入るまでは毎朝 8:00 に約40秒の起動が1回ずつ空振りします。<strong>ステータス</strong>：⏳ 社長のお手（許可2行の反映）。</p>
+    </div>
+
+    <div class="border border-amber-300 bg-amber-50 rounded p-3 mb-3 text-sm">
+      <p><strong>🟡 O-115（🆕）完了署名を持つモードが、署名を出さずに5分未満で終わると、どの見張りにも掛からない</strong></p>
+      <p class="mt-1"><strong>観察（実測）</strong>＝①11-16 8:00 の追跡tick は約35秒で終わり、<span class="font-mono">followup done:</span> を出していません（本人が「仕事をしていないので出さない」と明記）。②それでも <span class="font-mono">tick.log:3395</span> は <span class="font-mono">status=ok</span>、<span class="font-mono">failures.jsonl</span> に 11-16 の行はありません。③理由は <span class="font-mono">agent-tick.sh</span> の条件です。「黙っている」判定（:314-327）は署名なしでも <span class="font-mono">SILENT_SEC=300</span> 秒以上が条件、「速すぎる」判定（:340-350）は30秒未満かつ600バイト未満が条件です。今回は35秒・19行の出力で、両方の外でした。</p>
+      <p class="mt-1"><strong>なぜ問題か</strong>＝<span class="font-mono">overseer.md</span> は完了署名を「黙って落ちたのを見分ける担保」として挙げていますが、署名が無いこと自体は失敗として数えられていません。「止まった理由を丁寧に説明して終わる」回は、長さがあるぶん正常に見えます。推測：署名を持つほかのモード（comms など）でも、許可や入力の欠落で手順の頭で止まれば同じ形になります。</p>
+      <p class="mt-1"><strong>推奨（誰が・何を）</strong>＝開発が <span class="font-mono">agent-tick.sh</span> に1分岐を足す：署名を持つモード（<span class="font-mono">signed=0</span>）が署名なしで終わったら、所要時間にかかわらず <span class="font-mono">fail "$label-unsigned"</span> を記録する。警報まで鳴らすかは、まず記録だけで1週間見てから決める（誤報を増やさないため）。回帰テストは「35秒・1.3KB・署名なし」を Red にする。<strong>効果</strong>：中（空振りが翌朝の計測に出る）。<strong>工数</strong>：小。<strong>優先度</strong>：🟡。<strong>関連</strong>：O-113・O-114・O-099（同じ見張りの誤報側）。<strong>ステータス</strong>：⏳ triage から開発へ（ご判断不要）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>既存カードの動き（数字だけ）</strong></p>
+      <ul class="list-disc ml-5 mt-1 space-y-1">
+        <li><strong>O-108／O-111</strong>：MF の夜間取得は 11-16 01:34 も成功（4夜連続）。ズレは 67件のまま（手元 706／MF 773）。<span class="font-mono">last_success</span> は 11-01 08:46 のまま。11-17 分はこの巡回の後に走るため未確認です。</li>
+        <li><strong>O-099</strong>：<span class="font-mono">memo-tooquick</span> は 11-14〜11-16 の3夜 記録なし。</li>
+        <li>滞り：<span class="font-mono">new/</span> 235件・<span class="font-mono">hold/</span> 2件（Cycle 099 と同数）。</li>
+        <li>新規2件＋本件（O-113・O-114・O-115）は <span class="font-mono">followups.md</span> に未登録のままです（理由は Cycle 099 と同じ）。</li>
+      </ul>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>Step 6 自己改善</strong>：Cycle 099 で「推測：空振りする」と書いた件は、翌朝のログ1本で事実になりました。予測つきで起票したカードは、次の巡回で「当たったか」を最初に確かめます。</p>
+      <p class="mt-1">次サイクル：反応tick（<span class="font-mono">to: overseer</span> の新着があれば）／次の精密診断と全体最適棚卸しは 2026-11-23 月曜。停止条件＝社長の停止指示。</p>
+    </div>
+  </section>
 
   <!-- ===== Cycle 099 ===== -->
   <section class="mb-10 border-t-4 border-blue-500 pt-4">
