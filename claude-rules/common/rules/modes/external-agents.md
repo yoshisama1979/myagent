@@ -13,7 +13,7 @@
 | 相手 | 何が来るか | 何を返すか | 運ぶもの（土管） | 中身の正（様式） | 配線の正（`project-config.md`） |
 |---|---|---|---|---|---|
 | **解析エージェント**（はなさかAI HP分析ループ `hp-loop-<site>`） | 改善提案 `R-NNN`・質問 `Q-NNN`・内部事実の調査依頼 | 対応報告・作業の通知・質問 | メールボックス `bin/mailbox.sh`（[rules/modes/mailbox.md](./mailbox.md)） | [rules/modes/hp-loop-dialogue.md](./hp-loop-dialogue.md) | 「HP分析ループ連携」 |
-| **窓口システム**（はなさかコンシェルジュ）の台帳 | 実装の依頼・質問（はなさかの担当者と**台帳側**＝窓口システムのディレクション役が回す） | 開発の記録（`done` / `blocked` / `answered`） | 窓口システムの API（詳細は案件に置かれた `dev-api.md` が正） | [rules/modes/concierge.md](./concierge.md) | 「窓口システム連携」 |
+| **窓口システム**（はなさかコンシェルジュ）の台帳 | 実装の依頼・質問（はなさかの担当者と**台帳側**＝窓口システムのディレクション役が回す） | 開発の記録（`done` / `blocked` / `answered`） | 窓口システムの API（口も様式も [rules/modes/concierge.md](./concierge.md) が持つ） | [rules/modes/concierge.md](./concierge.md) | 「窓口システム連携」 |
 | **ルール更新側**（`rule-kaizen`） | **返事は来ない**（投函専用） | ルールの指示書（`documents/rule-improvements.md` の `[テンプレ還元]` 印） | `bash bin/rule-report.sh`（[rules/modes/mailbox.md](./mailbox.md) §2-3） | `documents/rule-improvements.md` 冒頭「指示書」節 | `.env` の `RULE_REPORT_URL` / `RULE_REPORT_TOKEN` |
 
 - **経路は混ぜない。** 鍵も権限も届く先も別＝**片方の経路に出したものは、他方の相手には届かない**（解析への報告を窓口の台帳に書いても担当者は読まないし、窓口への記録を解析に送っても提案は閉じない）。
