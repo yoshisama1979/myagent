@@ -12,7 +12,7 @@
 
 | 層 | 対象 | 中身の骨子 |
 |---|---|---|
-| [`common/`](common/) | **両方（共通コア）** | 現場の配管＝ルールの更新（`bin/rules-update.sh`・`rules/modes/rules-update.md`）・テンプレ還元の投函（`bin/rule-report.sh`）・別マシンのエージェントとのやり取り（`rules/modes/mailbox.md`）・プロジェクトメモ登録（`rules/modes/hana-memo.md`・`/hana-memo`）・記録の雛形（`documents/pending-issues.md`・`documents/rule-improvements.md`）。共通部分を移すたびにここが厚くなる |
+| [`common/`](common/) | **両方（共通コア）** | 現場の配管＝ルールの更新（`bin/rules-update.sh`・`rules/modes/rules-update.md`）・テンプレ還元の投函（`bin/rule-report.sh`）・**はなさか側の他のエージェント・システムとのやり取り**（共通規律＝`rules/modes/external-agents.md`／解析エージェントとの土管＝`rules/modes/mailbox.md`／窓口システム「はなさかコンシェルジュ」＝`rules/modes/concierge.md`）・プロジェクトメモ登録（`rules/modes/hana-memo.md`・`/hana-memo`）・記録の雛形（`documents/pending-issues.md`・`documents/rule-improvements.md`）。共通部分を移すたびにここが厚くなる |
 | [`website/`](website/) | **WEBサイト制作**（コーポレートサイト・LP・小規模サイト。静的HTML or PHP + Sass） | **統括＋開発の2セッション構成（director/developer＝別ウィンドウ・受け渡しは `documents/handoff.md`）**、Design.md=SSOT、開始ゲート（start）→ 制作進行＝チェックリスト駆動（build-progress）→ 実装（page-build/page-update/design-replication）→ 公開前チェック（check）→ 運用・SEO（seo-operation）、hp-loop 連携（mailbox/hp-loop-dialogue）、見積もり（estimate-format＝CSV積算・検算・過去見積との比較）、スライド資料PDF（deck-format） |
 | [`websystem/`](websystem/) | **WEBシステム開発**（業務システム・管理画面。Laravel + Next.js 等） | **統括＋開発の役（director/developer）＝窓は1つか2つを `project-config.md`「エージェント構成」で選ぶ（既定は1窓＝1人が2役を兼ねる。役は消えないので順序は守る）。コミットを打つのは統括＝検品を通してから（2026-10-24 に website と同じ持ち場へ統一＝TB-014）**、TDD（tdd/testcode/frontend-test）、API実装規約（api-design）、仕様書HTML（spec-format）、コミット規約・領域分割（commit）、本番デプロイ（deploy）、見積もり（estimation=内部のタスク抽出・難易度評価／quotation=顧客向け見積書／estimate-log=採用見積もり台帳）、hp-loop 連携（mailbox/hp-loop-dialogue。対の分析ループがあるプロジェクトのみ）、スライド資料PDF（deck-format） |
 
