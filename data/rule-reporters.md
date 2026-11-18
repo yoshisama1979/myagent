@@ -35,3 +35,6 @@
 | RR-018 | 藤阪ガス | website | `rr-fujisaka` | 2026-11-05 | 2027-11-05 | 有効 | — |  |  |
 | RR-019 | おもいでフォト | websystem | `rr-omoide-photo` | 2026-11-06 | 2027-11-06 | 有効 | — |  |  |
 | RR-020 | オリジナルシャンパン | website | `rr-original-champagne` | 2026-11-06 | 2027-11-06 | 有効 | — |  |  |
+| RR-021 | スタープライド（starpride.co.jp） | website | `rr-starpride` | 2026-11-12 | 2027-11-12 | 有効 | — |  |  |
+| RR-022 | marukoma（marukoma.com） | website | `rr-marukoma` | 2026-11-13 | 2027-11-13 | 有効 | — |  |  |
+| RR-023 | hana-chat（hana-chat.jp） | websystem | `rr-hana-chat` | 2026-11-16 | 2027-11-16 | 有効 | — |  |  |
