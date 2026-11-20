@@ -385,12 +385,60 @@ if [ -f "$REC/mailbox.argv" ]; then say_ng "★該当なしの日に受信箱へ
 want_eq "$(nslack)" "0" "★該当なしの日は Slack へも送らない"
 
 echo
+echo "=== ★取得が止まったら黙らない（見張りが目を閉じたことを自分で言う）==="
+rm -f "$STATEF"
+# 告知のキャッシュを3日前にする（既定の猶予48時間を超える）
+touch -d "2026-11-17 10:00" "$CACHE/jvn.dat" "$CACHE/usn.dat" "$CACHE/jpcert.dat" "$CACHE/nginx.dat"
+run check --today "$TODAY" --ledger "$T/empty.md" --mailbox
+want_in "--to management" "$(cat "$REC/mailbox.argv" 2>/dev/null)" \
+  "★該当0件でも、取得が止まっていれば受信箱へ知らせる（黙らない）"
+want_in "取得が止まっています" "$(mbody)" "止まっている取得元を名指しする"
+want_in "該当なしと判断できません" "$(mbody)" "★『該当なし』と読ませない"
+want_eq "$(nslack)" "0" "止まっている件は Slack に流さない（critical ではない）"
+run check --today "$TODAY" --ledger "$T/empty.md" --mailbox
+if [ -f "$REC/mailbox.argv" ]; then say_ng "★止まっている件を同じ日に2回送った" ""; else say_ok "★止まっている件も間引きの対象（毎朝は鳴らさない）"; fi
+# 一度も取れていない取得元も同じ扱い
+rm -f "$STATEF" "$CACHE/usn.dat"
+run check --today "$TODAY" --ledger "$T/empty.md" --mailbox
+want_in "一度も取れていません" "$(mbody)" "★一度も取れていない取得元も名指しする"
+# 猶予のうちは言わない（取り立てて騒がない）
+rm -f "$STATEF"
+touch "$CACHE/jvn.dat" "$CACHE/jpcert.dat" "$CACHE/nginx.dat"
+printf '<rss version="2.0"><channel></channel></rss>\n' > "$CACHE/usn.dat"
+run check --today "$TODAY" --ledger "$T/empty.md" --mailbox
+if [ -f "$REC/mailbox.argv" ]; then say_ng "★取れているのに『止まっている』と言った" "$(mbody | head -3)"; else say_ok "★猶予のうち（取れている）なら言わない＝該当0件の日は黙る"; fi
+
+echo
+echo "=== cron のログを放置しない ==="
+LOG="$T/check.log"
+python3 -c "open('$LOG','w').write('x'*400000)"
+INO_BEFORE="$(stat -c %i "$LOG")"
+clear_rec; (cd "$T" && VULN_LOG="$LOG" python3 "$TOOL" check --no-net --today "$TODAY" --ledger "$T/empty.md" >/dev/null 2>&1)
+SIZE_AFTER="$(wc -c < "$LOG")"
+INO_AFTER="$(stat -c %i "$LOG")"
+if [ "$SIZE_AFTER" -lt 400000 ]; then say_ok "256KB を超えたログを切り詰める（$SIZE_AFTER バイト）"; else say_ng "ログを切り詰めない" "$SIZE_AFTER バイト"; fi
+want_eq "$INO_AFTER" "$INO_BEFORE" "★inode を差し替えない（cron が開いている fd の出力を迷子にしない）"
+
+echo
 echo "=== 使い方・入口 ==="
 run --help; want_eq "$RC" "0" "--help は終了コード0"
 run fetch --source nosuch
 want_eq "$RC" "2" "知らない取得元は終了コード2"
 run check --no-net --today "$TODAY" --ledger "$T/nosuch.md"
 if [ "$RC" -ne 0 ]; then say_ok "台帳が無ければ落ちる"; else say_ng "台帳が無ければ落ちる" "rc=$RC"; fi
+
+echo
+echo "=== cron の入口（bin/vuln-tick.sh）==="
+TICK="$PROJ/bin/vuln-tick.sh"
+if [ -x "$TICK" ]; then say_ok "cron の入口がある・実行できる"; else say_ng "cron の入口が無い／実行できない" "$TICK"; fi
+TS="$(cat "$TICK" 2>/dev/null)"
+want_in 'VULN_LOG' "$TS" "ログの切り詰めを有効にして呼ぶ"
+want_in '--mailbox' "$TS" "受信箱へ出す"
+want_in '--slack' "$TS" "Slack（critical だけ）へ出す"
+want_not_in '--todo' "$TS" "★ToDo の起票は入口に入れない（案件 ID と社長合意が前提）"
+want_not_in 'fetch &&' "$TS" \
+  "★fetch と check を && でつながない（取得元1つの不調で突き合わせを飛ばさない）"
+if grep -q "vuln-tick.sh" "$PROJ/bin/test-vuln-check.sh"; then say_ok "入口がテストに載っている"; else say_ng "入口がテストに載っていない" ""; fi
 
 echo
 echo "=== ★サーバーに触らない・秘密を持たない（便の「やらないこと」）==="

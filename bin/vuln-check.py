@@ -32,6 +32,10 @@
   python3 bin/vuln-check.py check                 # 突き合わせて人が読む形で出す（配らない）
   python3 bin/vuln-check.py check --mailbox --slack --todo [--dry-run]
   python3 bin/vuln-check.py open                  # 未対応の警報（あれば終了コード1）
+環境変数:
+  VULN_TODO_WORK_ID  … --todo で起票する案件 ID（未設定なら起票しない）
+  VULN_LOG           … cron のログ（置くと 256KB を超えた分を切り詰める）
+  VULN_STALE_HOURS   … 取得が何時間止まったら「見張りが目を閉じた」と言うか（既定 48）
   python3 bin/vuln-check.py resolve <警報ID>       # 対応済みにする（鳴り止める）
 """
 
@@ -58,6 +62,31 @@ HANA = os.path.join(ROOT, "bin", "hana-api.sh")
 # ★HTTP ヘッダは ASCII だけ★＝日本語を入れると latin-1 に変換できず、
 #   「取得に失敗」が6件並ぶ（2026-11-20 実際にそうなった）。
 UA = "hanasaka-vuln-check/1.0 (internal read-only inventory matching)"
+
+# 見張りの取得が止まっていることを言うまでの猶予（時間）。既定48時間＝2日。
+STALE_HOURS = float(os.environ.get("VULN_STALE_HOURS", "48"))
+# 告知を持つ取得元（最新版の参照だけの wordpress・php は、古くても見張りは止まらない）
+ADVISORY_SOURCES = ("jvn", "usn", "jpcert", "nginx")
+
+
+def trim_log():
+    """★cron のログを放置しない★（automation.md）。check-ssl.sh と同じ作法で、
+    **inode を差し替えず中身だけ切り詰める**＝cron が `>>` で開いている fd は
+    生きているので、mv で置き換えるとこの実行ぶんの出力が迷子の inode へ消える。"""
+    path = os.environ.get("VULN_LOG", "")
+    cap = int(os.environ.get("VULN_LOG_MAX_BYTES", str(256 * 1024)))
+    if not path or not os.path.isfile(path):
+        return
+    try:
+        if os.path.getsize(path) <= cap:
+            return
+        with open(path, "rb") as f:
+            f.seek(-cap // 2, os.SEEK_END)
+            keep = f.read()
+        with open(path, "wb") as f:          # truncate＝inode は同じまま
+            f.write(keep)
+    except OSError:
+        pass
 
 SOURCES = {
     "jvn":       "https://jvndb.jvn.jp/ja/rss/jvndb_new.rdf",
@@ -142,6 +171,7 @@ def fetch_one(url, dest, timeout=30):
 
 
 def cmd_fetch(a):
+    trim_log()
     os.makedirs(CACHE, exist_ok=True)
     names = [a.source] if a.source else list(SOURCES)
     rc = 0
@@ -490,10 +520,15 @@ def render(findings, ledger, today):
         L.append("- 深刻度の出どころ: " + f["severity_from"])
         if adv.get("detail"):
             L.append("- 告知の要点: " + adv["detail"][:200])
-        L.append("- 台帳の該当候補（" + f["product"] + "・" + str(len(f["hosts"]))
-                 + "件／版ごと）:")
-        L.extend(hosts_by_version(f["hosts"]))
-        L.append("- やること: " + action_text(f))
+        if f["advisory"]["source"] == "vuln-check":
+            L.append("- やること: `python3 bin/vuln-check.py fetch` が通るか確かめる"
+                     "（cron のログ＝data/vuln-check/check.log）。"
+                     "**この状態では該当なしと判断できません**")
+        else:
+            L.append("- 台帳の該当候補（" + f["product"] + "・" + str(len(f["hosts"]))
+                     + "件／版ごと）:")
+            L.extend(hosts_by_version(f["hosts"]))
+            L.append("- やること: " + action_text(f))
         L.append("")
     unsure = ledger.get("unsure") or []
     if unsure:
@@ -679,12 +714,51 @@ def collect_advisories():
     return advs
 
 
+def stale_sources(now=None):
+    """告知の取得元のうち、古すぎる／そもそも無いものを返す。"""
+    now = now if now is not None else time.time()
+    out = {}
+    for name in ADVISORY_SOURCES:
+        p = os.path.join(CACHE, name + ".dat")
+        if not os.path.isfile(p):
+            out[name] = None                      # 一度も取れていない
+            continue
+        age = (now - os.path.getmtime(p)) / 3600.0
+        if age > STALE_HOURS:
+            out[name] = age
+    return out
+
+
+def stale_finding(stale, today):
+    """★見張りが止まったことを、見張り自身に言わせる★
+    取得が全部こけると「該当なし」と区別が付かず、**黙ったまま何日でも目を閉じる**。
+    0件の日に黙るのは「取れているのに該当が無い」ときだけでよい。
+    （memory: ゼロは観測の遅れかもしれない／分析ループは黙らない と同じ型）
+    """
+    detail = "／".join(
+        n + "（" + ("一度も取れていません" if h is None else "%.0f 時間前" % h) + "）"
+        for n, h in sorted(stale.items()))
+    return {
+        "advisory": {"source": "vuln-check", "id": "vuln-check/stale",
+                     "title": "脆弱性情報の取得が止まっています（見張りが目を閉じています）",
+                     "url": "", "date": str(today), "cves": [],
+                     "detail": "取れていない取得元: " + detail},
+        "severity": "要確認",
+        "severity_from": "見張り自身の自己点検",
+        "product": "（取得）", "hosts": [], "latest": "",
+    }
+
+
 def cmd_check(a):
+    trim_log()
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     ledger = read_ledger(a.ledger)
     advs = collect_advisories()
     findings = match(ledger, advs, min_severity=a.min_severity, since_days=a.since_days,
                      today=today, allow_net=not a.no_net, pause=a.nvd_pause)
+    stale = stale_sources()
+    if stale:
+        findings.insert(0, stale_finding(stale, today))
     state = load_state()
     to_send = due_findings(findings, state, today, a.repeat_days)
 
