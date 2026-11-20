@@ -146,3 +146,8 @@ data/hp-improve/.skill-kaizen.lock
 
 # triage（第1窓口）の作業場所＝判断待ちの索引 state.json（数分おきに書き換わる）・依頼書と返事（取引先名が入る）（2026-09-15 社長ご指示）
 data/triage/
+
+# 脆弱性チェック（bin/vuln-check.py）の取得キャッシュ・警報の間引き状態・報告の控え。
+# 取得物は外部の公開情報だが、突き合わせ結果には**お客様名とサーバーの構成**が入る
+# （正の台帳 data/management/servers.md 自体が git 外）＝同じ扱いで追跡しない。
+data/vuln-check/
