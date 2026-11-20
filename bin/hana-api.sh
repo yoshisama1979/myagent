@@ -573,6 +573,207 @@ update_work_billing() {
   printf '%s' "$json" | api_send PUT "works/$id/billing" --data-binary
 }
 
+# --- プロジェクト横断の「設定項目」（サーバー・サイト管理・docs §22）------------
+# 2026-11-20 に hana-tools 側が本番反映（依頼＝便 M-20261120T130011-management-046b29）。
+# **行＝プロジェクト・列＝設定項目**の汎用の横断表。11/19 の資料にあった servers / sites /
+# software の専用表と CSV 取り込みは作られていない（設計が変わった）。
+#
+# ⚠️ **名前で照合して書き込まないこと**（docs §22-0）。グループ・列・キーの名前は表示用で、
+#    管理画面から変わりうる。まず definitions で ID を引き、以後は ID で指す。
+# ⚠️ ここは読み取りだけ。書き込み（グループ・列・キーの追加／セルの更新）は
+#    **社長の確認を経てから流す**取り決め（docs §22-9 最終行・便 046b29「守ること」）＝段を分けて別途足す。
+
+# 定義の取得（グループ・列・キー）＝★追加・書き込みの前に必ずこれを引いて ID を確かめる（§22-1）
+# ⚠️ 非表示のグループ・列も is_hidden: true の印つきで返る。**除外して読まないこと**＝
+#    「管理画面で非表示にした列」を「無い列」と読むと、同じ名前の列を二重に作って 422 になる。
+get_attr_definitions() {
+  api_get "attributes/definitions"
+}
+
+# 横断の表の取得（§22-6）
+# オプション（すべて任意・併用可）:
+#   --client_id=N    その取引先のプロジェクトの行だけ
+#   --project_id=N   そのプロジェクトの行だけ
+#   --group_id=N     そのグループの列（keys・cells）だけ
+# 絞り込み無しなら全プロジェクトが返る（id 昇順・ページ分割なし）。
+# ⚠️ 存在しない ID は 422。手元で弾けるのは「数値かどうか」までで、実在するかは API 側の判定。
+# ⚠️ cells は **列の id をキーにしたオブジェクト**。値・日付・コメントが全部空のセルは
+#    含まれない＝「列が返っていない」と「空」は同じ意味。無い列を「未取得」と読み違えないこと。
+# ⚠️ shared の列はキーのセルを解決して入る＝**キー未割り当てのプロジェクトには入らない**。
+get_attr_table() {
+  local params=""
+  for arg in "$@"; do
+    case "$arg" in
+      --client_id=*)  require_int "${arg#*=}" "--client_id";  params="${params}&client_id=${arg#*=}" ;;
+      --project_id=*) require_int "${arg#*=}" "--project_id"; params="${params}&project_id=${arg#*=}" ;;
+      --group_id=*)   require_int "${arg#*=}" "--group_id";   params="${params}&group_id=${arg#*=}" ;;
+      *)
+        # ★知らないオプションは黙って捨てない★＝`--client-id=5`（ハイフン違い）のような綴り間違いを
+        #   無視すると **絞り込みが効かず全プロジェクトが返る**のに、呼び出し側は1社分だと思って読む。
+        #   既存の get_todos は黙って捨てる作りだが、こちらは「絞り込んだつもり」の誤読が
+        #   そのまま他社の値の書き戻しに繋がりうるため落とす（§22-8 の取り違え防止と同じ理由）。
+        echo "{\"success\": false, \"message\": \"attr-table の知らないオプションです: $arg（使えるのは --client_id= / --project_id= / --group_id=）\"}" >&2
+        exit 1 ;;
+    esac
+  done
+  # 先頭の & を ? に置換（get_todos と同じ作法）
+  if [ -n "$params" ]; then
+    params="?${params:1}"
+  fi
+  api_get "attributes/table${params}"
+}
+
+# --- 設定項目への書き込み（docs §22-2〜22-8）------------------------------------
+# ⚠️ **書き込みは当面すべて社長の確認を経てから流す**（docs §22-9 最終行・便 046b29「守ること」）。
+#    そのために全コマンドが `--dry-run` を受ける＝送らずに「何をどこへ送るか」だけ出す。
+#    確認の材料をその場で作れないと、口頭の確認と実際に流れる本文がずれる。
+# ⚠️ 無人実行では下の6つを物理的に拒否する（メインの拒否リストに登録済み）。
+
+# 本文の受け取り：インライン JSON ／ @ファイル ／ -（標準入力）
+# 便 046b29「書き込みは本文 JSON をファイルで渡す形が助かります」＝@ファイルが本筋。
+# ★インラインを残す理由★＝テストと1行の訂正で使うため。ただし長い本文はシェルの引用で
+#   壊れやすいので、実運用は @ファイルを使う（使い方にもそう書いてある）。
+read_body() {
+  case "$1" in
+    @?*)
+      local f="${1#@}"
+      if [ ! -f "$f" ]; then
+        echo "{\"success\": false, \"message\": \"本文のファイルが見つかりません: $f\"}" >&2
+        # ★exit ではなく return★＝この関数は常に $(...) の中で呼ばれるので exit は
+        #   サブシェルしか終わらせられない。呼び出し側は `|| exit 1` で受ける。
+        #   （return にしないと本文が空のまま進み、使い方の文が二重に出る）
+        return 1
+      fi
+      cat -- "$f" ;;
+    -) cat ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# 位置引数と --dry-run を分ける（結果は ATTR_DRY と ATTR_ARGS[] へ）
+split_dry() {
+  ATTR_DRY=""; ATTR_ARGS=()
+  local a
+  for a in "$@"; do
+    case "$a" in
+      --dry-run) ATTR_DRY=1 ;;
+      --*)
+        # 知らないオプションは黙って本文として扱わない（attr-table と同じ理由）
+        echo "{\"success\": false, \"message\": \"知らないオプションです: $a（使えるのは --dry-run）\"}" >&2
+        exit 1 ;;
+      *) ATTR_ARGS+=("$a") ;;
+    esac
+  done
+}
+
+# 本文の検証は bin/hana-attr-body.py に委ねる（なぜ手元で見るのかは同ファイル冒頭）。
+# ⚠️ 検証そのものが失敗したら**通さず落とす**。定義の追加は API から取り消せないので安全側へ倒す。
+require_attr_body() {  # $1=種類（group|column|key|key-assign|cells） $2=本文
+  local out
+  if ! out=$(printf '%s' "$2" | python3 "$SCRIPT_DIR/hana-attr-body.py" "$1" 2>/dev/null); then
+    case "$out" in
+      \{*) printf '%s\n' "$out" >&2 ;;
+      *)   echo '{"success": false, "message": "設定項目の本文の検証自体に失敗しました（python3 が使えない可能性があります）。取り消せない追加を含むため実行しません"}' >&2 ;;
+    esac
+    exit 1
+  fi
+}
+
+attr_need_body() {  # $1=本文 $2=使い方の一文（二重引用符を含めないこと）
+  if [ -z "$1" ]; then
+    echo "{\"success\": false, \"message\": \"$2\"}" >&2
+    exit 1
+  fi
+}
+
+# 書き込みの唯一の出口。--dry-run なら送らずに中身を出す。
+attr_send() {  # $1=メソッド $2=パス $3=本文 $4=dry-run（1 なら送らない）
+  if [ "${4:-}" = "1" ]; then
+    ATTR_DRY_BODY="$3" python3 -c '
+import json, os, sys
+body = os.environ["ATTR_DRY_BODY"]
+try:
+    parsed = json.loads(body)
+except ValueError:
+    parsed = body
+print(json.dumps({"success": True, "dry_run": True, "method": sys.argv[1],
+                  "url": sys.argv[2], "body": parsed},
+                 ensure_ascii=False, indent=2))' "$1" "$BASE_URL/api/external/$2"
+    return 0
+  fi
+  printf '%s' "$3" | api_send "$1" "$2" --data-binary
+}
+
+# グループの追加（§22-2）: {name, key_label?}
+attr_group_add() {
+  split_dry "$@"
+  local body; body="$(read_body "${ATTR_ARGS[0]:-}")" || exit 1
+  attr_need_body "$body" "使い方: attr-group-add [--dry-run] '{...}' または @本文.json（name 必須・key_label 任意＝省略するとキーの無いグループ）"
+  require_attr_body group "$body"
+  attr_send POST "attributes/groups" "$body" "$ATTR_DRY"
+}
+
+# 列の追加（§22-3）: {name, type, scope, options?}
+# ⚠️ 型・持ち方・所属グループは**後から変えられない**（変更は管理画面）。
+attr_column_add() {
+  split_dry "$@"
+  local gid="${ATTR_ARGS[0]:-}" body
+  require_int "$gid" "group_id"
+  body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
+  attr_need_body "$body" "使い方: attr-column-add [--dry-run] <group_id> '{...}'（name・type・scope 必須／select のときだけ options）"
+  require_attr_body column "$body"
+  attr_send POST "attributes/groups/$gid/columns" "$body" "$ATTR_DRY"
+}
+
+# キーの追加（§22-4）: {name}。キー＝サーバー1台につき1つ（1社だけでも作る）
+attr_key_add() {
+  split_dry "$@"
+  local gid="${ATTR_ARGS[0]:-}" body
+  require_int "$gid" "group_id"
+  body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
+  attr_need_body "$body" "使い方: attr-key-add [--dry-run] <group_id> '{\\\"name\\\":...}'"
+  require_attr_body key "$body"
+  attr_send POST "attributes/groups/$gid/keys" "$body" "$ATTR_DRY"
+}
+
+# プロジェクトのキーの割り当て・解除（§22-5）: {group_id, key_id|null}
+# ⚠️ key_id は項目として必須（省略は 422）。null が「外す」。
+attr_key_assign() {
+  split_dry "$@"
+  local pid="${ATTR_ARGS[0]:-}" body
+  require_int "$pid" "project_id"
+  body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
+  attr_need_body "$body" "使い方: attr-key-assign [--dry-run] <project_id> '{...}'（group_id 必須・key_id は必須で null が解除）"
+  require_attr_body key-assign "$body"
+  attr_send PUT "projects/$pid/attribute-keys" "$body" "$ATTR_DRY"
+}
+
+# individual（プロジェクトごと）の列への書き込み（§22-8 の1つ目）
+# ⚠️ shared の列を混ぜると 422（1件でも不正なら全部取り消し）。
+attr_cells() {
+  split_dry "$@"
+  local pid="${ATTR_ARGS[0]:-}" body
+  require_int "$pid" "project_id"
+  body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
+  attr_need_body "$body" "使い方: attr-cells [--dry-run] <project_id> @本文.json（individual の列だけ・cells は1〜100件）"
+  require_attr_body cells "$body"
+  attr_send PUT "projects/$pid/attribute-cells" "$body" "$ATTR_DRY"
+}
+
+# shared（キーごとに共有）の列への書き込み（§22-8 の2つ目）
+# 🚨 **共通の列はキーを ID で名指ししたここからしか変えられない**。1回の書き込みが
+#    そのキーを割り当てた全プロジェクトに及ぶ＝応答の affected_projects / affected_count を必ず読む。
+# ⚠️ 古い値で他社ぶんを巻き戻さないため、間に更新が入った可能性があれば attr-table で取り直してから送る（§22-7）。
+attr_key_cells() {
+  split_dry "$@"
+  local kid="${ATTR_ARGS[0]:-}" body
+  require_int "$kid" "key_id"
+  body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
+  attr_need_body "$body" "使い方: attr-key-cells [--dry-run] <key_id> @本文.json（そのキーのグループの shared の列だけ・全プロジェクトに及ぶ）"
+  require_attr_body cells "$body"
+  attr_send PUT "attribute-keys/$kid/cells" "$body" "$ATTR_DRY"
+}
+
 # --- メイン ---
 
 command="$1"
@@ -582,7 +783,8 @@ shift
 # 社長合意の上で有人実行する）。ルールの規約だけに頼らず、無人 claude -p からの暴発を塞ぐ。
 if [ "${MYAGENT_UNATTENDED:-}" = "1" ]; then
   case "$command" in
-    create-todo|update-todo|update-note|chatwork|work-billing|timer-start|timer-stop)
+    create-todo|update-todo|update-note|chatwork|work-billing|timer-start|timer-stop|\
+    attr-group-add|attr-column-add|attr-key-add|attr-key-assign|attr-cells|attr-key-cells)
       echo "{\"success\": false, \"message\": \"無人実行では書き込み系コマンド($command)は実行できません。実行案を有人セッション/社長合意に回してください。\"}" >&2
       exit 2 ;;
   esac
@@ -608,6 +810,14 @@ case "$command" in
   timer-start)  timer_start "$@" ;;
   timer-stop)   timer_stop "$@" ;;
   unbilled)     get_unbilled ;;
+  attr-definitions) get_attr_definitions ;;
+  attr-table)   get_attr_table "$@" ;;
+  attr-group-add)  attr_group_add "$@" ;;
+  attr-column-add) attr_column_add "$@" ;;
+  attr-key-add)    attr_key_add "$@" ;;
+  attr-key-assign) attr_key_assign "$@" ;;
+  attr-cells)      attr_cells "$@" ;;
+  attr-key-cells)  attr_key_cells "$@" ;;
   work-billing) update_work_billing "$@" ;;
   chatwork)     send_chatwork "$@" ;;
   *)
@@ -634,6 +844,13 @@ hana-tools APIラッパー
   unbilled                         未請求の案件一覧（請求チェック）
                                    ※ 未請求＝billing_status=="unbilled" のみ。
                                      null（記録なし）は未請求ではない＝数に入れない
+  attr-definitions                 設定項目の定義（グループ・列・キー）を取得＝docs §22-1
+                                   ★追加・書き込みの前に必ずこれで ID を確かめる（名前で照合しない）
+                                     非表示のものも is_hidden:true 付きで返る＝除外して読まないこと
+  attr-table [--client_id=N] [--project_id=N] [--group_id=N]
+                                   プロジェクト横断の表を取得＝docs §22-6
+                                   絞り込み無しは全プロジェクト。cells は列の id がキー。
+                                   値・日付・コメントが全部空のセルは返らない（＝「空」と同じ扱い）
 
 コマンド（登録・編集＝書き込み。共有システムへの書き込みは社長合意の上で）:
   create-todo '{"work_id":N,...}'  ToDo登録（assignee_user_id 省略 or user_id と同値で「作成者が担当」）
@@ -657,6 +874,30 @@ hana-tools APIラッパー
                                    請求状態の更新（unbilled / billed / not_required）
                                    任意：billed_on（省略時は当日）・billing_note（255字・改行不可）
                                    ⚠️ **一度設定すると未記録(null)には戻せません**＝実行前に社長合意を
+  ── 設定項目（サーバー・サイト管理・docs §22）。本文は '{...}' か @本文.json か -（標準入力）──
+  🚨 **書き込みは当面すべて社長の確認を経てから流す**。全コマンドが --dry-run を受ける
+     （送らずに メソッド・URL・本文 だけ出す）＝確認の材料をその場で作るため
+  attr-group-add  [--dry-run] '{"name":"本番サーバー","key_label":"サーバー名"}'
+                                   グループ（列のまとまり）を追加。key_label 省略＝キーの無いグループ
+  attr-column-add [--dry-run] <group_id> '{"name":"...","type":"version","scope":"shared"}'
+                                   列を追加。type=text/number/date/select/version
+                                   scope=individual（案件ごと）/shared（キーで共有）
+                                   select のときだけ options が必須
+                                   ⚠️ 型・持ち方・所属は後から変えられない（変更は管理画面）
+  attr-key-add    [--dry-run] <group_id> '{"name":"ycom3"}'
+                                   キーを追加＝**サーバー1台につき1つ**（1社だけでも作る）
+  attr-key-assign [--dry-run] <project_id> '{"group_id":1,"key_id":100}'
+                                   プロジェクトにキーを割り当て（key_id:null で解除）
+                                   ⚠️ key_id は項目として必須＝省略は入力漏れと区別できず 422
+  attr-cells      [--dry-run] <project_id> @本文.json
+                                   individual の列へ書く（cells は1〜100件・全部成功か全部取消）
+  attr-key-cells  [--dry-run] <key_id> @本文.json
+                                   shared の列へ書く＝**そのキーの全プロジェクトに及ぶ**
+                                   🚨 共通の列はここからしか変えられない（取り違え防止の作り）
+                                     応答の affected_projects / affected_count を必ず読む
+  ⚠️ 追加・書き込みの前に attr-definitions で ID を引く。**名前で照合しない**
+  ⚠️ グループ・列・キーの削除と名前・型の変更は API からできない＝綴り違いは人に消してもらう
+  🚨 認証情報は値・コメント・名前のどこにも書かない（保管場所だけ）。手元でも機械で落とす
   chatwork '{"message":"..."}'     Chatwork通知送信（外部送信）
 USAGE
     exit 1

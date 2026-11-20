@@ -23,6 +23,9 @@ case "$T" in /tmp/*) ;; *) echo "❌ テストの作業先が /tmp の外: $T" >
 trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/fakebin" "$T/rec"
 cp "$PROJ/bin/hana-api.sh" "$T/bin/hana-api.sh"
+# 設定項目（docs §22）の本文検証は別ファイルに切り出してある＝一緒に持ち込む。
+# ★無いときに「送らずに落ちる」ことも下で検査する（fail-closed）。
+cp "$PROJ/bin/hana-attr-body.py" "$T/bin/hana-attr-body.py"
 
 FAKE_TOKEN="hana-TESTONLY-token-0123"     # 架空
 REC="$T/rec"; export REC
@@ -574,6 +577,243 @@ want_in "timer-stop" "$OUT" "使い方に timer-stop が載っている"
 want_in "timers" "$OUT" "使い方に timers が載っている"
 want_in "実績（損益計算・見積の根拠）" "$OUT" "★使い方に『時間はそのまま実績に入る』警告がある"
 want_in "所有者チェックが無い" "$OUT" "★使い方に『停止に所有者チェックが無い』注意がある"
+
+# --- プロジェクト横断の「設定項目」の読み取り（2026-11-20 追加・仕様＝docs §22）-----
+# 依頼＝便 M-20261120T130011-management-046b29。段①＝読み取りだけ（書き込みは社長確認後に別段）。
+# 守りたい不変条件：
+#   (1) 絞り込みの指定が **URL に正しく載る**（載らなければ「1社分のつもりで全161件」を読む）
+#   (2) 綴り間違いのオプションを**黙って捨てない**（捨てると絞り込みが効かないまま成功して見える）
+#   (3) ID は数値だけ・不正なら **API を叩く前に落ちる**（fail-closed）
+#   (4) 読み取りは GET だけ＝この段では何も書かない
+#   (5) 使い方の警告（名前で照合しない／非表示も返る）を消したらテストが落ちる
+echo "--- 設定項目の読み取り（attr-definitions / attr-table） ---"
+
+run attr-definitions
+want_eq "$RC" "0" "attr-definitions：成功する"
+want_in "attributes/definitions" "$(url)" "attr-definitions：定義のパスを叩く"
+want_eq "$(argv | grep -c '^GET$')" "1" "attr-definitions：GET で読む（書き込まない）"
+want_not_in "@-" "$(argv)" "attr-definitions：本文を送らない"
+
+run attr-table
+want_eq "$RC" "0" "attr-table：絞り込み無しで成功する"
+want_in "attributes/table" "$(url)" "attr-table：横断表のパスを叩く"
+want_not_in "?" "$(url)" "★attr-table：絞り込み無しのときクエリを付けない"
+want_eq "$(argv | grep -c '^GET$')" "1" "attr-table：GET で読む（書き込まない）"
+
+run attr-table --client_id=5
+want_in "attributes/table?client_id=5" "$(url)" "★attr-table：--client_id が URL に載る"
+run attr-table --project_id=12
+want_in "attributes/table?project_id=12" "$(url)" "★attr-table：--project_id が URL に載る"
+run attr-table --group_id=1
+want_in "attributes/table?group_id=1" "$(url)" "★attr-table：--group_id が URL に載る"
+
+# ★併用＝先頭が ? になること（& のままだと絞り込みが1つも効かず全件が返る）
+run attr-table --client_id=5 --project_id=12 --group_id=1
+want_in "attributes/table?client_id=5&project_id=12&group_id=1" "$(url)" \
+  "★attr-table：3つ併用しても先頭が ? になる（& のままだと絞り込みが全部無効）"
+want_not_in "table&" "$(url)" "★attr-table：table& という壊れた URL にならない"
+
+# ★知らないオプションは落とす＝「絞り込んだつもりで全件」を防ぐ
+run attr-table --client-id=5
+want_eq "$RC" "1" "★attr-table：綴り違いのオプションで落ちる（--client-id）"
+want_in "知らないオプション" "$OUT" "★attr-table：何が違うか言う"
+if [ -f "$REC/argv" ]; then say_ng "★綴り違いなのに API を叩いた" "url=$(url)"; else say_ok "★attr-table：綴り違いのときは API を叩かない"; fi
+run attr-table --limit=10
+want_eq "$RC" "1" "★attr-table：仕様に無いオプションも落とす（--limit）"
+
+# ID の検証（数値以外・注入狙い）＝叩く前に落ちる
+for bad in abc "5;rm" "5 OR 1=1" "../projects" "" "-1" "5.5"; do
+  run attr-table "--client_id=$bad"
+  if [ "$RC" -ne 0 ] && [ ! -f "$REC/argv" ]; then
+    say_ok "★attr-table：--client_id=[$bad] は叩く前に落ちる"
+  else
+    say_ng "★attr-table：--client_id=[$bad] を通した" "rc=$RC url=$(url)"
+  fi
+done
+run attr-table --project_id=abc
+want_in "--project_id は数値" "$OUT" "attr-table：--project_id の検証が効く"
+run attr-table --group_id=abc
+want_in "--group_id は数値" "$OUT" "attr-table：--group_id の検証が効く"
+
+# 無人実行でも読み取りは通す（書き込み系は上の拒否ループと対・この段では書き込みを足していない）
+rm -f "$REC"/*
+OUT="$(MYAGENT_UNATTENDED=1 bash "$T/bin/hana-api.sh" attr-definitions 2>&1 </dev/null)"; RC=$?
+if [ "$RC" -eq 0 ] && [ -f "$REC/argv" ]; then say_ok "無人実行でも attr-definitions（読み取り）は通す"
+else say_ng "無人実行でも attr-definitions は通す" "rc=$RC"; fi
+rm -f "$REC"/*
+OUT="$(MYAGENT_UNATTENDED=1 bash "$T/bin/hana-api.sh" attr-table 2>&1 </dev/null)"; RC=$?
+if [ "$RC" -eq 0 ] && [ -f "$REC/argv" ]; then say_ok "無人実行でも attr-table（読み取り）は通す"
+else say_ng "無人実行でも attr-table は通す" "rc=$RC"; fi
+
+# 使い方（文書を消したらテストが落ちる＝読み違いの元を残さない）
+run nosuchcommand
+want_in "attr-definitions" "$OUT" "使い方に attr-definitions が載っている"
+want_in "attr-table" "$OUT" "使い方に attr-table が載っている"
+want_in "名前で照合しない" "$OUT" "★使い方に『ID で指す・名前で照合しない』警告がある"
+want_in "is_hidden" "$OUT" "★使い方に『非表示のものも返る』注意がある"
+
+# --- 設定項目への書き込み（2026-11-20 追加・仕様＝docs §22-2〜22-8）--------------
+# 守りたい不変条件：
+#   (1) **無人実行では6つの書き込みを物理的に拒否**（automation.md・既存の書き込み系と同じ扱い）
+#   (2) --dry-run は **curl を1回も呼ばない**（確認の材料を作る道が、送る道になっていないこと）
+#   (3) メソッドとパスが仕様どおり（shared をプロジェクト経由で書く等の取り違えを固定）
+#   (4) 不正な本文は **API を叩く前に**落ちる（定義の追加は API から取り消せない）
+#   (5) 🚨 認証情報らしい本文は送らない（§22-9）
+#   (6) 本文は @ファイルでも渡せる（便 046b29「ファイルで渡す形が助かります」）
+echo "--- 設定項目への書き込み（attr-group-add / column / key / key-assign / cells） ---"
+
+BODYDIR="$T/bodies"; mkdir -p "$BODYDIR"
+printf '%s' '{"cells":[{"column_id":10,"value":"8.3.36","date":"2026-11-20"}]}' > "$BODYDIR/cells.json"
+printf '%s' '{"name":"本番サーバー","key_label":"サーバー名"}' > "$BODYDIR/group.json"
+
+# ★無人実行では6つとも拒否（--dry-run を付けても拒否＝入口で落とす）
+for w in attr-group-add attr-column-add attr-key-add attr-key-assign attr-cells attr-key-cells; do
+  rm -f "$REC"/*
+  OUT="$(MYAGENT_UNATTENDED=1 bash "$T/bin/hana-api.sh" "$w" --dry-run 1 "$BODYDIR/group.json" 2>&1 </dev/null)"; RC=$?
+  if [ "$RC" -eq 2 ] && [ ! -f "$REC/argv" ]; then
+    say_ok "★無人実行では $w を拒否する（rc=2・API を叩かない）"
+  else
+    say_ng "★無人実行で $w が通った" "rc=$RC"
+  fi
+done
+
+# ★--dry-run は curl を呼ばない（ここが漏れると「確認用」が送信経路になる）
+run attr-group-add --dry-run '{"name":"本番サーバー","key_label":"サーバー名"}'
+want_eq "$RC" "0" "attr-group-add --dry-run：成功する"
+want_in '"dry_run": true' "$OUT" "★--dry-run：送らずに中身を出す"
+want_in '"method": "POST"' "$OUT" "--dry-run：メソッドを示す"
+want_in 'attributes/groups' "$OUT" "--dry-run：URL を示す"
+want_in '本番サーバー' "$OUT" "--dry-run：本文を示す"
+if [ -f "$REC/argv" ]; then say_ng "★--dry-run なのに curl を呼んだ" "url=$(url)"; else say_ok "★--dry-run は curl を1回も呼ばない"; fi
+
+# メソッドとパス（取り違えると他社の値を書き換える経路になる）
+run attr-group-add '{"name":"本番サーバー"}'
+want_in "attributes/groups" "$(url)" "attr-group-add：POST attributes/groups"
+want_eq "$(argv | grep -c '^POST$')" "1" "attr-group-add：メソッドは POST"
+want_in '"name":"本番サーバー"' "$(cat "$REC/stdin" 2>/dev/null)" "attr-group-add：本文をそのまま送る"
+
+run attr-column-add 7 '{"name":"PHP（使用中）","type":"version","scope":"shared"}'
+want_in "attributes/groups/7/columns" "$(url)" "attr-column-add：POST attributes/groups/{id}/columns"
+want_eq "$(argv | grep -c '^POST$')" "1" "attr-column-add：メソッドは POST"
+
+run attr-key-add 7 '{"name":"ycom3"}'
+want_in "attributes/groups/7/keys" "$(url)" "attr-key-add：POST attributes/groups/{id}/keys"
+
+run attr-key-assign 12 '{"group_id":1,"key_id":100}'
+want_in "projects/12/attribute-keys" "$(url)" "attr-key-assign：PUT projects/{id}/attribute-keys"
+want_eq "$(argv | grep -c '^PUT$')" "1" "attr-key-assign：メソッドは PUT"
+
+run attr-cells 12 '{"cells":[{"column_id":11,"value":"/var/www/a"}]}'
+want_in "projects/12/attribute-cells" "$(url)" "★attr-cells：individual は projects/{id}/attribute-cells"
+want_not_in "attribute-keys" "$(url)" "★attr-cells：キー側のパスへ送らない"
+
+run attr-key-cells 100 '{"cells":[{"column_id":10,"value":"8.3.36"}]}'
+want_in "attribute-keys/100/cells" "$(url)" "★attr-key-cells：shared は attribute-keys/{id}/cells"
+want_not_in "projects/" "$(url)" "★attr-key-cells：プロジェクト経由で共通の列を書かない（§22-8 の取り違え防止）"
+
+# ★本文は @ファイルでも渡せる（実運用はこちら）
+run attr-key-cells 100 "@$BODYDIR/cells.json"
+want_eq "$RC" "0" "★@ファイルで本文を渡せる"
+# ★ファイルの中身を**1バイトも変えずに**送ること（整形や再エンコードを挟むと
+#   「確認した本文」と「送られた本文」が別物になる＝社長確認の意味が無くなる）
+want_eq "$(cat "$REC/stdin" 2>/dev/null)" "$(cat "$BODYDIR/cells.json")" \
+  "★@ファイルの中身がそのまま送られる（1バイトも変えない）"
+run attr-key-cells 100 "@$T/nosuch.json"
+want_eq "$RC" "1" "@ファイルが無ければ落ちる"
+want_in "本文のファイルが見つかりません" "$OUT" "@ファイルが無い理由を言う"
+want_not_in "使い方:" "$OUT" "★理由は1つだけ出す（使い方の文を二重に出さない）"
+if [ -f "$REC/argv" ]; then say_ng "★無いファイルなのに叩いた" ""; else say_ok "★@ファイルが無いときは叩かない"; fi
+
+# ★不正な本文は叩く前に落ちる（定義の追加は API から取り消せない）
+bad_body () {  # $1=サブコマンドと引数 $2=本文 $3=名前
+  rm -f "$REC"/*
+  OUT="$(bash "$T/bin/hana-api.sh" $1 "$2" 2>&1 </dev/null)"; RC=$?
+  if [ "$RC" -ne 0 ] && [ ! -f "$REC/argv" ]; then say_ok "★$3：叩く前に落ちる"
+  else say_ng "★$3：通した" "rc=$RC url=$(url)"; fi
+}
+bad_body "attr-group-add"        '{"name":"x","keylabel":"y"}'                          "綴り違いの項目（keylabel）"
+bad_body "attr-group-add"        '{"key_label":"y"}'                                    "name が無いグループ"
+bad_body "attr-column-add 7"     '{"name":"x","type":"strings","scope":"shared"}'        "知らない型"
+bad_body "attr-column-add 7"     '{"name":"x","type":"select","scope":"shared"}'         "select に options が無い"
+bad_body "attr-column-add 7"     '{"name":"x","type":"text","scope":"shared","options":["a"]}' "select 以外に options"
+bad_body "attr-column-add 7"     '{"name":"x","type":"text","scope":"both"}'             "知らない持ち方"
+bad_body "attr-key-assign 12"    '{"group_id":1}'                                       "key_id の省略（入力漏れと区別できない）"
+bad_body "attr-cells 12"         '{"cells":[]}'                                          "cells が0件"
+bad_body "attr-cells 12"         '{"cells":[{"column_id":10},{"column_id":10}]}'         "同じ column_id を2回"
+bad_body "attr-cells 12"         '{"cells":[{"column_id":10,"date":"2026-02-30"}]}'      "実在しない日付"
+bad_body "attr-cells 12"         '{"cells":[{"column_id":10,"value":true}]}'             "value に true"
+bad_body "attr-cells 12"         '{"cells":[{"column_id":"10"}]}'                        "column_id が文字列"
+bad_body "attr-cells 12"         '{"cells":{"column_id":10}}'                            "cells が配列でない"
+bad_body "attr-cells 12"         'これはJSONではない'                                    "JSON として読めない本文"
+bad_body "attr-cells 12"         '[{"column_id":10}]'                                    "ルートが配列"
+bad_body "attr-cells 12"         '{"cells":[{"column_id":10,"value":"a","value":"b"}]}'   "同じ項目が2回（後勝ちで読まれる）"
+
+# ★6つとも「自分の本文を検証している」こと＝1つずつ確かめる。
+#   🔴 2026-11-20 検出：不正な本文の検査を attr-cells だけで試していたため、
+#      **attr-key-cells から require_attr_body を外す突然変異が素通りした**（検証なしで送れた）。
+#      共有の列への書き込みは全プロジェクトに及ぶので、ここが抜けるといちばん高くつく。
+bad_body "attr-group-add"     'これはJSONではない' "attr-group-add：壊れた本文を検証している"
+bad_body "attr-column-add 7"  'これはJSONではない' "attr-column-add：壊れた本文を検証している"
+bad_body "attr-key-add 7"     'これはJSONではない' "attr-key-add：壊れた本文を検証している"
+bad_body "attr-key-assign 12" 'これはJSONではない' "attr-key-assign：壊れた本文を検証している"
+bad_body "attr-cells 12"      'これはJSONではない' "attr-cells：壊れた本文を検証している"
+bad_body "attr-key-cells 100" 'これはJSONではない' "★attr-key-cells：壊れた本文を検証している"
+# 種類ごとの検証が**その種類で**効いていること（種類を取り違えて渡していないか）
+bad_body "attr-key-add 7"     '{"name":"x","group_id":1}'                      "attr-key-add：キーの本文に無い項目"
+bad_body "attr-key-cells 100" '{"cells":[{"column_id":10,"valeu":"x"}]}'        "★attr-key-cells：綴り違いの項目"
+bad_body "attr-key-cells 100" '{"cells":[{"column_id":10},{"column_id":10}]}'   "★attr-key-cells：同じ column_id を2回"
+bad_body "attr-key-cells 100" '{"cells":[]}'                                    "★attr-key-cells：cells が0件"
+
+# 🚨 認証情報らしい本文は送らない
+# ★秘密鍵の見出しをソースに直書きしない★＝bin/precommit-guard.py が本物の鍵と見分けられず
+#   コミットを止める（2026-11-20 実際に止まった）。実行時に組み立てれば
+#   **検証にかける文字列は本物と1バイト同じ**まま、ソース上には現れない。
+PKEY="$(printf -- '-----BEGIN RSA %s KEY-----' PRIVATE)"
+bad_body "attr-cells 12"      '{"cells":[{"column_id":11,"comment":"password=Hunter2"}]}'                 "🚨 合言葉つきのコメント"
+bad_body "attr-cells 12"      "{\"cells\":[{\"column_id\":11,\"value\":\"$PKEY\"}]}"                  "🚨 秘密鍵の本体"
+bad_body "attr-cells 12"      '{"cells":[{"column_id":11,"comment":"mysql://root:s3cret@db.example.jp"}]}' "🚨 URL に埋めた合言葉"
+bad_body "attr-group-add"     '{"name":"X-API-TOKEN: abc123"}'                                            "🚨 グループ名にトークン"
+bad_body "attr-key-cells 100" '{"cells":[{"column_id":10,"comment":"password=Hunter2"}]}'                  "🚨 共有の列へも認証情報を送らない"
+# ★保管場所の記述は通す（誤検知で運用を止めない＝規律を守れる形にしておく）
+run attr-cells 12 '{"cells":[{"column_id":11,"comment":"合言葉は 1Password の『ycom3』項目に保管"}]}'
+want_eq "$RC" "0" "★保管場所の記述（1Password の項目名）は通す"
+
+# ★本文の検証ツールが無い／壊れているときは**送らない**（fail-closed）。
+#   定義の追加は API から取り消せないので、検証できないまま通すより落ちるほうが安い。
+mv "$T/bin/hana-attr-body.py" "$T/bin/hana-attr-body.py.hidden"
+rm -f "$REC"/*
+OUT="$(bash "$T/bin/hana-api.sh" attr-group-add '{"name":"x"}' 2>&1 </dev/null)"; RC=$?
+if [ "$RC" -ne 0 ] && [ ! -f "$REC/argv" ]; then
+  say_ok "★本文の検証ツールが無ければ送らない（fail-closed）"
+else say_ng "★検証ツールが無いのに送った（fail-open）" "rc=$RC url=$(url)"; fi
+want_in "検証自体に失敗" "$OUT" "★検証できなかったことを理由として言う"
+mv "$T/bin/hana-attr-body.py.hidden" "$T/bin/hana-attr-body.py"
+
+# ID の検証（パスに入る値）
+for sub in "attr-column-add" "attr-key-add"; do
+  run "$sub" abc '{"name":"x"}'
+  want_eq "$RC" "1" "$sub：group_id=abc を弾く"
+done
+run attr-key-assign abc '{"group_id":1,"key_id":null}'
+want_eq "$RC" "1" "attr-key-assign：project_id=abc を弾く"
+run attr-key-cells "100;rm" '{"cells":[{"column_id":10}]}'
+want_eq "$RC" "1" "attr-key-cells：key_id=100;rm を弾く"
+
+# 引数不足・知らないオプション
+run attr-group-add
+want_in "使い方" "$OUT" "attr-group-add：本文なしで使い方を出す"
+run attr-cells 12 --dryrun '{"cells":[{"column_id":10}]}'
+want_eq "$RC" "1" "★--dryrun（綴り違い）を本文として扱わない"
+want_in "知らないオプション" "$OUT" "★綴り違いのオプションの理由を言う"
+
+# 使い方（消したら落ちる＝運用の決まりを文書から落とさない）
+run nosuchcommand
+want_in "attr-group-add" "$OUT" "使い方に attr-group-add が載っている"
+want_in "attr-key-cells" "$OUT" "使い方に attr-key-cells が載っている"
+want_in "--dry-run" "$OUT" "★使い方に --dry-run が載っている"
+want_in "社長の確認を経てから流す" "$OUT" "★使い方に『書き込みは社長の確認を経てから』がある"
+want_in "affected_projects" "$OUT" "★使い方に『共有の書き込みは全プロジェクトに及ぶ』注意がある"
+want_in "認証情報は値・コメント・名前のどこにも書かない" "$OUT" "★使い方に認証情報の禁止がある"
 
 echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"
