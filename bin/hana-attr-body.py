@@ -20,6 +20,7 @@ import json
 import re
 import sys
 from datetime import date
+from decimal import Decimal
 
 COLUMN_TYPES = ("text", "number", "date", "select", "version")
 COLUMN_SCOPES = ("individual", "shared")
@@ -32,14 +33,26 @@ SECRET_PATTERNS = (
     (re.compile(r"\bssh-(?:rsa|ed25519|dss)\s+AAAA"), "SSH 鍵の本体"),
     (re.compile(r"(?i)\bx-api-token\s*[:=]\s*\S"), "API トークン"),
     (re.compile(r"(?i)\bauthorization\s*:\s*(?:bearer|basic)\s+\S"), "認証ヘッダ"),
-    (re.compile(r"(?i)\b(?:password|passwd|pwd|secret|api[_-]?key|token)\s*[:=]\s*\S"),
+    (re.compile(r"(?i)\b(?:password|passwd|pwd|secret|api[_-]?key|token)\s*[:=：＝]\s*\S"),
      "「項目名=値」の形の認証情報"),
+    # 日本語のラベルも見る（2026-11-20 Codexレビュー🔴＝英語の語だけでは素通りしていた）。
+    # 区切り（: ＝ 等）が無ければ当たらない＝「合言葉は 1Password の『ycom3』に」は通る。
+    (re.compile(r"(?:パスワード|ﾊﾟｽﾜｰﾄﾞ|ぱすわーど|合言葉|暗証番号|秘密鍵|認証鍵|"
+                r"トークン|アクセスキー|シークレット|API\s?キー)\s*[:=：＝]\s*\S"),
+     "日本語で書いた「項目名＝値」の形の認証情報"),
     (re.compile(r"[a-zA-Z][a-zA-Z0-9+.\-]*://[^/\s:@]+:[^/\s@]+@"), "URL に埋め込んだ利用者名と合言葉"),
 )
 
 
 class Bad(Exception):
     pass
+
+
+def reject_constant(name):
+    """NaN / Infinity は Python の json が読んでしまうが、JSON の規格外＝
+    PHP の json_decode は受けない。手元で落として理由を言う。"""
+    raise Bad("数値に " + name + " は使えません（JSON の規格外で、"
+              "サーバー側の json_decode が読めません）")
 
 
 def fail(msg):
@@ -66,7 +79,24 @@ def scan_secrets(raw):
                  "検知した形: " + json.dumps(m.group(0)[:40], ensure_ascii=False))
 
 
-def want_str(v, name, maxlen, allow_none=False):
+def scan_secrets_deep(node, where="本文"):
+    """★生の文字列だけ見ては足りない★＝JSON のエスケープで隠せる。
+    `{"name": "\\u0070assword=Hunter2"}` は生のままでは「password」の語が無いので
+    素通りし、サーバー側で復号されて `password=Hunter2` として登録される
+    （2026-11-20 Codexレビュー🔴・実物で再現）。復号後の値とキーを全部なめる。"""
+    if isinstance(node, str):
+        scan_secrets(node)
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            if isinstance(k, str):
+                scan_secrets(k)
+            scan_secrets_deep(v, where)
+    elif isinstance(node, list):
+        for v in node:
+            scan_secrets_deep(v, where)
+
+
+def want_str(v, name, maxlen, allow_none=False, empty_hint=""):
     if v is None:
         if allow_none:
             return None
@@ -76,7 +106,11 @@ def want_str(v, name, maxlen, allow_none=False):
              "。渡された値: " + json.dumps(v, ensure_ascii=False))
     s = v.strip()
     if not s:
-        fail(name + " が空です（空白だけも空と同じ扱いです）")
+        # ★空文字で落とす理由を言い切る★＝docs §22 は「どれも空可」と読めるので、
+        #   落とされた人が「仕様と違う」で止まらないよう、消し方（null）まで書く
+        #   （2026-11-20 Codexレビュー🟡）。空文字と null のどちらが保存されるかは
+        #   サーバー側の解釈に依るため、意図が1つに決まる null だけを通す。
+        fail(name + " が空です（空白だけも空と同じ扱いです）" + empty_hint)
     if len(s) > maxlen:
         fail(name + " は " + str(maxlen) + " 文字までです（渡された長さ: " + str(len(s)) + "）")
     return s
@@ -214,7 +248,8 @@ def check_cells(body):
         if "date" in c:
             check_date(c["date"], where + ".date")
         if "comment" in c:
-            want_str(c["comment"], where + ".comment", 2000, allow_none=True)
+            want_str(c["comment"], where + ".comment", 2000, allow_none=True,
+                     empty_hint="。消すときは null を書いてください（空文字は送りません）")
         if "value" in c:
             check_value(c["value"], where + ".value")
 
@@ -224,13 +259,19 @@ def check_value(v, name):
         return
     if isinstance(v, bool):
         fail(name + " に true/false は使えません（JSON の文字列か数値です）")
-    if isinstance(v, (int, float)):
+    if isinstance(v, (int, Decimal, float)):
         # number 型の列だけが数値を受ける。桁は decimal(15,4)（§22-7）。
-        if abs(v) >= 100000000000:
-            fail(name + " の絶対値は 100,000,000,000 未満です（渡された値: " + repr(v) + "）")
-        txt = repr(float(v)) if isinstance(v, float) else str(v)
-        if "." in txt and len(txt.split(".")[1].rstrip("0")) > 4:
-            fail(name + " の小数は4桁までです（渡された値: " + txt + "）")
+        # ★文字列の見た目で桁を数えないこと★＝`0.00001` は repr が "1e-05" になり
+        #   「"." が無い」ので小数5桁が素通りしていた（2026-11-20 Codexレビュー🔴）。
+        #   main() で parse_float=Decimal にして、十進のまま数える。
+        d = v if isinstance(v, Decimal) else Decimal(str(v))
+        if not d.is_finite():
+            fail(name + " は有限の数値で指定してください（渡された値: " + str(v) + "）")
+        if abs(d) >= Decimal(10) ** 11:
+            fail(name + " の絶対値は 100,000,000,000 未満です（渡された値: " + str(d) + "）")
+        places = -d.normalize().as_tuple().exponent   # 末尾の0は桁に数えない
+        if places > 4:
+            fail(name + " の小数は4桁までです（渡された値: " + str(d) + "）")
         return
     if not isinstance(v, str):
         fail(name + " は文字列か数値です。渡された値: " + json.dumps(v, ensure_ascii=False))
@@ -262,13 +303,16 @@ def main():
             fail("本文が空です")
         scan_secrets(raw)
         try:
-            body = json.loads(raw, object_pairs_hook=no_dup)
+            body = json.loads(raw, object_pairs_hook=no_dup,
+                              parse_float=Decimal, parse_constant=reject_constant)
         except Bad:
             raise
         except ValueError as e:
             fail("本文が JSON として読めません（" + str(e) + "）")
         if not isinstance(body, dict):
             fail("本文は JSON オブジェクト（{...}）で渡してください")
+        # ★復号してからもう一度見る★（上の scan_secrets(raw) だけでは \uXXXX で隠せる）
+        scan_secrets_deep(body)
         CHECKS[sys.argv[1]](body)
     except Bad as e:
         print(json.dumps({"success": False, "message": str(e)}, ensure_ascii=False))

@@ -138,11 +138,28 @@ ng cells '{"cells":[{"column_id":10,"date":"20261120"}]}'    "YYYY-MM-DD"   "セ
 # 桁（保存先は decimal(15,4)）
 ng cells '{"cells":[{"column_id":10,"value":1.23456}]}'       "小数は4桁"   "セル：小数5桁"
 ng cells '{"cells":[{"column_id":10,"value":100000000000}]}'  "100,000,000,000" "セル：整数部が大きすぎる"
+# 🔴 2026-11-20 Codexレビュー検出：小数の桁を**文字列の見た目**で数えていたため、
+#   指数表記になる値（0.00001 → repr が "1e-05"）が「"." が無い」で素通りしていた。
+#   JSON を parse_float=Decimal で読み、十進のまま数えるよう直した。
+ng cells '{"cells":[{"column_id":10,"value":0.00001}]}'       "小数は4桁" "セル：指数表記になる小数5桁（0.00001）"
+ng cells '{"cells":[{"column_id":10,"value":1e-5}]}'          "小数は4桁" "セル：指数表記で書いた小数5桁"
+ng cells '{"cells":[{"column_id":10,"value":1e12}]}'          "100,000,000,000" "セル：指数表記の大きすぎる数"
+ng cells '{"cells":[{"column_id":10,"value":NaN}]}'           "NaN"       "セル：NaN（JSON の規格外・PHP は読めない）"
+ng cells '{"cells":[{"column_id":10,"value":Infinity}]}'      "Infinity"  "セル：Infinity"
+ng cells '{"cells":[{"column_id":10,"value":-Infinity}]}'     "Infinity"  "セル：-Infinity"
+ok cells '{"cells":[{"column_id":10,"value":1.2345}]}'        "セル：小数4桁はちょうど通る"
+ok cells '{"cells":[{"column_id":10,"value":8.3000}]}'        "セル：末尾の0は桁に数えない（8.3000）"
+ok cells '{"cells":[{"column_id":10,"value":1e4}]}'           "セル：指数表記の整数（1e4）は通る"
 ng cells "{\"cells\":[{\"column_id\":10,\"value\":\"$(python3 -c 'print("あ"*256)')\"}]}" "255文字" "セル：256文字の文字列"
 ng cells "{\"cells\":[{\"column_id\":10,\"comment\":\"$(python3 -c 'print("あ"*2001)')\"}]}" "2000 文字" "セル：2001文字のコメント"
 # 101件（境界）
 ng cells "{\"cells\":[$(python3 -c 'print(",".join("{\"column_id\":%d}" % i for i in range(1,102)))')]}" "1〜100件" "セル：101件"
 ok cells "{\"cells\":[$(python3 -c 'print(",".join("{\"column_id\":%d}" % i for i in range(1,101)))')]}" "セル：100件はちょうど通る"
+
+# 空のセル欄は落とすが、**消し方（null）まで言う**こと（docs §22 は「どれも空可」と
+#   読めるので、理由だけでは「仕様と違う」で止まる＝2026-11-20 Codexレビュー🟡）
+ng cells '{"cells":[{"column_id":10,"comment":""}]}' "null" "セル：空のコメントは消し方を示して落とす"
+ok cells '{"cells":[{"column_id":10,"comment":null}]}' "セル：null は消す指定として通る"
 
 echo "=== 🚨 認証情報を持ち込まない（§22-9） ==="
 # ★秘密鍵の見出しをソースに直書きしない★＝bin/precommit-guard.py が本物の鍵と見分けられず
@@ -160,8 +177,22 @@ ng cells '{"cells":[{"column_id":10,"comment":"mysql://root:s3cret@db.example.jp
 ng group '{"name":"X-API-TOKEN: abc123"}'                               "トークン" "🚨 グループ名にトークン"
 ng column '{"name":"password=x","type":"text","scope":"individual"}'     "認証情報" "🚨 列名に認証情報"
 ng key '{"name":"ssh-rsa AAAAB3Nza"}'                                   "SSH 鍵"   "🚨 キー名に鍵の本体"
+# 🔴 2026-11-20 Codexレビュー検出：検査が**生の本文だけ**だったため、JSON のエスケープで
+#   隠した認証情報が素通りし、サーバー側で復号されて登録されていた。復号後も走査する。
+#   ※ \uXXXX をシェルの heredoc / printf で書くと環境によって先に展開されてしまい、
+#     「直っているつもりで素通りを見逃す」ので python で厳密に組み立てる（実際に一度誤った）。
+ESC1="$(python3 -c 'import sys; sys.stdout.write("{\"name\":\"\\u0070assword=Hunter2\"}")')"
+ESC2="$(python3 -c 'import sys; sys.stdout.write("{\"cells\":[{\"column_id\":10,\"comment\":\"\\u0070assword=Hunter2\"}]}")')"
+ng group "$ESC1" "認証情報" "🚨 \uXXXX で隠した password=値（グループ名）"
+ng cells "$ESC2" "認証情報" "🚨 \uXXXX で隠した password=値（セルのコメント）"
+# 日本語のラベルも見る（英語の語だけでは素通りしていた）
+ng cells '{"cells":[{"column_id":10,"comment":"パスワード: Hunter2"}]}' "認証情報" "🚨 日本語ラベルのパスワード"
+ng cells '{"cells":[{"column_id":10,"comment":"合言葉＝Hunter2"}]}'     "認証情報" "🚨 全角イコールの合言葉"
+ng cells '{"cells":[{"column_id":10,"comment":"トークン：abc123"}]}'    "認証情報" "🚨 全角コロンのトークン"
+ng cells '{"cells":[{"column_id":10,"comment":"password：Hunter2"}]}'   "認証情報" "🚨 全角コロンの password"
 # ★誤検知で運用を止めない＝「保管場所の記述」「ふつうの文章」は通す
 ok cells '{"cells":[{"column_id":10,"comment":"合言葉は 1Password の『ycom3』項目に保管。担当=社長"}]}' "★保管場所の記述は通す"
+ok cells '{"cells":[{"column_id":10,"comment":"パスワードは 1Password の『ycom3』項目にあります"}]}' "★日本語でも保管場所の記述は通す（区切り記号が無い）"
 ok cells '{"cells":[{"column_id":10,"comment":"パスワードは変更済み（場所は 1Password）"}]}' "★『パスワード』の語だけなら通す"
 ok cells '{"cells":[{"column_id":10,"value":"8.3.36","comment":"事業者告知 https://example.jp/info/123 を見て更新"}]}' "★出典 URL は通す"
 ok column '{"name":"SSL 期限","type":"date","scope":"individual"}' "★ふつうの列名は通す"

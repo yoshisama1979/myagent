@@ -657,13 +657,27 @@ split_dry() {
   for a in "$@"; do
     case "$a" in
       --dry-run) ATTR_DRY=1 ;;
-      --*)
-        # 知らないオプションは黙って本文として扱わない（attr-table と同じ理由）
-        echo "{\"success\": false, \"message\": \"知らないオプションです: $a（使えるのは --dry-run）\"}" >&2
+      -) ATTR_ARGS+=("$a") ;;   # 単体の - ＝本文を標準入力から読む（明示指定）
+      -*)
+        # ★`--*` ではなく `-*` で見ること★＝`-dry-run`（ダッシュ1本の打ち間違い）が
+        #   本文の後ろの余計な引数として捨てられ、**送らないつもりの本番送信**になっていた
+        #   （2026-11-20 Codexレビュー🔴・attr-key-cells では全プロジェクトに及ぶ）。
+        echo "{\"success\": false, \"message\": \"知らないオプションです: $a（使えるのは --dry-run。本文を標準入力から読むときだけ - 単体）\"}" >&2
         exit 1 ;;
       *) ATTR_ARGS+=("$a") ;;
     esac
   done
+}
+
+# 位置引数の数をぴったり要求する（余りを黙って捨てない）。
+# ★なぜ★＝`dry-run`（ダッシュ無しの打ち間違い）は上の `-*` に当たらないので、
+#   数を見ない限り余分な位置引数として捨てられ、やはり本番へ流れる。
+attr_want_args() {  # $1=期待する個数 $2=使い方の一文
+  local got="${#ATTR_ARGS[@]}"
+  if [ "$got" -ne "$1" ]; then
+    echo "{\"success\": false, \"message\": \"引数の数が合いません（$1 個のはずが $got 個）。余った引数は本文として無視せず落とします＝--dry-run の打ち間違いを送信にしないため。$2\"}" >&2
+    exit 1
+  fi
 }
 
 # 本文の検証は bin/hana-attr-body.py に委ねる（なぜ手元で見るのかは同ファイル冒頭）。
@@ -707,6 +721,7 @@ print(json.dumps({"success": True, "dry_run": True, "method": sys.argv[1],
 # グループの追加（§22-2）: {name, key_label?}
 attr_group_add() {
   split_dry "$@"
+  attr_want_args 1 "使い方: attr-group-add [--dry-run] '{...}' または @本文.json"
   local body; body="$(read_body "${ATTR_ARGS[0]:-}")" || exit 1
   attr_need_body "$body" "使い方: attr-group-add [--dry-run] '{...}' または @本文.json（name 必須・key_label 任意＝省略するとキーの無いグループ）"
   require_attr_body group "$body"
@@ -717,6 +732,7 @@ attr_group_add() {
 # ⚠️ 型・持ち方・所属グループは**後から変えられない**（変更は管理画面）。
 attr_column_add() {
   split_dry "$@"
+  attr_want_args 2 "使い方: attr-column-add [--dry-run] <group_id> '{...}'"
   local gid="${ATTR_ARGS[0]:-}" body
   require_int "$gid" "group_id"
   body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
@@ -728,6 +744,7 @@ attr_column_add() {
 # キーの追加（§22-4）: {name}。キー＝サーバー1台につき1つ（1社だけでも作る）
 attr_key_add() {
   split_dry "$@"
+  attr_want_args 2 "使い方: attr-key-add [--dry-run] <group_id> '{...}'"
   local gid="${ATTR_ARGS[0]:-}" body
   require_int "$gid" "group_id"
   body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
@@ -740,6 +757,7 @@ attr_key_add() {
 # ⚠️ key_id は項目として必須（省略は 422）。null が「外す」。
 attr_key_assign() {
   split_dry "$@"
+  attr_want_args 2 "使い方: attr-key-assign [--dry-run] <project_id> '{...}'"
   local pid="${ATTR_ARGS[0]:-}" body
   require_int "$pid" "project_id"
   body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
@@ -752,6 +770,7 @@ attr_key_assign() {
 # ⚠️ shared の列を混ぜると 422（1件でも不正なら全部取り消し）。
 attr_cells() {
   split_dry "$@"
+  attr_want_args 2 "使い方: attr-cells [--dry-run] <project_id> @本文.json"
   local pid="${ATTR_ARGS[0]:-}" body
   require_int "$pid" "project_id"
   body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1
@@ -766,6 +785,7 @@ attr_cells() {
 # ⚠️ 古い値で他社ぶんを巻き戻さないため、間に更新が入った可能性があれば attr-table で取り直してから送る（§22-7）。
 attr_key_cells() {
   split_dry "$@"
+  attr_want_args 2 "使い方: attr-key-cells [--dry-run] <key_id> @本文.json"
   local kid="${ATTR_ARGS[0]:-}" body
   require_int "$kid" "key_id"
   body="$(read_body "${ATTR_ARGS[1]:-}")" || exit 1

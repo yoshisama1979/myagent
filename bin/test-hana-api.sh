@@ -686,6 +686,56 @@ want_in 'attributes/groups' "$OUT" "--dry-run：URL を示す"
 want_in '本番サーバー' "$OUT" "--dry-run：本文を示す"
 if [ -f "$REC/argv" ]; then say_ng "★--dry-run なのに curl を呼んだ" "url=$(url)"; else say_ok "★--dry-run は curl を1回も呼ばない"; fi
 
+# ★6本とも --dry-run で curl を1回も呼ばないこと（1本だけ確かめても残り5本は守られない＝
+#   attr-key-cells の素通りを実際に見逃した 2026-11-20 の教訓と同じ形）
+dry_ok () {  # $1=サブコマンドと引数（空白を含まないこと）
+  rm -f "$REC"/*
+  OUT="$(bash "$T/bin/hana-api.sh" $1 --dry-run 2>&1 </dev/null)"; RC=$?
+  if [ "$RC" -eq 0 ] && [ ! -f "$REC/argv" ] && has '"dry_run": true' "$OUT"; then
+    say_ok "★--dry-run：${1%% *} は送らない"
+  else say_ng "★--dry-run：${1%% *} が送った／失敗した" "rc=$RC url=$(url)"; fi
+}
+dry_ok 'attr-group-add {"name":"x"}'
+dry_ok 'attr-column-add 7 {"name":"x","type":"text","scope":"individual"}'
+dry_ok 'attr-key-add 7 {"name":"ycom3"}'
+dry_ok 'attr-key-assign 12 {"group_id":1,"key_id":100}'
+dry_ok 'attr-cells 12 {"cells":[{"column_id":11,"value":"x"}]}'
+dry_ok 'attr-key-cells 100 {"cells":[{"column_id":10,"value":"8.3"}]}'
+
+# 🔴 2026-11-20 Codexレビュー検出：**--dry-run の打ち間違いが本番送信になっていた**。
+#   `-dry-run`（ダッシュ1本）と `dry-run`（ダッシュ無し）は余分な引数として捨てられ、
+#   社長は「送っていない」と思っているのに流れる。attr-key-cells では全プロジェクトに及ぶ。
+no_send () {  # $1=サブコマンドと引数すべて（空白を含まないこと） $2=名前
+  rm -f "$REC"/*
+  OUT="$(bash "$T/bin/hana-api.sh" $1 2>&1 </dev/null)"; RC=$?
+  if [ "$RC" -ne 0 ] && [ ! -f "$REC/argv" ]; then say_ok "★$2：落ちる・叩かない"
+  else say_ng "★$2：通した" "rc=$RC url=$(url)"; fi
+}
+no_send 'attr-group-add {"name":"x"} -dry-run'   '-dry-run（ダッシュ1本）を送信にしない：attr-group-add'
+# ★見張りが2枚ある（`-*` でオプションとして落とす／位置引数の数を数える）。どちらが
+#   外れても送信は止まるが、**理由の言い方**は別なので、片方ずつ機械で押さえる。
+run attr-group-add '{"name":"x"}' -dry-run
+want_in "知らないオプションです: -dry-run" "$OUT" "★-dry-run はオプションの綴り違いとして理由を言う"
+run attr-group-add '{"name":"x"}' dry-run
+want_in "引数の数が合いません" "$OUT" "★dry-run（ダッシュ無し）は引数の数で落ちた理由を言う"
+no_send 'attr-group-add {"name":"x"} dry-run'    'dry-run（ダッシュ無し）を送信にしない：attr-group-add'
+no_send 'attr-cells 12 {"cells":[{"column_id":11,"value":"x"}]} -dry-run' '-dry-run を送信にしない：attr-cells'
+no_send 'attr-cells 12 {"cells":[{"column_id":11,"value":"x"}]} dry-run'  'dry-run を送信にしない：attr-cells'
+no_send 'attr-key-cells 100 {"cells":[{"column_id":10,"value":"8.3"}]} -dry-run' '🚨-dry-run を送信にしない：attr-key-cells（全プロジェクトに及ぶ）'
+no_send 'attr-key-cells 100 {"cells":[{"column_id":10,"value":"8.3"}]} dry-run'  '🚨dry-run を送信にしない：attr-key-cells（全プロジェクトに及ぶ）'
+no_send 'attr-column-add 7 {"name":"x","type":"text","scope":"individual"} -dry-run' '-dry-run を送信にしない：attr-column-add'
+no_send 'attr-key-add 7 {"name":"ycom3"} dry-run'                 'dry-run を送信にしない：attr-key-add'
+no_send 'attr-key-assign 12 {"group_id":1,"key_id":100} -dry-run' '-dry-run を送信にしない：attr-key-assign'
+# 引数が足りない／余る場合も叩かない（数を数えずに捨てると上と同じ事故になる）
+no_send 'attr-cells 12'                                        '引数が足りない：attr-cells'
+no_send 'attr-key-cells {"cells":[{"column_id":10}]}'          '引数が足りない：attr-key-cells（key_id が無い）'
+no_send 'attr-cells 12 {"cells":[{"column_id":11}]} {"cells":[{"column_id":99}]}' '本文を2つ渡したら落ちる（どちらが送られるか分からない）'
+# - 単体は「標準入力から読む」の明示指定＝引数として通ること（オプション扱いで落とさない）
+rm -f "$REC"/*
+OUT="$(printf '%s' '{"name":"x"}' | bash "$T/bin/hana-api.sh" attr-group-add - --dry-run 2>&1)"; RC=$?
+want_eq "$RC" "0" "- 単体は標準入力の指定として通る"
+want_in '"dry_run": true' "$OUT" "- 単体＋--dry-run：送らずに中身を出す"
+
 # メソッドとパス（取り違えると他社の値を書き換える経路になる）
 run attr-group-add '{"name":"本番サーバー"}'
 want_in "attributes/groups" "$(url)" "attr-group-add：POST attributes/groups"
@@ -714,10 +764,24 @@ want_not_in "projects/" "$(url)" "★attr-key-cells：プロジェクト経由�
 # ★本文は @ファイルでも渡せる（実運用はこちら）
 run attr-key-cells 100 "@$BODYDIR/cells.json"
 want_eq "$RC" "0" "★@ファイルで本文を渡せる"
-# ★ファイルの中身を**1バイトも変えずに**送ること（整形や再エンコードを挟むと
-#   「確認した本文」と「送られた本文」が別物になる＝社長確認の意味が無くなる）
-want_eq "$(cat "$REC/stdin" 2>/dev/null)" "$(cat "$BODYDIR/cells.json")" \
-  "★@ファイルの中身がそのまま送られる（1バイトも変えない）"
+# ★ファイルの中身に整形・再エンコードを挟まないこと（「確認した本文」と「送られた本文」が
+#   別物になると社長確認の意味が無くなる）。
+# 🟡 2026-11-20 Codexレビュー検出：両辺を `$(cat ...)` で比べていたので**末尾改行の欠落を
+#   見逃す**うえ、「1バイトも変えない」は事実と違った（本文は `$(...)` を通るので末尾の
+#   改行だけは落ちる）。cmp でバイト比較し、落ちるのは末尾改行だけであることを固定する。
+if cmp -s "$BODYDIR/cells.json" "$REC/stdin" 2>/dev/null; then
+  say_ok "★@ファイルの中身がバイト一致で送られる（整形・再エンコードを挟まない）"
+else
+  say_ng "★@ファイルの中身がバイト一致で送られる" "$(od -c "$REC/stdin" 2>/dev/null | head -2 | tr '\n' ' ')"
+fi
+printf '%s\n\n' '{"cells":[{"column_id":10,"value":"8.3.36"}]}' > "$BODYDIR/cells-nl.json"
+printf '%s'     '{"cells":[{"column_id":10,"value":"8.3.36"}]}' > "$BODYDIR/cells-expect.json"
+run attr-key-cells 100 "@$BODYDIR/cells-nl.json"
+if cmp -s "$BODYDIR/cells-expect.json" "$REC/stdin" 2>/dev/null; then
+  say_ok "★@ファイル：落ちるのは末尾の改行だけ（中身は1バイトも変わらない）"
+else
+  say_ng "★@ファイル：落ちるのは末尾の改行だけ" "$(od -c "$REC/stdin" 2>/dev/null | head -2 | tr '\n' ' ')"
+fi
 run attr-key-cells 100 "@$T/nosuch.json"
 want_eq "$RC" "1" "@ファイルが無ければ落ちる"
 want_in "本文のファイルが見つかりません" "$OUT" "@ファイルが無い理由を言う"
