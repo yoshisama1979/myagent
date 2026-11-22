@@ -658,6 +658,27 @@ def send_slack(findings, today, dry_run=False):
 # **保守の案件**に付けたいが、案件 ID は台帳側の決め事なので環境変数で渡す。
 TODO_WORK_ID = os.environ.get("VULN_TODO_WORK_ID", "")
 
+# 起票の名義と担当。`todo-post.py` と同じ台帳（数値だけ・氏名を持たない）を見る。
+MEMBERS = os.path.join(ROOT, "config", "comms-members.json")
+
+
+def todo_users():
+    """(名義, 担当) を返す。読めなければ (None, None)＝**推測で起票しない**。
+
+    名義＝エージェント（社長名義で作ると委任したのに社長の保有件数が増える
+    ＝2026-08-24 社長ご指摘）。担当＝社長（critical を手当てするのは社長で、
+    朝の一覧は担当で引かれる＝担当をエージェントにすると誰の目にも入らない）。
+    """
+    try:
+        with open(MEMBERS, encoding="utf-8") as fh:
+            ids = (json.load(fh) or {}).get("hana_user_ids") or {}
+    except Exception:
+        return None, None
+    agent, pres = ids.get("agent"), ids.get("president")
+    if not agent or not pres:
+        return None, None
+    return int(agent), int(pres)
+
 
 def send_todo(findings, today, dry_run=False):
     """critical を hana-tools の ToDo にも起こす（Slack も受信箱も開かれない日のため）。
@@ -669,9 +690,20 @@ def send_todo(findings, today, dry_run=False):
     crit = [f for f in findings if f["severity"] == "critical"]
     if not crit:
         return True, []
-    if not TODO_WORK_ID:
-        print("  ⚠️ ToDo を起こせません：環境変数 VULN_TODO_WORK_ID（案件 ID）が未設定です",
+    # ★int() を裸で呼ばないこと★＝打ち間違いの字面で ValueError が飛ぶと、
+    #   受信箱へ送った後に cron が traceback で終わり、既報の印も付かない形で
+    #   毎朝同じ所で転ぶ。未設定も字面違いも同じ出口（起票せず・既報にしない）に寄せる。
+    if not re.fullmatch(r"[0-9]+", TODO_WORK_ID.strip()):
+        why = "未設定です" if not TODO_WORK_ID.strip() else "数字ではありません"
+        print("  ⚠️ ToDo を起こせません：環境変数 VULN_TODO_WORK_ID（案件 ID）が" + why
+              + "。起票できなかった日は既報にしないので、翌朝もう一度出ます",
               file=sys.stderr)
+        return False, []
+    agent, pres = todo_users()
+    if agent is None:
+        print("  ⚠️ ToDo を起こせません：config/comms-members.json の hana_user_ids"
+              "（agent・president）が読めません＝誰の名義で誰に起こすか不明のまま"
+              "共有システムへ書き込みません", file=sys.stderr)
         return False, []
     made = []
     for f in crit:
@@ -684,18 +716,40 @@ def send_todo(findings, today, dry_run=False):
             "やること: " + action_text(f),
             "詳細はマネジメント窓口の受信箱の便、または python3 bin/vuln-check.py open",
         ])
-        body = json.dumps({"work_id": int(TODO_WORK_ID), "title": title,
-                           "detail": detail, "work_date": str(today)}, ensure_ascii=False)
+        # ★項目名は docs §6 のまま★＝`title`/`detail`/`work_date` では 422 で弾かれる
+        #   （2026-11-23 の実書き込みで判明。弾かれていたのに「起こしました」と言っていた）。
+        body = json.dumps({"work_id": int(TODO_WORK_ID), "user_id": agent,
+                           "assignee_user_id": pres, "content": title,
+                           "description": detail, "next_work_date": str(today)},
+                          ensure_ascii=False)
         if dry_run:
             print("  [dry-run] ToDo: " + title)
             made.append(adv["id"] + "/" + f["product"])
             continue
         r = subprocess.run(["bash", HANA, "create-todo", body],
                            capture_output=True, text=True)
-        if r.returncode != 0:
-            print("  ⚠️ ToDo を起こせません: " + (r.stderr or r.stdout)[:300], file=sys.stderr)
+        # ★終了コードだけ見ては足りない★＝hana-api.sh は curl の出力をそのまま流すので、
+        #   422（項目名違い・必須漏れ）でも rc=0 で返る。応答の中身まで見ないと
+        #   「起こしました」と言いながら1件も作られていない形になる（2026-11-23 実発生）。
+        res = {}
+        try:
+            res = json.loads(r.stdout or "{}")
+        except ValueError:
+            res = {}
+        got = (res.get("data") or {}) if isinstance(res.get("data"), dict) else {}
+        if r.returncode != 0 or not res.get("success") or not got.get("id"):
+            why = res.get("message") or (r.stderr or r.stdout)[:300] or "応答が読めません"
+            print("  ⚠️ ToDo を起こせません（API に弾かれました）: " + str(why),
+                  file=sys.stderr)
             return False, made
-        print("  ToDo を起こしました: " + title)
+        # ★作業日が落ちていないか応答で確かめる★＝空で返るなら朝の一覧に出ない
+        #   ＝「起こしたつもり」で誰の目にも入らない（todo-post.py が踏んだ穴と同じ）。
+        #   日付の中身は検算しない（JST の読み方を2箇所に持たない）＝空かどうかだけ見る。
+        if not got.get("next_work_date"):
+            print("  ⚠️ ToDo は作れましたが作業日が保存されませんでした（id="
+                  + str(got.get("id")) + "・送った値 " + str(today)
+                  + "）＝朝の一覧に出ません。手で日付を入れてください", file=sys.stderr)
+        print("  ToDo を起こしました: " + title + "（id=" + str(got.get("id")) + "）")
         made.append(adv["id"] + "/" + f["product"])
     return True, made
 

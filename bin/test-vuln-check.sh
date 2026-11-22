@@ -29,7 +29,11 @@ done
 T="$(mktemp -d)"
 case "$T" in /tmp/*) ;; *) echo "❌ 作業先が /tmp の外: $T" >&2; exit 2 ;; esac
 trap 'rm -rf "${T:?}"' EXIT
-mkdir -p "$T/bin" "$T/data/vuln-check/cache/nvd" "$T/rec"
+mkdir -p "$T/bin" "$T/data/vuln-check/cache/nvd" "$T/rec" "$T/config"
+# 起票の名義（agent）と担当（president）。架空の番号＝本番の番号をテストに置かない
+cat > "$T/config/comms-members.json" <<'CM'
+{"hana_user_ids": {"president": 992, "agent": 991, "staff": [993]}}
+CM
 cp "$PROJ/bin/vuln-check.py" "$PROJ/bin/vuln-ledger.py" "$T/bin/"
 REC="$T/rec"; export REC
 CACHE="$T/data/vuln-check/cache"
@@ -55,13 +59,40 @@ cat > "$T/bin/slack.sh" <<'SL'
 echo CALL >> "$REC/slack.calls"
 printf '%s\n' "$*" >> "$REC/slack.argv"
 SL
-cat > "$T/bin/hana-api.sh" <<'HA'
+# ★スタブは本物の応答の形をまねること★＝`{"success":true}` だけを返すスタブだと、
+#   項目名を間違えて 422 で弾かれていても全部緑のままになる（2026-11-23 実発生）。
+ok_hana(){
+  cat > "$T/bin/hana-api.sh" <<'HA'
 #!/usr/bin/env bash
 echo CALL >> "$REC/hana.calls"
 printf '%s\n' "$*" >> "$REC/hana.argv"
-echo '{"success":true}'
+echo '{"success":true,"data":{"id":5555,"next_work_date":"2026-11-20"}}'
 HA
-chmod +x "$T/bin/slack.sh" "$T/bin/hana-api.sh"
+  chmod +x "$T/bin/hana-api.sh"
+}
+# 422（項目名違い・必須漏れ）。★curl の出力をそのまま流すので終了コードは 0★
+ng_hana(){
+  cat > "$T/bin/hana-api.sh" <<'HA'
+#!/usr/bin/env bash
+echo CALL >> "$REC/hana.calls"
+printf '%s\n' "$*" >> "$REC/hana.argv"
+echo '{"message":"user id は必須です (and 1 more error)","errors":{"user_id":["user id は必須です"]}}'
+exit 0
+HA
+  chmod +x "$T/bin/hana-api.sh"
+}
+# 作れたが作業日が落ちた（朝の一覧に出ない）
+nodate_hana(){
+  cat > "$T/bin/hana-api.sh" <<'HA'
+#!/usr/bin/env bash
+echo CALL >> "$REC/hana.calls"
+printf '%s\n' "$*" >> "$REC/hana.argv"
+echo '{"success":true,"data":{"id":5556,"next_work_date":null}}'
+HA
+  chmod +x "$T/bin/hana-api.sh"
+}
+ok_hana
+chmod +x "$T/bin/slack.sh"
 
 P=0; N=0
 say_ok(){ P=$((P+1)); printf '  ✅ %s\n' "$1"; }
@@ -325,10 +356,55 @@ rm -f "$STATEF"
 runenv VULN_TODO_WORK_ID=199 check --today "$TODAY" --ledger "$T/ledger.md" --todo
 want_eq "$(nhana)" "1" "★ToDo は critical の分だけ1件（high では起こさない）"
 want_in "create-todo" "$(cat "$REC/hana.argv" 2>/dev/null)" "ToDo は create-todo で起こす"
-want_in "work_date" "$(cat "$REC/hana.argv" 2>/dev/null)" "★作業日を入れる（日付の無い ToDo は朝の一覧から消える）"
+# ★項目名を1つずつ固定する★＝docs §6 の名前以外は 422 で弾かれる。
+#   2026-11-23 まで title/detail/work_date を送っていて、スタブが `{"success":true}` を
+#   返すだけだったため **1件も作られていないのに全部緑** だった。
+ARGV="$(cat "$REC/hana.argv" 2>/dev/null)"
+want_in '"content"' "$ARGV" "★題名は content（title では 422）"
+want_in '"description"' "$ARGV" "★詳細は description（detail では 422）"
+want_in '"next_work_date"' "$ARGV" "★作業日は next_work_date（work_date では 422・日付が無いと朝の一覧から消える）"
+want_in '"user_id": 991' "$ARGV" "★名義はエージェント（社長名義で作ると社長の保有件数が増える）"
+want_in '"assignee_user_id": 992' "$ARGV" "★担当は社長（担当がエージェントだと朝の一覧に出ず誰も気づかない）"
+want_not_in '"title"' "$ARGV" "古い項目名（title）を送らない"
+want_not_in '"work_date":' "$ARGV" "古い項目名（work_date）を送らない"
+want_in "id=5555" "$OUT" "応答の id を控える（作られた証拠）"
+
+# ★終了コード 0 で返る失敗★＝hana-api.sh は curl の出力をそのまま流す
+rm -f "$STATEF"
+ng_hana
+runenv VULN_TODO_WORK_ID=199 check --today "$TODAY" --ledger "$T/ledger.md" --todo
+want_eq "$(nhana)" "1" "弾かれる形でも1回は叩く"
+want_in "弾かれました" "$OUT" "★rc=0 でも応答の中身を見て失敗と分かる（「起こしました」と言わない）"
+want_not_in "ToDo を起こしました" "$OUT" "★作られていないのに「起こしました」と言わない"
+if [ "$RC" -ne 0 ]; then say_ok "★弾かれた日は rc で言う"; else say_ng "★弾かれたのに rc=0" ""; fi
+if [ -f "$STATEF" ]; then say_ng "★弾かれたのに既報の印を付けた" ""; else say_ok "★弾かれた日は既報にしない（翌朝もう一度出る）"; fi
+
+# ★作れたが作業日が落ちた★＝朝の一覧に出ない
+rm -f "$STATEF"
+nodate_hana
+runenv VULN_TODO_WORK_ID=199 check --today "$TODAY" --ledger "$T/ledger.md" --todo
+want_in "作業日が保存されませんでした" "$OUT" "★作業日が空で返ったら黙らない（朝の一覧に出ない）"
+
+# ★名義・担当が読めなければ書き込まない★（推測で起票しない）
+rm -f "$STATEF"
+ok_hana
+mv "$T/config/comms-members.json" "$T/config/comms-members.json.bak"
+runenv VULN_TODO_WORK_ID=199 check --today "$TODAY" --ledger "$T/ledger.md" --todo
+want_eq "$(nhana)" "0" "★名義・担当が読めなければ叩かない"
+want_in "hana_user_ids" "$OUT" "読めない理由を言う"
+mv "$T/config/comms-members.json.bak" "$T/config/comms-members.json"
+rm -f "$STATEF"
+runenv VULN_TODO_WORK_ID=199 check --today "$TODAY" --ledger "$T/ledger.md" --todo
+want_eq "$(nhana)" "1" "台帳を戻せばまた起票できる"
 rm -f "$STATEF"
 runenv VULN_TODO_WORK_ID=199 check --today "$TODAY" --ledger "$T/ledger.md" --todo --dry-run
 want_eq "$(nhana)" "0" "★--dry-run は ToDo を起こさない"
+
+rm -f "$STATEF"
+runenv VULN_TODO_WORK_ID=abc check --today "$TODAY" --ledger "$T/ledger.md" --todo
+want_eq "$(nhana)" "0" "★案件 ID が数字でなければ叩かない（int() で落として cron を止めない）"
+want_in "VULN_TODO_WORK_ID" "$OUT" "数字でない理由を言う"
+if [ "$RC" -ne 0 ]; then say_ok "★起票できなかった日は終了コードで言う（既報にしない）"; else say_ng "★起票できなかったのに rc=0" ""; fi
 
 echo
 echo "=== 警報の間引き（直るまで鳴らし直す・鳴らしすぎない）==="
@@ -435,7 +511,19 @@ TS="$(cat "$TICK" 2>/dev/null)"
 want_in 'VULN_LOG' "$TS" "ログの切り詰めを有効にして呼ぶ"
 want_in '--mailbox' "$TS" "受信箱へ出す"
 want_in '--slack' "$TS" "Slack（critical だけ）へ出す"
-want_not_in '--todo' "$TS" "★ToDo の起票は入口に入れない（案件 ID と社長合意が前提）"
+want_in '--todo' "$TS" \
+  "★critical を ToDo にも起こす（Slack も受信箱も開かれない日の最後の経路・2026-11-23 社長ご指示）"
+want_in 'VULN_TODO_WORK_ID' "$TS" "起票先の案件 ID を入口で渡す"
+if printf '%s' "$TS" | grep -qE 'VULN_TODO_WORK_ID="\$\{VULN_TODO_WORK_ID:-[0-9]+\}"'; then
+  say_ok "★案件 ID が数字で入っている（空のまま --todo を渡すと critical の日に取りこぼす）"
+else
+  say_ng "★案件 ID が数字で入っていない" "$(printf '%s' "$TS" | grep -n VULN_TODO_WORK_ID)"
+fi
+if printf '%s' "$TS" | grep -q 'VULN_TODO_WORK_ID:-'; then
+  say_ok "★環境変数で上書きできる形（テストが本番の案件へ起票しないため）"
+else
+  say_ng "★案件 ID を上書きできない書き方になっている" ""
+fi
 want_not_in 'fetch &&' "$TS" \
   "★fetch と check を && でつながない（取得元1つの不調で突き合わせを飛ばさない）"
 if grep -q "vuln-tick.sh" "$PROJ/bin/test-vuln-check.sh"; then say_ok "入口がテストに載っている"; else say_ng "入口がテストに載っていない" ""; fi
