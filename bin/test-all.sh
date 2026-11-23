@@ -21,6 +21,10 @@ cd "$PROJ" || exit 2
 QUIET=0; [ "${1:-}" = "--quiet" ] && QUIET=1
 
 total=0; failed=0; suites=0
+# ★実測を控える★＝最後に rules/testing.md §7（手書きの数字）と突き合わせるため。
+#   §7 の数字は v0.4→v1.3→v1.6→v1.8→2026-11-23 と**6度**腐った（6度目は §7 を直した
+#   数時間後）。6度 人の目に頼って6度 失敗したので、人が数える前提をやめる。
+MEAS_FILE="$(mktemp)"; trap 'rm -f "$MEAS_FILE"' EXIT
 for t in bin/test-*.sh bin/test-*.py; do
   [ -f "$t" ] || continue
   case "$t" in */test-all.sh) continue ;; esac          # 自分自身は数えない
@@ -31,6 +35,7 @@ for t in bin/test-*.sh bin/test-*.py; do
   [ -z "$n" ] && n="$(printf '%s' "$out" | grep -c '^OK ')"                      # C
   ng="$(printf '%s' "$out" | grep -oP '不合格 \K[0-9]+' | tail -1)"; ng="${ng:-0}"
   suites=$((suites+1)); total=$((total+n))
+  printf '%s\t%s\n' "$(basename "$t")" "$n" >> "$MEAS_FILE"
   if [ "$rc" -ne 0 ] || [ "$ng" -ne 0 ]; then
     failed=$((failed+1))
     printf '  ⛔ %-28s %4s項目  不合格 %s  rc=%s\n' "$(basename "$t")" "$n" "$ng" "$rc"
@@ -41,4 +46,13 @@ done
 
 echo "------------------------------------------------------"
 printf 'ベースライン: %s項目 ／ %s スイート ／ 落ちたスイート %s 本\n' "$total" "$suites" "$failed"
+
+# ★§7 の台帳と実測を照合する（2026-11-23 新設・判定は bin/check-testing-ledger.py が持つ）★
+#   ★落とさない★＝食い違いは警告だけ。赤にすると「表を直すまでコミットできない」になり、
+#   急ぐ日に迂回を覚える。テストの合否と台帳の鮮度は別の軸なので混ぜない。
+#   （判定をこのファイルに直書きしないのは、直書きするとテストできないから＝
+#    test-all 自身を回帰テストに掛けるのは重すぎる。道具に切り出せば
+#    bin/test-check-testing-ledger.sh で検査できる。）
+python3 "$PROJ/bin/check-testing-ledger.py" --measured "$MEAS_FILE" || true
+
 [ "$failed" -eq 0 ] || exit 1
