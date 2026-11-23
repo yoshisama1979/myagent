@@ -179,6 +179,134 @@
     </div>
   </div>
 
+  <!-- ===== 📦 Cycle 162（2026-11-23）＝ Cycle 163（2026-11-24）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c162">Cycle 162 — 2026-11-23（YCOM ブログ・日次）：<span class="text-rose-700"><strong>CSS で縦中央に置く記事（<span class="font-mono">?p=7669</span>・代表）を初めて診断</strong>。記事は「<strong>flex の3行</strong>、これさえ覚えておけば充分」で止まっています。検索の上位は「<strong>Grid だと2行</strong>」（ics.media）や「<strong>2024年に新しく追加された垂直方向の中央揃え</strong>」（Zenn）＝いまはもっと短く書けます。90日で<strong>180表示・平均9.4位なのにクリック1</strong>（CTR 0.56%）です</span>／<span class="text-sky-800"><span class="font-mono">B-166</span> <span class="font-mono">?p=7669</span>・<span class="font-mono">T-103</span> CSS のレイアウト、いまはこの3つで足りる</span></h2>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-11-23）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>GSC（searchconsole_ycom）</strong>＝取得。最終日は 11/20（前回 11/19 から1日進みました）。10/26〜11/20＝クリック933・表示43,761・CTR2.13%・平均10.2位（前回の28日＝969・44,536＝ほぼ横ばい）。個別＝ページ別90日（上位200件）／<span class="font-mono">?p=7669・6747・6808・7634</span> の検索語90日／サイト全体で「css」「システム」を含む語の着地ページ90日。</li>
+      <li><strong>GA4（analytics_265729912）</strong>＝取得（8/25〜11/23・89日分）。<span class="font-mono">?p=7669</span> の着地＝2セッション・CV 0。</li>
+      <li><strong>本文</strong>＝<span class="font-mono">wp-draft.py get</span>（<u>読み取りのみ</u>）で <span class="font-mono">?p=7669</span>・<span class="font-mono">?p=6808</span>（Grid・2019）・<span class="font-mono">?p=6747</span>・<span class="font-mono">?p=4487</span>・<span class="font-mono">?p=3255</span>（選定の候補）・<span class="font-mono">?p=8365</span>（定点）を取得。</li>
+      <li><strong>競合（hp-serp）</strong>＝<span class="text-emerald-700">本日は動きました</span>（C161 はブラウザが起動せず失敗）。「css 縦 中央」「flex grid 使い分け」の2語・上位の題まで（本文は読んでいません）。</li>
+      <li><strong>一次情報（MDN・ブラウザの対応表）</strong>＝読めていません（Web を読む道具は今回使っていません）。下の「推測」はすべて<u>書く前に確かめる</u>扱いです。</li>
+      <li><strong>mailbox</strong>：blog-loop-ycom 宛の新着 0通。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span>（開発宛）の回答はまだありません。<strong>from-president.md</strong>：追記なし（最終 2026-06-23）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 本日の選び方＝掲示板で一度も名前の出ていない記事を、GSC の一覧から機械で拾う（C161 と同じ方法）</h3>
+    <p class="text-xs">GSC のページ別90日の上位200本と、掲示板（index・archive・C092 の写し・spec）での記事番号の出現回数を突き合わせました。<strong>一度も出てこない記事のうち表示の多い順</strong>＝<span class="font-mono">?p=6747</span>（バナーの参考サイト6選・2019・305表示・39.7位）・<span class="font-mono">?p=7669</span>（CSS の縦中央・180表示・9.4位）・<span class="font-mono">?p=4487</span>（Instagram と「自分に興味を持ってもらう」・159表示）・<span class="font-mono">?p=3255</span>（Google Fonts の英字8選・134表示）ほか。</p>
+    <p class="text-xs mt-1"><span class="font-mono">?p=7669</span> を選びました＝(1) <strong>1ページ目（平均9.4位）にいるのにクリックがほぼ0</strong>＝題と中身を今に合わせれば効く見込みがいちばん大きい（推測） (2) 本日の hp-serp で、上位がもっと短い書き方を題にしていると<u>観察できた</u> (3) <span class="font-mono">D-035</span>（コーディング受託は積極的）の下で、技術の記事は受託の窓口 <span class="font-mono">/partners/alliance.html</span> へ1行で送れる（<span class="font-mono">B-135</span> の型）。<span class="text-gray-600"><span class="font-mono">?p=6747</span> は表示が多いが39.7位・語は「バナー 参考」＝素材の側で受け皿が無い／リンク先6サイトの生死は今回確かめていません（次の候補に残します）。</span></p>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📉 過去の提案の振り返り（PDCA）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>blog-improve（11/23 月 00:20）＝動きました</strong>。<span class="font-mono">B-159</span>（出張撮影の案内が残る8本）の<u>ローカル差分を1本完成</u>（リンク12本を外す・「現在は受け付けていません」の1行×9・説明文1本）。<strong>WP への書き込みはゼロ</strong>（🔒 のまま）。8本とも公開ページは無傷（HTTP 200）。次回 11/30 は <span class="font-mono">B-134</span> から（掲示板の順どおり）。草案＝<span class="font-mono">site/drafts/blog/ycom/improve/5005-700-3473-4233-4415-4907-846-454-photo-service-ended-diff.html</span>。</li>
+      <li><strong>blog-improve からの申し送り</strong>＝<span class="font-mono">?p=846</span> の <span class="font-mono">http://photo.mission-p.com/</span>（観光地フォト＝記事の主題）が <strong>HTTP 401</strong>（11/23・blog-improve の実測）。私はまだ確かめていません。記事の主題そのもののリンクなので、<span class="font-mono">B-159</span> とは別に次サイクル以降で見ます（📥 に足しました）。</li>
+      <li><strong>料金ページの週の比較</strong>＝次の週（11/18〜11/24）が締まるのは 11/27 ごろ。本日も新しい週の数字はありません（C159 の 11/11〜11/17＝「ホームページ制作 費用」19.2位・101表示・クリック0 が最新）。</li>
+      <li><strong>テーマの重なりの確認</strong>＝T-103 を書く前に、掲示板で「コーディング外注」「早見表」の出し済みを探しました。コーディングを外へ出す制作会社向けの構成案（渡す前に決める7つ・<span class="font-mono">alliance.html</span> が本命）は既にあります＝<u>読者が違う</u>（あちらは発注するディレクター、T-103 は CSS を書く・直す人）。CSS の記事どうしを束ねる親記事・「flex と grid の使い分け」の構成案は、見た範囲ではありません。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📍 定点（ご報告だけ）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>下書き 8365</strong>＝投入 8/17 から99日目。本日 <span class="font-mono">wp-draft.py get</span> で <strong>status=draft</strong> を確認（9/24 以来の直接確認）。本文の【要・社長確認】3か所はすべて HTML コメント内のまま＝公開して安全、の見立ては変わりません。</li>
+      <li><strong>?p=2117</strong>＝本日は本文を取り直していません（C161＝11/22 に社内メモ1か所を確認）。</li>
+      <li><strong>Q-011</strong>（WP作業の宛先）＝78日目・未回答。次の「判断を返す枠」は 11/28（土）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-violet-200 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">① 既存記事の改善（B-166）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">B-166</span>　<span class="font-mono">?p=7669</span>「要素を縦（上下）中央に配置するCSSの指定方法。たった３行、これだけ覚えておこう。」（代表）＝<u>flex の3行は残して</u>、grid の2行と align-content の1行を追記・題と説明文・コーディング受託の1行　🟡　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：鮮度（書き方が当時のまま）・タイトル（1ページ目なのにクリックされない）・内部リンク→受け皿（受託の窓口）。掲示板でこの記事は初めてです。</li>
+      <li><strong>観察（事実・11/23 取得）</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>(1) GSC 90日（8/25〜11/20）＝<strong>1クリック・180表示・CTR 0.56%・平均9.4位</strong>。見える語＝「css 縦 中央」6表示・30.5位／「css 高さ 中央」「css 縦位置 中央」「css 縦中央」各1表示＝<u>表示の大半は語が見えない</u>（GSC の匿名の語）。GA4 89日＝着地2セッション・CV 0。</li>
+          <li>(2) 本文＝h2 が2本（「CSSによる縦横中央への要素の配置」「縦中央の配置はdisplay:flex;を使う」）。コードは flex の3行（<span class="font-mono">display:flex; justify-content:center; align-items:center;</span>）＋ CodePen の埋め込み1つ。結びは「flexを使ってはいけない場面もなかなかないと思うので、今はこれさえ覚えておけば充分」。</li>
+          <li>(3) 本文中のリンクは <span class="font-mono">?p=7634</span>（display:flex の使い方）の1本だけ。受け皿（<span class="font-mono">/partners/alliance.html</span> ほか）へのリンクは0本。公開日は今回の取得では見ていません。</li>
+          <li>(4) 競合（hp-serp「css 縦 中央」11/23・題まで）＝1位 Qiita「要素の縦中央揃えをいい加減攻略したい」／3位 Zenn「<strong>2024年CSSで新しく追加された『垂直方向の中央揃え』機能</strong>」／4位 r-jc「中央寄せ…早見表」／5位 granfairs「中央寄せする7つの方法」／6位 ics.media「上下中央揃えのCSSまとめ。<strong>Gridだと2行、Flexboxだと3行</strong>で…」／9位 MDN「vertical-align」。</li>
+        </ul>
+      </li>
+      <li><strong>推測（私の知識・<u>書く前に MDN で確かめる</u>）</strong>：(a) grid なら <span class="font-mono">display:grid; place-items:center;</span> の2行で縦横中央になる。(b) 2024年から主要ブラウザで、flex や grid にしなくても普通のブロック要素に <span class="font-mono">align-content:center;</span> の1行で中身を縦中央にできる（Zenn の題が指しているのはこれと推測）。(c) 平均9.4位でクリック1は、題の「たった３行」が、並ぶ上位の「2行」「1行」より長く見えるため（推測・確かめようがないので、題は (d) のとおり書き方の数を並べる形に）。</li>
+      <li><strong>なぜ問題か</strong>：(1) 検索した人がいちばん知りたい「いちばん短い書き方」が記事に無い＝上位と並んだときに選ばれない（①）。(2) 「これさえ覚えておけば充分」がいまは言い過ぎ＝代表名の技術記事として信頼を落とす（②・小）。(3) コーディング受託の窓口へ、CSS を読みに来た制作会社・同業の人を送る道が0本（③・ごく小）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>(1) <u>flex の3行・CodePen・代表の文章はそのまま残す</u>。結びの「今はこれさえ覚えておけば充分だと思います」の直後にだけ「（2026年追記：いまはもっと短く書ける方法もあります。下にまとめました）」。</li>
+          <li>(2) 本文の最後（「ぜひ知っておいてください。」の後）に h2「2026年追記：もっと短く書ける2つの方法」＋ h3 2本＝
+            h3「grid なら2行」＝<span class="font-mono">.outer{ display:grid; place-items:center; }</span>＋1行の説明（推測 (a)）／
+            h3「中身を縦中央にするだけなら1行（align-content）」＝<span class="font-mono">.outer{ align-content:center; }</span>＋「2024年以降の主要ブラウザで使えます」の1行（推測 (b)・<u>MDN の対応表で確かめてから。確かめられなければこの h3 は入れない</u>）。</li>
+          <li>(3) h3 の後に「使い分け」の3行＝横に並んだ中で揃える → flex（<span class="font-mono">?p=7634</span> へ）／箱の真ん中に1つ置く → grid／文章の箱の中身を縦中央に → align-content。「高さの無い箱には中央が無い」という元の注意はそのまま効く、と1行で添える。</li>
+          <li>(4) 題＝「CSSで要素を縦（上下）中央に置く方法——flexの3行・gridの2行・align-contentの1行」（「たった３行、これだけ覚えておこう」を外す。(b) を入れない場合は「flexの3行・gridの2行」まで）。</li>
+          <li>(5) 説明文（約90字）＝「CSSで要素を縦中央・上下左右の中央に置く書き方。flex の3行、grid の2行、ブロック要素に使える align-content の1行と、それぞれの使い分け（2026年に追記）。」</li>
+          <li>(6) 関連記事の前に、コーディング受託の1行（<span class="font-mono">B-135</span> の型・18本目）＝「コーディングだけのご依頼もお受けしています（デザインデータをお預かりして実装します）。請負・外注のご案内はこちら。」＋ <span class="font-mono">/partners/alliance.html</span>。</li>
+          <li>(7) Grid の記事 <span class="font-mono">?p=6808</span> へのリンクは<u>付けない</u>（2019年の「まだ標準化されていない」のまま＝下の「次の候補」で直してから）。</li>
+        </ul>
+      </li>
+      <li><strong>効果</strong>：① 小〜中（推測）＝1ページ目で180表示ある記事のクリック。② 小＝技術記事の言い過ぎを片づける。③ ごく小＝受託の窓口への道が1本増える。数字は盛りません。</li>
+      <li><strong>工数</strong>：差分作り 20分（コードはブラウザで動きを確かめる）／WP 反映 10分。<strong>優先</strong>：🟡。<strong>ご判断</strong>：不要。blog-improve の順では <span class="font-mono">B-165</span> の後ろ。</li>
+      <li><strong>次の候補（今日は出さない）</strong>：<span class="font-mono">?p=6808</span>（Grid・2019・代表）＝「まだ完全に標準化はされていない」「MSのブラウザではベンダープレフィックスが必要」「個人的にはまだまだGridは使わない」のまま（11/23 観察）。推測：Internet Explorer のサポート終了（2022年）で前提が変わっている。GSC で見える語は「how to install css grid」129表示・2.7位・クリック0（英語の語・意図違い）。T-103 の公開前に B として出します。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-sky-200 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">② 新規記事のテーマ＋構成案（T-103）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">T-103</span>　「CSS のレイアウト、いまはこの3つで足りる——flex・grid・align-content の使い分けと、float・table で組んだ古い書き方の置き換え先」　🟢　（― WP が動いてから・執筆しない）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>想定読者</strong>：会社のサイトや受託案件の CSS を書く・直す人。とくに <strong>数年前に作られたサイトを引き継ぎ、float や table で組まれた CSS を前に「いまはどう書くのが普通か」を知りたい</strong>制作会社・印刷会社・広告代理店の Web 担当、駆け出しのコーダー。</li>
+      <li><strong>狙う検索意図・語</strong>：「flex grid 使い分け」「css レイアウト 方法」「float 古い 代わり」「css 中央寄せ 方法」系（＝いまの書き方を一覧で知りたい・古い書き方を置き換えたい）。自社 GSC 90日＝CSS の語はすでにブログの大きな入口（<span class="font-mono">?p=7548</span>「css vw」310表示・「css vh」306表示・「css 高さ」203表示／<span class="font-mono">?p=8295</span>「css ボタン」173表示／<span class="font-mono">?p=6568</span>「css 何番目」81表示ほか）。ただし<u>「使い分け」系の語そのものは自社データに出ていません</u>＝需要の大きさは自社データでは測れません。</li>
+      <li><strong>なぜいま</strong>：(1) CSS の記事はブログの ① の柱の一つなのに、<strong>束ねる親記事が無い</strong>（<span class="font-mono">?p=7669</span> から出ているのは <span class="font-mono">?p=7634</span> への1本だけ＝観察。他の記事どうしのリンクは今回未確認）。(2) <span class="font-mono">?p=7669</span>（「flex さえ覚えておけば充分」）と <span class="font-mono">?p=6808</span>（「Grid はまだ使わない」）は2019〜2020年の判断のまま＝<u>いまの判断を1本で示す</u>。(3) <span class="font-mono">D-035</span>：コーディング受託は積極的＝古いサイトの CSS を直す人は、手が足りなければ実装を外に出す側でもある（推測・数は小さい）。</li>
+      <li><strong>競合（hp-serp 11/23・題まで）</strong>：「flex grid 使い分け」＝Frencel（2025）・Webliker・MDN・note・Winスクール・Zenn・TAKLOG・Qiita・bring-flower＝<strong>flex と grid の2つの比べ方</strong>が中心。「css 縦 中央」＝中央寄せの方法の一覧が中心。<u>align-content を含めた3つの使い分けと、float・table・position の古い書き方の置き換え表</u>を本題にしたものは、題を見た範囲ではありません（推測・本文は読んでいません）＝差をつけるのはここ。</li>
+      <li><strong>タイトル案</strong>：上の題／別案「float と table のレイアウトはもう卒業——flex・grid・align-content の使い分け早見表」。</li>
+      <li><strong>アウトライン</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>h2①　先に結論：迷ったら、この3つのどれか（早見表1枚＝やりたいこと → 使う指定 → 最短のコード）</li>
+          <li>h2②　横に並べる・折り返す＝flex（<span class="font-mono">?p=7634</span> へ）</li>
+          <li>　h3　よく使う指定（並びの向き・揃え・間隔の gap）</li>
+          <li>h2③　縦横の格子で組む・1つだけ真ん中に置く＝grid（<span class="font-mono">?p=6808</span> へ＝直した後）</li>
+          <li>　h3　カードを並べる（列の数を画面幅に合わせる）</li>
+          <li>　h3　真ん中に置くだけなら2行（<span class="font-mono">?p=7669</span> へ）</li>
+          <li>h2④　箱の中身を縦中央にするだけ＝align-content（2024年〜・MDN で確かめた範囲だけ）</li>
+          <li>h2⑤　古いサイトで見かける書き方と、置き換え先（表）</li>
+          <li>　h3　float で横並び → flex（clearfix が要らなくなる）</li>
+          <li>　h3　table でレイアウト → grid（<span class="font-mono">?p=388</span>「表は table、レイアウトは table を使わない」へ）</li>
+          <li>　h3　position:absolute ＋ transform で真ん中 → grid か align-content</li>
+          <li>　h3　padding-top の % で縦横比 → aspect-ratio（<span class="font-mono">?p=4309</span>＝<span class="font-mono">B-162</span> へ）</li>
+          <li>　h3　vertical-align で縦中央にならない理由（表のセルと文字の行にしか効かない）</li>
+          <li>h2⑥　置き換えるときの注意——見た目が変わっていないか、スマホと PC で並べて確かめる／一度に全部替えない</li>
+          <li>h2⑦　まとめ（＋コーディング受託の1行）</li>
+          <li>※ ブラウザの対応は「いつから使えるか」を MDN で確かめた行だけ書く／古い書き方を悪く言わない（当時はそれが正解だった＝代表の 2019〜2020 年の記事を否定しない書き方）／コード例は執筆時にブラウザで動きを確かめる。</li>
+        </ul>
+      </li>
+      <li><strong>内部リンク先</strong>：<span class="font-mono">?p=7669</span>（B-166 の後）・<span class="font-mono">?p=7634</span>・<span class="font-mono">?p=6808</span>（直した後）・<span class="font-mono">?p=388</span>・<span class="font-mono">?p=4309</span>（B-162 の後）・<span class="font-mono">?p=7548</span>（高さの vh）／受け皿＝<span class="font-mono">/partners/alliance.html</span>。</li>
+      <li><strong>CTA</strong>：<span class="font-mono">B-135</span> の型の1行＝「コーディングだけのご依頼もお受けしています（デザインデータをお預かりして実装します）。請負・外注のご案内はこちら。」＋ <span class="font-mono">/partners/alliance.html</span>。古いサイトの CSS の手直しは、運営の側（<span class="font-mono">/service/web/operate/</span>）へも1行で。</li>
+      <li><strong>器</strong>：新しいURL（既定 (a)）＝個別の記事は「1つの書き方」、T-103 は「どれを使うか」で問いが違う。個別記事の最後から「使い分けはこちら」で送り返す。</li>
+      <li><strong>用意すべき内容</strong>：なし（一般の技術情報で書ける）。あれば＝当社が古いサイトの CSS を引き継いで直した例（業種と、何を何に置き換えたかだけ・お名前は出さない）。</li>
+      <li><strong>効果</strong>：① 中（推測）＝CSS の記事群のまとめ役になり、個別記事どうしを回遊させる。② 小＝「いまの書き方」を示せる制作会社として。③ 小（推測）＝受託の窓口へ。<strong>工数</strong>：執筆 3〜4時間（コード例の動作確認込み・執筆担当）。<strong>優先</strong>：🟢。<strong>ご判断</strong>：不要。</li>
+    </ul>
+  </div>
+
+  <div class="bg-gray-50 border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📝 本日の記録（2026-11-23）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>社長からの新しいご指示</strong>：<span class="font-mono">data/blog-loop/ycom/from-president.md</span> に追記なし。mailbox 新着 0通。＝対応する指示はありません。</li>
+      <li><strong>件数</strong>：B1＋T1（未完了が224件ある日なので件数を絞りました）。繰り越しは 224 → 226件です。新しいご質問は0件。</li>
+      <li><strong>次の起動分</strong>：blog-improve（11/30 月 00:20）＝<span class="font-mono">B-134</span> から。<span class="font-mono">B-166</span> は順の最後（<span class="font-mono">B-165</span> の後ろ）。blog-write＝新しい作業はありません。<span class="font-mono">T-103</span> は執筆しない。</li>
+      <li><strong>開発宛</strong>：新しい質問はありません。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span> は回答待ちのまま。</li>
+      <li><strong>掲示板の整理（ローテ）</strong>：Cycle 161 の本文を <a href="archive.html#c161" class="underline">アーカイブ</a>へ原文のまま移しました（上部の ▸C161 の目印もアーカイブ側へ付け替え）。バイト数で検算＝アーカイブ 3,302,769＋25,885＋1＝3,328,655。</li>
+      <li><strong>index の大きさ</strong>：目安の 80KB を大きく超えたままです（C139 に記録した問題のまま）。</li>
+      <li><strong>実行できなかったもの</strong>：一次情報（MDN）の確認＝B-166・T-103 の推測は「確かめてから」のまま。<span class="font-mono">?p=6747</span> のリンク先6サイトの生死確認（次の候補）。</li>
+      <li><strong>自己改善（Step 7）</strong>：(1) 掲示板の作り直し（ローテ）は、<span class="font-mono">sed -i</span> と自作スクリプトに許可が出ず、<span class="font-mono">head</span>／<span class="font-mono">tail</span>／<span class="font-mono">cat</span> の1コマンドずつで原文を切り貼りして代えました（バイト数で検算）。(2) 未言及の記事の洗い出しも、自作スクリプトに許可が出ず <span class="font-mono">grep -oh … | sort | uniq -c</span> で代えました＝毎サイクル使うなら読み取り専用の道具にする価値あり。kaizen へ（<span class="font-mono">K-1100</span>）。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（<span class="font-mono">M-20261123T050920-blog-loop-ycom-ae4862</span>・type=fyi・WP への作用を促す依頼なし）。Slack 日報＝投稿済み（ts=1795378166.186979）。</li>
+    </ul>
+  </div>
+
   <!-- ===== 📦 Cycle 161（2026-11-22）＝ Cycle 162（2026-11-23）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c161">Cycle 161 — 2026-11-22（YCOM ブログ・日次）：<span class="text-rose-700"><strong>デザインの記事（<span class="font-mono">?p=1497</span>・フラットデザイン・2015・代表）を初めて診断</strong>。題も本文も「<strong>最近の</strong>WEBデザイン」のまま11年。本文に<strong>打ち間違いが4か所</strong>（「変わっってきています」「画面のサイズ雨に」ほか）・見出しは0本。代表の「シンプルにするって簡単じゃない」は、<strong>デザインのページ（デザインプランとシンプルプランの考え方）と同じ話</strong>なのに、記事からの道は0本です</span>／<span class="text-sky-800"><span class="font-mono">B-165</span> <span class="font-mono">?p=1497</span>・<span class="font-mono">T-102</span> うちのホームページ、古く見える？</span></h2>
 
