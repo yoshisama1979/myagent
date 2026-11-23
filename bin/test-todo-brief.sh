@@ -25,6 +25,10 @@ src = open(sys.argv[1], encoding="utf-8").read()
 d = sys.argv[2]
 src = src.replace('STATE = os.path.join(ROOT, "data", "todo-manager", "state.json")',
                   'STATE = %s' % json.dumps(os.path.join(d, "state.json")))
+# ★overdue の控えも作業先へ逃がす★＝ここを忘れると**テストが本番の控えを上書きし**、
+#   翌朝の「前回あって今回いない」が偽の基準で出る（差分は一度壊すと翌日まで直らない）。
+src = src.replace('SNAPSHOT = os.path.join(ROOT, "data", "todo-manager", "overdue-snapshot.json")',
+                  'SNAPSHOT = %s' % json.dumps(os.path.join(d, "snapshot.json")))
 src = src.replace('API = os.path.join(ROOT, "bin", "hana-api.sh")',
                   'API = %s' % json.dumps(os.path.join(d, "api.sh")))
 src = src.replace('CLIENTS_CACHE = os.path.join(ROOT, "data", "clients-cache.json")',
@@ -34,6 +38,7 @@ src = src.replace('LEDGER = os.path.join(ROOT, "data", "comms", "chatwork", "led
 open(os.path.join(d, "tb.py"), "w", encoding="utf-8").write(src)
 PY
 grep -q 'STATE = "' "$T/tb.py" || { echo "❌ 差し替え失敗（状態ファイル）" >&2; exit 2; }
+grep -q 'SNAPSHOT = "' "$T/tb.py" || { echo "❌ 差し替え失敗（overdue の控え）＝本番の控えを壊すテストになる" >&2; exit 2; }
 grep -q 'LEDGER = "' "$T/tb.py" || { echo "❌ 差し替え失敗（台帳）＝本物の台帳を読むテストになる" >&2; exit 2; }
 grep -q 'API = "'   "$T/tb.py" || { echo "❌ 差し替え失敗（API）" >&2; exit 2; }
 grep -q 'CLIENTS_CACHE = "' "$T/tb.py" || { echo "❌ 差し替え失敗（クライアント一覧）" >&2; exit 2; }
@@ -965,6 +970,81 @@ got={b['kind']:[r['id'] for r in b['items']] for b in d['blocks'] if b['count']}
 assert got=={'red':[21]}, got
 " && ok "★🔴 と 💰 が別の行なら red-money に入れない（見出しと実態を食い違わせない）" \
   || ng "★別々の行の 🔴 と 💰 を足して『お金が動く用件』と言っている" "$(tb 2026-11-04 undated | head -40)"
+
+echo
+echo "=== overdue ＝期日が今日以前の全件（AI を通さない朝の一覧・便 cbaa7a）==="
+# 期日が 8/01（超過）・8/24（当日）・8/25（まだ先）・期日なし の4件を置く
+OV='[{"id":11,"assignee_user_id":null,"due_date":"2026-08-01","updated_at":"2026-08-01","content":"古い","work_id":9},
+     {"id":12,"assignee_user_id":null,"due_date":"2026-08-24","updated_at":"2026-08-01","content":"今日","work_id":9},
+     {"id":13,"assignee_user_id":null,"due_date":"2026-08-25","updated_at":"2026-08-01","content":"まだ先","work_id":9},
+     {"id":14,"assignee_user_id":null,"due_date":null,"updated_at":"2026-08-01","content":"期日なし","work_id":9},
+     {"id":10,"assignee_user_id":null,"due_date":"2026-08-01","updated_at":"2026-08-01","content":"同じ超過で ID 小","work_id":9},
+     {"id":99,"assignee_user_id":null,"due_date":"2026-07-01","updated_at":"2026-08-01","content":"いちばん古いが ID は大","work_id":9}]'
+# ★#99 を置く理由★＝ID の昇順と「超過日数の降順」が**別の答えになる**行を1つ入れておく。
+#   これが無いと、並びを ID だけにする変異が素通りする（2026-11-23 の変異テストで実際に素通りした）。
+setj "$OV" "$OV"
+rm -f "$T/snapshot.json"
+o=$(tb 2026-08-24 overdue)
+echo "$o" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+print([x['id'] for x in d['items']], d['count'])" > "$T/ov.txt" 2>&1
+[ "$(cat "$T/ov.txt")" = "[99, 10, 11, 12] 4" ] \
+  && ok "★期日が今日以前だけ・並びは超過日数→ID（期日なしと先の日付は出さない）" || ng "overdue の抽出か並びが違う" "$(cat "$T/ov.txt")"
+echo "$o" | python3 -c "
+import json,sys; d=json.load(sys.stdin)
+print([x['overdue_days'] for x in d['items']])" | grep -q '\[54, 23, 23, 0\]' \
+  && ok "★超過日数を機械で付ける（今日が期日は0）" || ng "超過日数が違う" "$o"
+
+ot=$(tb 2026-08-24 overdue --text)
+[ "$(printf '%s' "$ot" | grep -c '^#')" = "4" ] \
+  && ok "★省略しない（件数と行数が一致＝『ほかN件』を作らない）" || ng "行数が件数と合わない" "$ot"
+printf '%s' "$ot" | grep -q "同じ超過で ID 小" \
+  && ok "題名をそのまま出す（受信箱・画面用）" || ng "題名が出ない" "$ot"
+
+om=$(tb 2026-08-24 overdue --mask)
+printf '%s' "$om" | grep -q "同じ超過で ID 小" \
+  && ng "★Slack 用なのに題名を出した（顧客名が外へ出る＝automation.md §2）" "$om" || ok "★--mask は題名を出さない（顧客名を外部チャンネルへ出さない）"
+printf '%s' "$om" | grep -q "hana-tools" \
+  && ok "中身の在処へ誘導する（送らずに参照させる＝automation.md §2）" || ng "参照の導線が無い" "$om"
+[ "$(printf '%s' "$om" | grep -c '^#')" = "4" ] \
+  && ok "★--mask でも省略しない" || ng "--mask で件数が変わった" "$om"
+
+# ★絞り込みの口を持たない（絞れる版が朝の正になるのを防ぐ）
+tb 2026-08-24 overdue --limit 1 >/dev/null 2>&1 \
+  && ng "★絞り込みの引数を受け付けてしまった" "" || ok "★絞り込みの引数は持たない（--limit は受け付けない）"
+
+# ★控えは --record のときだけ書く
+[ -f "$T/snapshot.json" ] && ng "★--record 無しで控えを書いた" "" || ok "★--record 無しでは控えを書かない"
+tb 2026-08-24 overdue --record >/dev/null
+[ -f "$T/snapshot.json" ] && ok "--record で控えを書く" || ng "--record で控えが書かれない" ""
+
+# ★前回あって今回いない件を、完了ぶんとそれ以外に分ける（本件の実害そのもの）
+#   #10 を完了にし、#11 の期日を先へ動かす＝どちらも一覧から消えるが意味が違う
+OV2=$(python3 -c "
+import json,sys
+a=json.loads(sys.argv[1])
+for x in a:
+    if x['id']==10: x['completed_at']='2026-08-24T10:00'
+    if x['id']==11: x['due_date']='2026-12-01'
+print(json.dumps(a))" "$OV")
+setj "$OV2" "$OV2"
+o2=$(tb 2026-08-24 overdue)
+echo "$o2" | python3 -c "
+import json,sys; d=json.load(sys.stdin)
+print(d['gone_completed'], d['gone_not_completed'])" > "$T/ov2.txt" 2>&1
+[ "$(cat "$T/ov2.txt")" = "[10] [11]" ] \
+  && ok "★消えた件を『片づいた』と『未完了のまま消えた』に分ける（期日が動いた分を見逃さない）" || ng "消えた件の仕分けが違う" "$(cat "$T/ov2.txt")"
+tb 2026-08-24 overdue --text | grep -q "未完了のまま消えた" \
+  && ok "★未完了のまま消えた件を名指しする" || ng "消えた件を名指ししない" ""
+
+# ★控えが壊れていても一覧は出す（黙って止まらない）
+printf 'これはJSONではない' > "$T/snapshot.json"
+o3=$(tb 2026-08-24 overdue --text)
+printf '%s' "$o3" | grep -q "^#" \
+  && ok "★控えが壊れていても一覧は出す" || ng "控えが壊れると一覧が出ない" "$o3"
+printf '%s' "$o3" | grep -q "前回の控えが読めません" \
+  && ok "★控えが読めないことは言う（差分が無いのを黙らない）" || ng "控えの異常を黙っている" "$o3"
 
 echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"

@@ -25,6 +25,12 @@ src = src.replace('BRIEF = os.path.join(ROOT, "bin", "todo-brief.py")',
                   'BRIEF = os.environ["FAKE_BRIEF"]')
 src = src.replace('API = os.path.join(ROOT, "bin", "hana-api.sh")',
                   'API = os.environ["FAKE_API"]')
+# ★共有ヘルパー（_bizday.py）は**本物を本物の場所から**読ませる★
+#   コピーすると `_bizday.py` の位置から解決する祝日表（config/jp-holidays.txt）を
+#   見つけられず、**祝日を営業日に数えたまま全部緑**になる（2026-11-23 に実際そうなった）。
+src = src.replace('sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))',
+                  'sys.path.insert(0, %s)' % json.dumps(os.path.join(
+                      os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[1]))), "bin")))
 io.open(os.path.join(d, "tp.py"), "w", encoding="utf-8").write(src)
 PY
 grep -q 'ROOT = "' "$T/tp.py" || { echo "❌ 差し替え失敗（ROOT）" >&2; exit 2; }
@@ -100,15 +106,22 @@ led "C-901 | 👥 | 💬 R〔A→B〕 | 明示の期限 | 次 | 担当: 担当A 
     "C-903 | 👥 | 💬 R〔A→B〕 | 至急のみ   | 次 | 担当: 担当A | 案件: 不明 | 期日: 無し | 根拠: 強度 | 最終: 08/25 | cw: 1-4" \
     "C-904 | 👥 | 💬 R〔A→B〕 | 担当不明   | 次 | 担当: 不明   | 案件: 131 | 期日: 無し | 根拠: 無し | 最終: 08/25 | cw: 1-5" \
     "C-905 | 🟢 | 💬 R〔A→B〕 | 相手ボール | 次 | 担当: 担当A | 案件: 131 | 期日: 無し | 根拠: 無し | 最終: 08/25 | cw: 1-6"
-r=$(tp plan)
+r=$(TODO_POST_TODAY=2026-11-20 tp plan)   # 金曜＋月曜が祝日 → 翌営業日は 11/24
 echo "$r" | jq_ "sorted(x['tag'] for x in d['would_create'])==['C-901','C-902','C-903']" | grep -q True \
   && ok "👥かつ担当確定のものだけ起票する（🟢と担当不明は除く）" || ng "対象の選び方が違う" "$r"
 echo "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-901']==['2026-09-05']" | grep -q True \
   && ok "根拠が『明示』なら期日を入れる" || ng "明示の期日が入らない" "$r"
-echo "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-902']==[None]" | grep -q True \
-  && ok "★根拠が『逆算』なら期日を入れない（外部の予定日を期限にしない）" || ng "逆算の日付を入れている" "$r"
-echo "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-903']==[None]" | grep -q True \
-  && ok "★根拠が『強度』なら期日を入れない（至急を今日と読み替えない）" || ng "強度から日付を作っている" "$r"
+echo "$r" | jq_ "'期日は仮（自動）' not in [x['description'] for x in d['would_create'] if x['tag']=='C-901'][0]" | grep -q True \
+  && ok "★明示の期日には『仮』の注記を付けない（約束の日を仮に見せない）" || ng "明示の期日に仮の注記が付いた" "$r"
+# ★『逆算の日付を期日にしない』の線は変えない★＝台帳の予定日を期限に読み替えない。
+# 変わったのは「決まらなかったときに空で出す」をやめた点だけ＝翌営業日を**仮**で入れる
+# （2026-11-23 社長ご指示・便 cbaa7a）。空のままにすると人が並べ直す段で落ちた。
+echo "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-902']==['2026-11-24']" | grep -q True \
+  && ok "★根拠が『逆算』なら仮の期日（翌営業日）＝台帳の予定日は使わない" || ng "逆算の日付を入れている" "$r"
+echo "$r" | jq_ "'期日は仮（自動）' in [x['description'] for x in d['would_create'] if x['tag']=='C-902'][0]" | grep -q True \
+  && ok "★仮だと本文で分かる（相手と約束した日と見分けが付く）" || ng "仮の期日に注記が無い" "$r"
+echo "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-903']==['2026-11-24']" | grep -q True \
+  && ok "★根拠が『強度』でも仮の期日は翌営業日（『至急』を今日と読み替えない）" || ng "強度から日付を作っている" "$r"
 echo "$r" | jq_ "[x['reason'] for x in d['skipped'] if x['tag']=='C-902'][0].startswith('due-needs-human')" | grep -q True \
   && ok "★逆算・強度は確認列へ回す（人が日付を決める）" || ng "確認列に回らない" "$r"
 echo "$r" | jq_ "[x['work_id'] for x in d['would_create'] if x['tag']=='C-903']==[199]" | grep -q True \
@@ -308,7 +321,7 @@ led "C-901 | 👥 | 💬 R〔A→B〕 | 装飾つき明示 | 次 | 担当: 担�
     "C-902 | 👥 | 💬 R〔A→B〕 | 装飾つき強度 | 次 | 担当: 担当A | 案件: 不明 | 最終: 08/25 | cw: 1-3 | 期日: **無し** ／ 根拠: 強度（「早めに」／⚠️<u>30日</u>） ※注記" \
     "C-903 | 👥 | 💬 R〔A→B〕 | 装飾つき無し | 次 | 担当: 担当A | 案件: \`67\` | 最終: 08/25 | cw: 1-4 | 期日: **無し** ／ 根拠: 無し ※<u>注記</u>" \
     "C-904 | 👥 | 💬 R〔A→B〕 | 括弧なし注記 | 次 | 担当: 担当A | 案件: 131 | 最終: 08/25 | cw: 1-5 | 期日: **2026-09-06** ／ 根拠: 明示 ※🎯<u>注記だけが続く形</u>"
-r8=$(tp plan)
+r8=$(TODO_POST_TODAY=2026-11-20 tp plan)   # 金曜＋月曜が祝日 → 翌営業日は 11/24
 echo "$r8" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-901']==['2026-09-05']" | grep -q True \
   && ok "★装飾（**）と続く『／ 根拠:』を落として期日を読む" || ng "装飾つきの期日が落ちている" "$r8"
 echo "$r8" | jq_ "[x['work_id'] for x in d['would_create'] if x['tag']=='C-901']==[131]" | grep -q True \
@@ -317,8 +330,8 @@ echo "$r8" | jq_ "[x['work_id'] for x in d['would_create'] if x['tag']=='C-903']
   && ok "★バッククォート付きの案件番号を読む" || ng "コード表記の案件が読めない" "$r8"
 echo "$r8" | jq_ "'due-needs-human(強度)' in [x['reason'] for x in d['skipped'] if x['tag']=='C-902']" | grep -q True \
   && ok "★根拠に理由書き（括弧・注記）が続いても『強度』と読む＝確認列へ回る" || ng "根拠が読めず確認列に回らない" "$r8"
-echo "$r8" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-902']==[None]" | grep -q True \
-  && ok "★『期日: 無し』を日付と読み違えない" || ng "無しを日付にしている" "$r8"
+echo "$r8" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-902']==['2026-11-24']" | grep -q True \
+  && ok "★『期日: 無し』を日付と読み違えない（仮の期日は翌営業日・台帳の字面は使わない）" || ng "無しを日付にしている" "$r8"
 
 echo "$r8" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-904']==['2026-09-06']" | grep -q True \
   && ok "★根拠のうしろに注記（※）だけが続く形でも『明示』と読む" || ng "※注記で根拠が読めなくなる" "$r8"
@@ -375,9 +388,9 @@ echo "=== ★『明示』なのに日付として読めないものを黙って�
 led "C-901 | 👥 | 💬 R〔A→B〕 | 暦に無い日 | 次 | 担当: 担当A | 案件: 131 | 期日: 2026-02-31 | 根拠: 明示 | 最終: 09/04 | cw: 1-2" \
     "C-902 | 👥 | 💬 R〔A→B〕 | 書式が違う | 次 | 担当: 担当A | 案件: 131 | 期日: 2026-9-5    | 根拠: 明示 | 最終: 09/04 | cw: 1-3" \
     "C-903 | 👥 | 💬 R〔A→B〕 | 正しい日   | 次 | 担当: 担当A | 案件: 131 | 期日: 2026-09-05 | 根拠: 明示 | 最終: 09/04 | cw: 1-4"
-rl=$(tp plan)
-echo "$rl" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-901']==[None]" | grep -q True \
-  && ok "★暦に存在しない日付（2026-02-31）を期日にしない" || ng "存在しない日付をAPIへ送る" "$rl"
+rl=$(TODO_POST_TODAY=2026-11-20 tp plan)   # 金曜＋月曜が祝日 → 翌営業日は 11/24
+echo "$rl" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-901']==['2026-11-24']" | grep -q True \
+  && ok "★暦に存在しない日付（2026-02-31）を期日にしない（仮の期日に置き換える）" || ng "存在しない日付をAPIへ送る" "$rl"
 echo "$rl" | jq_ "sorted(x['tag'] for x in d['skipped'] if '読めない' in x['reason'])==['C-901','C-902']" | grep -q True \
   && ok "★『明示だが日付として読めない』を確認列へ回す（黙って期日を消さない）" || ng "黙って期日なしにしている" "$rl"
 echo "$rl" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-903']==['2026-09-05']" | grep -q True \
@@ -393,6 +406,19 @@ echo "$rd" | jq_ "[x['tag'] for x in d['would_create']]==['C-902']" | grep -q Tr
   && ok "★『対象外』は起票しない" || ng "対象外を起票した" "$rd"
 echo "$rd" | jq_ "not any(x['tag']=='C-901' for x in d['skipped'])" | grep -q True \
   && ok "★『対象外』は確認列にも積まない（決めたことを溜めない）" || ng "対象外を確認列に積んだ" "$rd"
+
+echo "=== ★『担当: 対象外』は起票も確認列も対象外（2026-09-24 社長ご承認・comms.md v1.5）==="
+# 元請け同士の会話など「はなさか側に手が無い」と決めた行。`不明`（分からない）と違い**決めた結果**。
+# 契機＝C-074（㈱シード・細川様→久保様）＝社長「元請け同士の会話のため不要」。
+led "C-903 | 🔴 | 💬 R〔A→B〕 | 元請け同士の会話 | 次 | 担当: 対象外 | 案件: 不明 | 期日: 無し | 根拠: 無し | 最終: 09/24 | cw: 1-4" \
+    "C-904 | 🔴 | 💬 R〔A→B〕 | 担当が分からない | 次 | 担当: 不明   | 案件: 131  | 期日: 無し | 根拠: 無し | 最終: 09/24 | cw: 1-5"
+re=$(tp plan)
+echo "$re" | jq_ "not any(x['tag']=='C-903' for x in d['would_create'])" | grep -q True \
+  && ok "★『担当: 対象外』は起票しない" || ng "担当:対象外を起票した" "$re"
+echo "$re" | jq_ "not any(x['tag']=='C-903' for x in d['skipped'])" | grep -q True \
+  && ok "★『担当: 対象外』は確認列にも積まない（決めたことを溜めない）" || ng "担当:対象外を確認列に積んだ" "$re"
+echo "$re" | jq_ "[x['reason'] for x in d['skipped'] if x['tag']=='C-904']==['assignee-unclear']" | grep -q True \
+  && ok "★『担当: 不明』は従来どおり assignee-unclear で確認列へ" || ng "不明の扱いが変わった" "$re"
 
 echo "=== ★案件が無い用件は「案件を作ってください」として社長に上げる ==="
 echo "$rd" | jq_ "[x['reason'] for x in d['skipped'] if x['tag']=='C-902']==['work-missing']" | grep -q True \
@@ -423,6 +449,31 @@ echo "$r9" | jq_ "[x['work_id'] for x in d['would_create']]==[131]" | grep -q Tr
   && ok "★本文中の『案件: 999』でなく、列の『案件: 131』を読む" || ng "本文を欄と読み違えた" "$r9"
 
 echo
+echo "=== ★ToDo の書き方＝題は短く要点・詳細は受信内容から具体的に（2026-09-18 社長ご指示）==="
+led "C-901 | 🔴 | 💬 チケットV室〔原様→社長〕 | SVL さんのご依頼2点を原様が転送（09/10 11:42）＝①ロゴ ②全国 | 残＝①規定を返す ②🔥「全国」を実装して反映 | 件名: 【チケットV】SVL様のご依頼2点 | 依頼: ①ロゴ画像の規定サイズを教えてほしい（ぼやける）；②都道府県に「全国」を追加できないか／可否と費用 | 担当: 社長 | 案件: 186 | 期日: 無し | 根拠: 無し | 最終: 09/10 | cw: 11-22"
+rf=$(tp plan)
+echo "$rf" | jq_ "d['would_create'][0]['content']=='【チケットV】SVL様のご依頼2点 [C-901]'" | grep -q True \
+  && ok "★題は『件名:』欄をそのまま使う（本文の切れ端にしない）" || ng "題が件名欄になっていない" "$rf"
+echo "$rf" | jq_ "all(k in d['would_create'][0]['description'] for k in ['■ 依頼元','■ 依頼内容','■ やること','■ 出典'])" | grep -q True \
+  && ok "★詳細は 依頼元／依頼内容／やること／出典 の見出しで組む" || ng "詳細の型が違う" "$rf"
+echo "$rf" | jq_ "'・①ロゴ画像の規定サイズを教えてほしい（ぼやける）' in d['would_create'][0]['description'] and '・②都道府県に「全国」を追加できないか／可否と費用' in d['would_create'][0]['description']" | grep -q True \
+  && ok "★『依頼:』は；で行に分け、／ を含んでも途中で切らない" || ng "依頼内容が欠けた" "$rf"
+echo "$rf" | jq_ "'https://www.chatwork.com/#!rid11-22' in d['would_create'][0]['description']" | grep -q True \
+  && ok "原文（Chatwork）へのリンクを添える" || ng "原文リンクが無い" "$rf"
+echo "$rf" | jq_ "'残＝' not in d['would_create'][0]['description'] and '「全国」を実装して反映' in d['would_create'][0]['description']" | grep -q True \
+  && ok "やることは『残＝』の見出しを外して載せる" || ng "やることの載せ方が違う" "$rf"
+led "C-902 | 👥 | 📧 中塚様 | 滋賀トヨタ 採用ページへのテキスト追加のご依頼（09/17 17:42）＝「添付の位置に追加」 | 残＝①追加して反映 | 担当: 担当A | 案件: 131 | 期日: 無し | 根拠: 無し | 最終: 09/17 | gm: 1a0ae887d99803f5"
+rg=$(tp plan)
+echo "$rg" | jq_ "d['would_create'][0]['content']=='滋賀トヨタ 採用ページへのテキスト追加のご依頼 [C-902]'" | grep -q True \
+  && ok "件名欄が無い古い行は、用件の『（』『＝』の手前までを題にする（途中の字数で切らない）" || ng "代わりの題が違う" "$rg"
+echo "$rg" | jq_ "'https://mail.google.com/mail/u/0/#all/1a0ae887d99803f5' in d['would_create'][0]['description'] and '「添付の位置に追加」' in d['would_create'][0]['description']" | grep -q True \
+  && ok "件名・依頼欄が無い行は、用件欄を依頼内容として載せ、メールの原文リンクを添える" || ng "古い行の詳細が違う" "$rg"
+led "C-903 | 👥 | 💬 R〔A→B〕 | 先方が「件名: 偽物」と書いてきた件 | 次 | 担当: 担当A | 案件: 131 | 期日: 無し | 根拠: 無し | 最終: 08/25 | cw: 1-2"
+rh=$(tp plan)
+echo "$rh" | jq_ "'偽物' not in d['would_create'][0]['content'].split('[')[0].replace('先方が「件名: 偽物」と書いてきた件','')" | grep -q True \
+  && ok "★本文中の『件名:』を欄と読まない" || ng "本文を件名欄と読んだ" "$rh"
+
+echo
 echo "=== 自動起票には必ず作業日を入れる（2026-11-03 社長ご決定＝翌営業日・土日は月曜へ）==="
 led "C-910 | 👥 | 💬 R〔A→B〕 | 期日なし | 次 | 担当: 担当A | 案件: 131 | 期日: 無し | 根拠: 無し | 最終: 11/03 | cw: 1-9" \
     "C-911 | 👥 | 💬 R〔A→B〕 | 明示の期限（先） | 次 | 担当: 担当A | 案件: 131 | 期日: 2026-11-20 | 根拠: 明示 | 最終: 11/03 | cw: 1-10" \
@@ -441,8 +492,22 @@ r=$(TODO_POST_TODAY=2026-11-03 tp plan)   # 2026-11-03 は火曜
   && ok "★期日を追い越さない（期日が翌営業日より前なら期日の当日）" || ng "★約束の日より後ろに作業日が来ている" "$(wd "$r" C-912)"
 [ "$(wd "$r" C-913)" = "2026-11-04" ] \
   && ok "★根拠が『逆算』でも作業日は入る（期日は入れない＝線は従来どおり）" || ng "逆算の行に作業日が入らない" "$(wd "$r" C-913)"
-printf '%s' "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-913']==[None]" | grep -q True \
-  && ok "★作業日を足しても『逆算の期日は入れない』が守られている" || ng "逆算から期日を作ってしまった" "$r"
+printf '%s' "$r" | jq_ "[x['due_date'] for x in d['would_create'] if x['tag']=='C-913']==['2026-11-04']" | grep -q True \
+  && ok "★逆算の行は仮の期日（翌営業日）＝台帳の予定日から作らない" || ng "逆算から期日を作ってしまった" "$r"
+
+# ★祝日表が古くなったら、起票の出力に警告が出る★＝黙ると来年の祝日に期日が落ちる
+printf '2026-01-01\t元日\n2026-11-23\t勤労感謝の日\n' > "$T/old-holidays.txt"
+rw=$(MYAGENT_JP_HOLIDAYS="$T/old-holidays.txt" TODO_POST_TODAY=2026-12-01 tp plan)
+printf '%s' "$rw" | jq_ "any('祝日表' in w for w in d['warnings'])" | grep -q True \
+  && ok "★祝日表が切れたら出力の warnings に出る（黙って営業日に数えない）" || ng "祝日表の警告が出力に出ない" "$rw"
+printf '%s' "$r" | jq_ "not any('祝日表' in w for w in d['warnings'])" | grep -q True \
+  && ok "表に余裕があるときは言わない（鳴りっぱなしにしない）" || ng "余裕があるのに警告した" "$r"
+
+# ★祝日も飛ばす（2026-11-23 社長ご承認）★ 11/20（金）の翌営業日は
+#   土日と 11/23（勤労感謝の日）を越えて 11/24（火）
+r5=$(TODO_POST_TODAY=2026-11-20 tp plan)
+[ "$(wd "$r5" C-910)" = "2026-11-24" ] \
+  && ok "★作業日も祝日を飛ばす（11/20 金 → 11/24 火・月曜は勤労感謝の日）" || ng "祝日を営業日に数えている" "$(wd "$r5" C-910)"
 
 # ★土日は月曜へ寄せる（社長ご決定）★ 2026-11-06 は金曜＝翌日は土曜
 r2=$(TODO_POST_TODAY=2026-11-06 tp plan)

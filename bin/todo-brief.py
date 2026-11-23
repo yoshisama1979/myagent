@@ -690,6 +690,126 @@ def cmd_undated(a):
     }, ensure_ascii=False, indent=1))
 
 
+# ───────────────────────────────────────────────────────────────────────────
+# overdue ＝「期日が今日以前」の**全件**を、AI を通さずそのまま出す
+#   （2026-11-23 社長ご指示・便 cbaa7a「AIに任せて漏れがあるなら仕組みで解決しましょう」）
+#
+# 契機＝チケットV 原様の概算見積（#705）。11/18 に社長が「少々お待ちください」と返したのに、
+#   人（AI）が手で作る朝の並びから 11/19・11/20 に落ち、11/20 に先方から催促が来た。
+#   実測 11/20 時点で期日・作業日が今日以前の未完了が約165件＝**並べ直す段で必ず落ちる**。
+#
+# ★このモードの value は「選ばないこと」★
+#   - 省略しない（`…ほか N件` を作らない）・並び順は機械で決める（超過日数 → ID）
+#   - 絞り込みの引数を持たない（絞れる口があると絞った版が朝の正になる）
+#   - 文章にしない＝1行1件の表で出す（要約の余地を残さない）
+# ★消えた件を名指しする★ 前回の一覧にあって今回いないものを、完了したぶんと
+#   それ以外（期日が先に動いた・担当が変わった・削除された）に分けて出す。
+#   ＝「落ちた」ことが翌朝に必ず目に入る（本件の実害そのものを見張る）。
+SNAPSHOT = os.path.join(ROOT, "data", "todo-manager", "overdue-snapshot.json")
+
+
+def _load_snapshot():
+    try:
+        with open(SNAPSHOT, encoding="utf-8") as f:
+            return json.load(f) or {}
+    except FileNotFoundError:
+        return {}
+    except (ValueError, OSError):
+        # 壊れていても朝の一覧は出す（差分だけ出せない）＝黙って止まらない
+        return {"broken": True}
+
+
+def _save_snapshot(data):
+    os.makedirs(os.path.dirname(SNAPSHOT), exist_ok=True)
+    tmp = SNAPSHOT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, SNAPSHOT)
+
+
+def _overdue_rows(a, ref):
+    """期日が今日以前の未完了ぶん（全件）。並びは機械で決める。"""
+    rows = []
+    for i in _my_items(a):
+        r = facts(i, ref)
+        if r["due"] and r["overdue_days"] > 0:
+            rows.append(r)
+        elif r["due"] == str(ref):
+            r["overdue_days"] = 0          # 今日が期日＝まだ超過ではないが一覧には出す
+            rows.append(r)
+    rows.sort(key=lambda r: (-r["overdue_days"], r["id"] or 0))
+    return rows
+
+
+def cmd_overdue(a):
+    ref = today()
+    rows = _overdue_rows(a, ref)
+    prev = _load_snapshot()
+    prev_ids = [] if prev.get("broken") else (prev.get("ids") or [])
+    now_ids = [r["id"] for r in rows]
+    gone = [i for i in prev_ids if i not in now_ids]
+    # 消えた理由を機械で分ける＝完了なら正常・それ以外は「落ちた」かもしれない
+    gone_done, gone_other = [], []
+    if gone:
+        # 完了したぶんを見分けるには**完了も含む全件**を引く（既定は未完了のみ）。
+        # ★ここを「未完了に居ないから完了」と略さない★＝期日が動いた・担当が変わった・
+        #   消された、も同じ見え方になる。それを分けるのがこのモードの肝（本件の実害）。
+        alive = {t.get("id"): t for t in (fetch_todos(all_=True, assignee=a.assignee) or [])}
+        for i in gone:
+            t = alive.get(i)
+            (gone_done if (t and t.get("completed_at")) else gone_other).append(i)
+    out = {
+        "as_of": str(ref), "assignee": a.assignee, "count": len(rows),
+        "note": ("期日が今日以前の未完了ぶんの**全件**。省略・並べ替えをしません"
+                 "（並びは超過日数→ID）。絞り込みの引数は持ちません＝朝の正を1つにするため"),
+        "previous": {"as_of": prev.get("as_of"), "count": len(prev_ids),
+                     "snapshot_broken": bool(prev.get("broken"))},
+        "gone_completed": gone_done,
+        "gone_not_completed": gone_other,
+        "items": rows,
+    }
+    if a.text or a.mask:
+        print(render_overdue(out, mask=a.mask))
+    else:
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+    if a.record:
+        _save_snapshot({"as_of": str(ref), "ids": now_ids})
+
+
+def render_overdue(out, mask=False):
+    """人が読む形（1行1件・省略なし）。
+
+    ★`mask=True` は Slack 用★＝[[rules/automation.md]] §2 は
+      「顧客名や個人情報そのもの」を外部チャンネルへ送らないと定める。ToDo の題は
+      **【顧客】＋要点**の形（2026-09-18 社長ご指示）＝題を流すと顧客名が出る。
+      だから Slack へは件数・ID・超過日数だけを出し、中身は hana-tools 側で見てもらう。
+    """
+    n = out["count"]
+    lines = ["【期日が今日以前の ToDo】" + out["as_of"] + "　" + str(n) + "件（省略なし）"]
+    if out["previous"]["as_of"]:
+        lines.append("前回 " + str(out["previous"]["as_of"]) + "：" + str(out["previous"]["count"]) + "件")
+    if out["gone_not_completed"]:
+        lines.append("⚠️ 前回あって今回いない（未完了のまま消えた）: "
+                     + " ".join("#" + str(i) for i in out["gone_not_completed"])
+                     + "＝期日が動いた／担当が変わった／消えた。確かめてください")
+    if out["gone_completed"]:
+        lines.append("✅ 片づいた: " + " ".join("#" + str(i) for i in out["gone_completed"]))
+    if out["previous"]["snapshot_broken"]:
+        lines.append("⚠️ 前回の控えが読めませんでした＝今回は差分を出せません")
+    lines.append("")
+    for r in out["items"]:
+        head = ("超過" + str(r["overdue_days"]) + "日") if r["overdue_days"] else "今日が期日"
+        if mask:
+            lines.append("#" + str(r["id"]) + "　" + head + "　案件" + str(r["work_id"]))
+        else:
+            lines.append("#" + str(r["id"]) + "　" + head + "　期日" + str(r["due"])
+                         + "　" + r["content"])
+    if mask:
+        lines.append("")
+        lines.append("※ 題名は出していません（顧客名が入るため）。中身は hana-tools でご確認ください")
+    return "\n".join(lines)
+
+
 def cmd_record(a):
     ids = [int(x) for x in a.ids.split(",") if x.strip()]
     if not ids:
@@ -895,7 +1015,7 @@ def cmd_hold(a):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("candidates", "outside", "undated", "record", "review", "stale",
+    for name in ("candidates", "outside", "undated", "overdue", "record", "review", "stale",
                  "check", "check-batch", "hold"):
         q = sub.add_parser(name)
         q.add_argument("--assignee", type=int, default=None)
@@ -906,6 +1026,13 @@ def main():
                            dest="work_date_top")
         if name == "undated":
             q.add_argument("--top", type=int, default=UNDATED_TOP)
+        if name == "overdue":
+            # ★絞り込みの引数は置かない★＝絞れる口があると絞った版が朝の正になる
+            q.add_argument("--text", action="store_true", help="人が読む形で出す")
+            q.add_argument("--mask", action="store_true",
+                           help="題名を出さない（Slack 用・顧客名を外へ出さないため）")
+            q.add_argument("--record", action="store_true",
+                           help="今回の ID を控える（次回の『消えた件』の基準）")
         if name == "record":
             q.add_argument("--ids", required=True)
         if name == "check":
@@ -915,7 +1042,7 @@ def main():
             q.add_argument("--add"); q.add_argument("--reason"); q.add_argument("--resolve")
     a = p.parse_args()
     {"candidates": cmd_candidates, "outside": cmd_outside, "undated": cmd_undated,
-     "record": cmd_record, "review": cmd_review,
+     "overdue": cmd_overdue, "record": cmd_record, "review": cmd_review,
      "stale": cmd_stale, "check": cmd_check, "check-batch": cmd_check_batch,
      "hold": cmd_hold}[a.cmd](a)
 

@@ -48,6 +48,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _bizday import next_business_day, table_warning   # noqa: E402（ROOT 解決の後）
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEDGER = os.path.join(ROOT, "data", "comms", "chatwork", "ledger.md")
 API = os.path.join(ROOT, "bin", "hana-api.sh")
@@ -86,6 +89,12 @@ FALLBACK_NOTE = (
     "\n\n【この用件の案件が HANAツールにありません】\n"
     "HANAツールは案件マスターです。該当する案件を作成し、この ToDo を移してください。\n"
     "作成が難しい場合は社長にご相談ください。")
+
+
+PROVISIONAL_DUE_NOTE = (
+    "\n\n【期日は仮（自動）】\n"
+    "台帳に明示の期日が無いため、翌営業日を仮に入れています（土日・祝日は避けます）。\n"
+    "相手と約束した日が分かったら、その日に直してください。")
 
 
 # 台帳の装飾（強調・下線・コード）。comms は人が読む前提で書くので値に混ざる。
@@ -157,9 +166,10 @@ def today():
 #    ＝ここで決めるのは**はなさか自身がいつ着手するか**なので、こちらの休みで寄せてよい。
 #    寄せる理由＝寄せないと金曜の分が土曜の予定になり、月曜には必ず「作業日を過ぎて未完了」で
 #    出る。その印が毎週増えると**「過ぎた」が普通の状態になって印として働かなくなる**。
-#  ⚠️ **祝日は寄せられない**（祝日表がこのリポジトリに無い＝持てば必ず古くなる）。
-#     祝日に当たった分は翌日に「過ぎて未完了」で出る＝隠れないが、印は1日ぶん汚れる。
-#     祝日表を入れるかは別件（必要になったら起票）。
+#  ★祝日も寄せる★（2026-11-23 社長ご承認・便 cbaa7a／c9e9b5）。それまでは土日だけ見ていて
+#    **11/23 勤労感謝の日を営業日に数えていた**。祝日表は `config/jp-holidays.txt`
+#    （内閣府の公式 CSV から生成）＝判定は `bin/_bizday.py` に1つだけ置く。
+#    ⚠️ 表は必ず古くなるので、切れる前に `table_warning()` が人に言う（黙って倒さない）。
 #  ★期日を追い越さない★ 期日が明示されていて翌営業日より前なら、作業日は期日の当日にする
 #    （約束の日より後ろに「やる予定」が来るのを防ぐ。**土曜が期日なら土曜のまま**＝
 #     相手との約束はこちらの休みで動かさない）。
@@ -170,9 +180,7 @@ def default_work_date(due, ref=None):
     due は「根拠: 明示」で確定した期日だけが渡ってくる（None のこともある）。
     """
     ref = ref or today()
-    nxt = ref + datetime.timedelta(days=1)
-    while nxt.weekday() >= 5:          # 5=土 6=日 → 月曜へ寄せる
-        nxt += datetime.timedelta(days=1)
+    nxt = next_business_day(ref)       # 土日・祝日を避けた翌営業日（_bizday.py）
     d = valid_date(due or "")
     if d:
         due_date = datetime.date.fromisoformat(d)
@@ -241,6 +249,56 @@ def clean(s):
     return re.sub(r"\s+", " ", re.sub(r"\*\*|<u>|</u>|`", "", s)).strip()
 
 
+# ─── ToDo の書き方（2026-09-18 社長ご指示）────────────────────────────────
+# 「タイトルは短く要点を簡潔に、詳細は受信したメッセージからわかる具体的なタスクの内容を
+#   しっかりわかるように」。それまでは題＝用件欄の先頭44字の切れ端、詳細＝「残＝」欄
+#   （AI の論評）の先頭400字で、**何を頼まれたのかが ToDo から読めなかった**（#353）。
+# 題と依頼内容は comms が台帳の `件名:`／`依頼:` 欄に書く（判断は台帳側・このツールは写すだけ）。
+# ★この2欄は FIELDS に入れない＝field() の `／` 分割に乗せない。`依頼:` は `／` を含みうる。
+RE_CW = re.compile(r"\bcw:\s*(\d+)-(\d+)")
+RE_GM = re.compile(r"\bgm:\s*([0-9a-f]{8,})")
+LEAD_MARKS = re.compile(r"^[\s🆕🔥💰🎯🔐⚠️✅👍🔁🩺🔑📌️]+")
+PAREN = re.compile(r"（[^（）]*）|\([^()]*\)")
+TITLE_END = re.compile(r"＝|。")
+
+
+def col_value(cols, name):
+    """列の**先頭**が `名前:` の列だけを欄とみなし、その列の残り全部を返す（`／` で切らない）。"""
+    head = name + ":"
+    for c in cols[5:]:
+        if c.startswith(head):
+            return clean(c[len(head):])
+    return ""
+
+
+def short_title(cols):
+    t = col_value(cols, "件名")
+    if t:
+        return t
+    # 件名欄の無い古い行＝用件欄から（日時・URL 等の括弧書き）を外し、「＝経緯」の手前まで。
+    # 字数の途中で切らない（「トヨラボの予約フォーム（URL）の通知先の差し替え」を
+    # 「（」で切ると肝心の「通知先の差し替え」が落ちる）
+    t = LEAD_MARKS.sub("", clean(cols[3]) if len(cols) > 3 else "")
+    t = TITLE_END.split(PAREN.sub("", t))[0].strip()
+    return t if len(t) <= 40 else t[:39] + "…"
+
+
+def build_description(tag, line, cols):
+    src = clean(cols[2]) if len(cols) > 2 else ""
+    last = field_value(line, "最終")
+    ask = col_value(cols, "依頼")
+    ask = "\n".join("・" + a.strip() for a in ask.split("；") if a.strip()) if ask \
+        else (clean(cols[3])[:600] if len(cols) > 3 else "")
+    todo = re.sub(r"^残＝\s*", "", clean(cols[4]) if len(cols) > 4 else "")[:600]
+    links = [f"https://www.chatwork.com/#!rid{a}-{b}" for a, b in RE_CW.findall(line)] + \
+            [f"https://mail.google.com/mail/u/0/#all/{g}" for g in RE_GM.findall(line)]
+    out = [f"■ 依頼元：{src}" + (f"（最終 {last}）" if last else ""),
+           "", "■ 依頼内容", ask, "", "■ やること", todo, "",
+           f"■ 出典：{tag}（会話台帳から自動起票）"]
+    out += [f"原文：{u}" for u in links]
+    return "\n".join(out)
+
+
 def plan_rows():
     """台帳から「起票してよい行」と「見送る行（理由つき）」を仕分ける。判断はしない＝台帳を読むだけ。"""
     agent = agent_user_id()
@@ -251,6 +309,11 @@ def plan_rows():
         if len(cols) < 2 or cols[1] not in FILE_STATES:
             continue                                  # 🟢（相手ボール）・📌（確定記録）は対象外
         who = field_value(line, "担当")
+        if who == "対象外":
+            # ★2026-09-24 社長ご承認（comms.md v1.5）。元請け同士・社外同士の会話など
+            #   「はなさか側に手が無い」と決めた行。`不明`（分からない）とは別物＝**決めた結果**
+            #   なので確認列にも積まない（`案件: 対象外` と同じ扱い）。契機＝C-074。
+            continue
         uid = staff_user_id(who)
         if who in ("", "不明", "複数") or uid is None:
             hold.append((tag, "assignee-unclear")); continue
@@ -286,14 +349,24 @@ def plan_rows():
         elif basis in ("逆算", "強度"):
             # 日付は人が決める（v1.1）。起票自体は行い、期日だけ確認列へ回す
             hold.append((tag, f"due-needs-human({basis})"))
-        title = clean(cols[3])[:44] if len(cols) > 3 else tag
-        body = clean(cols[4])[:400] if len(cols) > 4 else ""
+        # ★期日が決まらなかった行には「翌営業日」を仮に入れる★
+        #   （2026-11-23 社長ご指示「返信や対応が要るものは、とりあえず次の日ぐらいに
+        #     納期を設定しておく」・便 cbaa7a）。それまでは「期日＝相手との約束だから
+        #     明示が無ければ入れない」（v1.1）の線で、**期日なしが163件**まで溜まり、
+        #     人が並べ直す段で落ちた（チケットV #705 の催促＝11/18 の約束が2日落ちた）。
+        #   ★明示の期日は上書きしない★ 仮の期日と分かるように本文へ注記を足し、
+        #     確認列への積み方（逆算・強度・読めない明示）は従来どおり変えない。
+        provisional_due = due is None
+        if provisional_due:
+            due = str(next_business_day(today()))
+        title = short_title(cols) or tag
         todo.append({
             "tag": tag, "work_id": work_id, "fallback": fallback,
             "user_id": agent, "assignee_user_id": uid,
             "content": f"{title} [{tag}]",
-            "description": f"Chatworkの会話から自動起票（{tag}）。\n{body}"
-                           + (FALLBACK_NOTE if fallback else ""),
+            "description": build_description(tag, line, cols)
+                           + (FALLBACK_NOTE if fallback else "")
+                           + (PROVISIONAL_DUE_NOTE if provisional_due else ""),
             "due_date": due,
             # ★作業日は**必ず**入れる（期日と違って「人が決める」送りにしない）★
             #   期日＝相手との約束なので台帳に明示が無ければ入れない。作業日＝こちらの予定なので
@@ -417,6 +490,11 @@ def cmd_plan(a, do_post=False):
     ready, skipped = split_by_duplicate(*plan_rows())
     made = []
     warnings = []
+    # ★祝日表が古くなったことを人に言う★＝黙ると来年の祝日を全部営業日に数える
+    #   （期日・作業日が祝日に落ちる＝朝の一覧で「過ぎて未完了」が増える形で現れる）。
+    tw = table_warning()
+    if tw:
+        warnings.append("祝日表: " + tw)
     held_after_create = []      # 起票したあとに分かった宿題（作業日が保存されなかった等）
     for it in ready:
         if not do_post:
