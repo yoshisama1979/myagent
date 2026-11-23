@@ -20,7 +20,11 @@ mkdir -p "$ROOT/data/todo-manager"
 DRY=""
 [ "${1:-}" = "--dry-run" ] && DRY=1
 
-BODY="$(cd "$ROOT" && timeout 300 python3 bin/todo-brief.py overdue --signal 2>&1)"
+# ★題名を出すかどうかは1語で切り替える★（2026-11-23 社長ご判断＝Slack を見るのは社長だけ
+#   なので題名を出す。チャンネルに人が入ったら `--mask` を足すだけで止まる＝
+#   [[rules/automation.md]] §2 の「顧客名を外部チャンネルへ送らない」へ戻せる）。
+MASK=""   # ← 社長以外も見るチャンネルになったら MASK="--mask" にする
+BODY="$(cd "$ROOT" && timeout 300 python3 bin/todo-brief.py overdue --signal $MASK 2>&1)"
 RC=$?
 if [ "$RC" -ne 0 ]; then
   # ★取れなかったことを黙らない★＝「今日は何も無い」と区別が付かなくなる

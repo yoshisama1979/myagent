@@ -1057,6 +1057,21 @@ printf '%s' "$sg" | grep -q "overdue --text" \
 printf '%s' "$sg" | grep -q "今日から期日を過ぎました" \
   && ng "★初回に全件を『今日から』として鳴らした" "$sg" || ok "★控えが無い初回は『今日から過ぎた』を鳴らさない"
 
+# ★--mask は信号にも効く（チャンネルに人が入った日に入口の1語で切り替えられる）
+sgm=$(tb 2026-08-24 overdue --signal --mask)
+printf '%s' "$sgm" | grep -q "今日が期日" \
+  && ok "--signal --mask でも信号は出る" || ng "mask で信号が消えた" "$sgm"
+printf '%s' "$sgm" | grep -q "今日" && true
+printf '%s' "$sgm" | grep -q "案件9" \
+  && ok "★--mask は案件番号に置き換える" || ng "mask で案件番号が出ない" "$sgm"
+if printf '%s' "$sgm" | grep -q "いちばん古いが ID は大\|今日$"; then
+  ng "★--signal --mask が題名を出した（制御が信号の経路を通っていない）" "$sgm"
+else
+  ok "★--signal --mask は題名を出さない（automation.md §2 の制御が迂回されない）"
+fi
+printf '%s' "$sgm" | grep -q "hana-tools" \
+  && ok "--mask のときは中身の在処へ誘導する" || ng "mask で参照の導線が無い" "$sgm"
+
 # ★今日あらたに期日を過ぎた件＝控えに無い ID を名指しする
 tb 2026-08-24 overdue --record >/dev/null        # #10 #11 #12 #99 を控える
 OV3=$(python3 -c "

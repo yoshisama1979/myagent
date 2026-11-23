@@ -774,7 +774,7 @@ def cmd_overdue(a):
         "items": rows,
     }
     if a.signal:
-        print(render_signal(out))
+        print(render_signal(out, mask=a.mask))
     elif a.text or a.mask:
         print(render_overdue(out, mask=a.mask))
     else:
@@ -786,7 +786,7 @@ def cmd_overdue(a):
 AGE_BUCKETS = ((1, 7, "1〜7日"), (8, 30, "8〜30日"), (31, 10 ** 6, "31日以上"))
 
 
-def render_signal(out):
+def render_signal(out, mask=False):
     """Slack 用＝**何をすべきかの信号**だけを出す（2026-11-23 社長ご指示）。
 
     ★「全件を省略せず出す」は受信箱・画面の役目★ Slack に 78行を流すと、そのうち
@@ -796,6 +796,14 @@ def render_signal(out):
       ①今日が期日 ②今日この一覧に入った ③未完了のまま消えた の3つは**全件名指し**する。
     """
     def line(r):
+        # ★`--mask` は信号にも効かせる★＝題名には顧客名が入る（「【顧客】＋要点」）。
+        #   2026-11-23 は社長の判断で題名を出す形にした（**見るのは社長だけ**と確認）。
+        #   ただし「出さない口」が信号の経路を通っていないと、チャンネルに人が入った日に
+        #   入口を1語直すだけでは止められない＝制御があるのに迂回できる形になる
+        #   （同日の自動セキュリティレビューの指摘）。切り替えを1語で済むようにしておく。
+        if mask:
+            return "　• #" + str(r["id"]) + "　案件" + str(r["work_id"]) \
+                   + "（期日 " + str(r["due"]) + "）"
         return "　• #" + str(r["id"]) + "　" + r["content"] + "（期日 " + str(r["due"]) + "）"
 
     by_id = {r["id"]: r for r in out["items"]}
@@ -824,6 +832,8 @@ def render_signal(out):
                  + "（期日を過ぎた合計 " + str(len(out["items"]) - len(today_due)) + "件）")
     if out["gone_completed"]:
         lines.append("✅ 片づいた：" + " ".join("#" + str(i) for i in out["gone_completed"]))
+    if mask:
+        lines.append("※ 題名は出していません（顧客名が入るため）。中身は hana-tools でご確認ください")
     lines.append("→ 全件は dev で `python3 bin/todo-brief.py overdue --text`")
     return "\n".join(lines)
 
