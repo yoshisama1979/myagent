@@ -20,7 +20,7 @@
 使い方:
   pending-scan.py scan            # ソースを走査して状態を更新（消えた項目は gone に落ちる）
   pending-scan.py stats           # レーン別の件数
-  pending-scan.py list [--lane X] [--status open|asked] [--limit N]
+  pending-scan.py list [--lane X] [--status open|asked|noted|all] [--limit N]
   pending-scan.py ask <key>...    # 社長に提示した印（同じものを翌日また聞かない）
   pending-scan.py decide <key> --kind <president|ai-close|do-now> [--note ...]
   pending-scan.py verify          # 決めたのに台帳から消えていないものを洗い出す（書き戻しの実測）
@@ -66,6 +66,25 @@ def _kaizen():
 # （overseer.md の出力フォーマット）。各 <li> は先頭に優先度の絵文字＋主題の O-NNN を置く。
 # 実測 2026-09-13＝76項目中74項目がこの形。残り2件は取りこぼしとして数える（黙って落とさない）。
 OVERSEER_MARK = "🔔 社長の判断・対応待ち"
+
+# ★レーンによって同じ印の意味が違う★（2026-09-24 社長ご承認・便 aca6d1／2026-11-23 実装）
+#   skill-kaizen の 🙋 ＝「社長判断が要る」（人の軸）／統括の 🔴🟡🟢 ＝「緊急度」（優先度の軸）。
+#   道具が1つの意味だと思って数えた結果、統括が「🟢 判断不要・報告のみ」と自分で書いたカードまで
+#   社長の山に積まれていた（実測 2026-09-24＝未決52件のうち47件が社長の決める話ではなかった）。
+#   ⇒ **統括レーンは 🙋 の付いたものだけ**を社長の判断待ち（open）に数える。
+#
+#   ★ただし落とさない★＝🙋 の無いカードは `noted` として状態に残し、**件数を毎回必ず表に出す**。
+#   「社長の山に積まない」と「見失う」は違う。この絞り込みは**統括が 🙋 を付けること**に依存して
+#   いるので、付け忘れた日に黙って消えると二度と上がってこない（check-ssl.sh の警報間引きと
+#   同じ壊れ方）。実測 2026-11-23＝🔔ボックス93件のうち 🙋 付きは2件・🔴 なのに 🙋 が無いものが
+#   9件あった。だから 🙋なし の件数と、そのうち 🔴 の件数を走査のたびに出す。
+#
+#   ★探すのは絵文字1字だけ（`🙋要・社長判断` の全文ではない）★＝広めに取る。
+#     実際の掲示板は行頭（`🙋要・社長判断 🟡 O-092`）にも文中（`…／🙋要・社長判断＝…`）にも
+#     置いており、書き方が揺れている。狭く取って**取りこぼすと社長の山から静かに消える**。
+#     余計に積む側（本文でたまたま 🙋 に触れた）の誤りは社長の目に付くので気づける。
+#     ＝誤りを安全な向きへ倒す。
+HAND_MARK = "🙋"
 OVERSEER_LEAD_RE = re.compile(r"^[^O]{0,12}(O-\d{3})")
 PARSE_WARN = []      # 置き場そのものを読めなかったときの申告（silent zero を作らない）
 
@@ -176,14 +195,17 @@ def extract(path, kind):
             t = _strip_tags(li).strip()
             m = OVERSEER_LEAD_RE.match(t)
             if not m:
-                out.append({"id": None, "line": 0, "head": "", "status": ""})   # 取りこぼしとして数える
+                # 取りこぼしとして数える（`hand` は True ＝黙って noted へ落とさない）
+                out.append({"id": None, "line": 0, "head": "", "status": "", "hand": True})
                 continue
             oid = m.group(1)
             if oid in seen_ids:      # 同じ番号の再掲（実測更新など）は1件として扱う
                 continue
             seen_ids.add(oid)
             out.append({"id": oid, "line": text.count("\n", 0, text.find(li)) + 1,
-                        "head": t[:80], "status": t[:160]})
+                        "head": t[:80], "status": t[:160],
+                        # ★🙋 は <li> の全文から探す★（頭の160字で切ると後ろに付いた分を見落とす）
+                        "hand": HAND_MARK in t})
         skipped_here = sum(1 for o in out if o["id"] is None)
         if skipped_here:
             PARSE_WARN.append(f"{path.name}: 先頭に O番号が無い項目が {skipped_here} 件"
@@ -288,6 +310,7 @@ def cmd_scan(quiet=False):
     st = load_state()
     items = st["items"]
     seen = set()
+    hand_off = []        # 🙋 が無くて社長の山に積まなかったもの（レーン, ID, 緊急度の印）
     src = sources()
     if not src:
         die("走査対象が1つも見つかりません（起動位置がおかしい？）")
@@ -295,19 +318,31 @@ def cmd_scan(quiet=False):
         for it in extract(path, kind):
             k = key_of(lane, it["id"])
             seen.add(k)
+            # ★`hand` を持たないレーンは従来どおり★＝既定 True（統括レーンだけが False を返す）
+            wants = it.get("hand", True)
+            if not wants:
+                hand_off.append((lane, it["id"],
+                                 next((c for c in it.get("status", "")[:12] if c in "🔴🟡🟢"), "")))
             rec = items.get(k)
             if rec is None:
                 items[k] = {"lane": lane, "id": it["id"],
                             "src": str(path.relative_to(PROJ)), "line": it["line"],
-                            "first_seen": today(), "last_seen": today(), "status": "open"}
+                            "first_seen": today(), "last_seen": today(),
+                            "status": "open" if wants else "noted"}
             else:
                 rec["last_seen"] = today()
                 rec["src"] = str(path.relative_to(PROJ))
                 rec["line"] = it["line"]
                 # 一度 gone にした項目がまた出てきた＝所有者が閉じ切っていない。open へ戻す
                 if rec.get("status") == "gone":
-                    rec["status"] = "open"
+                    rec["status"] = "open" if wants else "noted"
                     rec.pop("gone_at", None)
+                # ★動かすのは open ↔ noted だけ★＝提示済み（asked）・決定済み（decided）は触らない。
+                #   社長にもうお出しした件を 🙋 の付け外しで山から降ろすと、お答えの行き先が消える。
+                elif rec.get("status") == "open" and not wants:
+                    rec["status"] = "noted"
+                elif rec.get("status") == "noted" and wants:
+                    rec["status"] = "open"
     gone = 0
     for k, rec in items.items():
         if k not in seen and rec.get("status") != "gone":
@@ -318,8 +353,24 @@ def cmd_scan(quiet=False):
     if not quiet:
         opens = sum(1 for r in items.values() if r["status"] == "open")
         asked = sum(1 for r in items.values() if r["status"] == "asked")
-        print(f"走査 {len(src)}ファイル: 判断待ち {len(seen)}件"
-              f"（未提示 {opens} / 提示済 {asked}）／今回消えた {gone}件")
+        noted = sum(1 for r in items.values() if r["status"] == "noted")
+        print(f"走査 {len(src)}ファイル: 見つかった {len(seen)}件"
+              f"／判断待ち（未提示 {opens} / 提示済 {asked}）"
+              f"／🙋なし {noted}件／今回消えた {gone}件")
+        # ★黙らせない★＝絞り込みは統括が 🙋 を付けることに依存している。付け忘れを見えるようにする。
+        #   ★数えるのは「いま noted になっているもの」だけ★＝🙋 が無いカードの多くは既に
+        #   `decided`（2026-09-24 の47件降格）で、それを「今回積まなかった」と言うと数が水増しになる。
+        held = [h for h in hand_off
+                if items.get(key_of(h[0], h[1]), {}).get("status") == "noted"]
+        if held:
+            red = [h for h in held if h[2] == "🔴"]
+            print(f"  🙋 が無いので社長の山に積まないもの: {len(held)}件"
+                  f"（うち緊急度🔴 {len(red)}件）＝統括の 🔴🟡🟢 は緊急度で、社長判断の要否とは別の軸。"
+                  f"掲示板には残っています（`pending-scan.py list --status noted` で出ます）")
+            if red:
+                print("    🔴 なのに 🙋 が無いもの: "
+                      + " ".join(h[1] for h in red)
+                      + "  ← 統括の付け忘れなら 🙋 を足してください")
     return st
 
 
@@ -385,16 +436,16 @@ def cmd_stats():
     for r in st["state" if False else "items"].values():
         if r["status"] in ("gone",):
             continue
-        d = per.setdefault(r["lane"], {"open": 0, "asked": 0, "decided": 0})
+        d = per.setdefault(r["lane"], {"open": 0, "asked": 0, "decided": 0, "noted": 0})
         d[r["status"]] = d.get(r["status"], 0) + 1
-    print(f"  {'レーン':18} {'未提示':>6} {'提示済':>6} {'決定済':>6}")
-    tot = {"open": 0, "asked": 0, "decided": 0}
+    print(f"  {'レーン':18} {'未提示':>6} {'提示済':>6} {'決定済':>6} {'🙋なし':>6}")
+    tot = {"open": 0, "asked": 0, "decided": 0, "noted": 0}
     for lane in sorted(per):
         d = per[lane]
         for k in tot:
             tot[k] += d.get(k, 0)
-        print(f"  {lane:18} {d.get('open',0):6} {d.get('asked',0):6} {d.get('decided',0):6}")
-    print(f"  {'合計':18} {tot['open']:6} {tot['asked']:6} {tot['decided']:6}")
+        print(f"  {lane:18} {d.get('open',0):6} {d.get('asked',0):6} {d.get('decided',0):6} {d.get('noted',0):6}")
+    print(f"  {'合計':18} {tot['open']:6} {tot['asked']:6} {tot['decided']:6} {tot['noted']:6}")
     gap = coverage_gap()
     if gap:
         tot_m = sum(g[2] for g in gap); tot_g = sum(g[3] for g in gap)

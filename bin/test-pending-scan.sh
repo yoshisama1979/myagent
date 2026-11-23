@@ -341,6 +341,114 @@ got2 = [g["id"] for g in ps.extract(O / "index.html", "overseer_box")]
 (ok if got2 == ["O-001", "O-002", "O-003"] else ng)(
     "項目の中に <div> があっても最後まで読む（深さで閉じる）", got2)
 
+print("\n=== ★統括レーンは 🙋 の付いたものだけを社長の山に積む（2026-09-24 社長ご承認・便 aca6d1）===")
+# なぜ：レーンによって同じ印の意味が違う。統括の 🔴🟡🟢＝**緊急度**／カイゼンの 🙋＝**社長判断の要否**。
+# 道具が1つの意味だと思って数えた結果、統括が自分で「🟢 判断不要・報告のみ」と書いたカードまで
+# 社長の山に積まれていた（実測 2026-09-24＝未決52件のうち47件）。
+# ★この絞り込みは「統括が 🙋 を付けること」に依存している★＝付け忘れた日に黙って消えると
+#   二度と上がってこない。だから件数と 🔴 の名指しを**出力に出すこと**も固定する。
+(O / "index.html").write_text(board([
+    "🙋要・社長判断 🟡 <strong>O-201</strong>（文面を1箇所にまとめてよいか）",
+    "🟢 <strong>O-202</strong>（🆕判断不要・報告のみ）",
+    "🔴 <strong>O-203</strong>（ご判断は「直すか」だけ）",
+    "🟡 <strong>O-204</strong>（" + "あ" * 200 + "／🙋要・社長判断＝印が後ろに付いた形）",
+]), encoding="utf-8")
+ps.PARSE_WARN.clear()
+got5 = {g["id"]: g.get("hand") for g in ps.extract(O / "index.html", "overseer_box")}
+(ok if got5.get("O-201") is True else ng)("★🙋 付きは社長の判断待ちに入る", got5)
+(ok if got5.get("O-202") is False else ng)("★🟢 判断不要のカードは入らない", got5)
+(ok if got5.get("O-203") is False else ng)("★🔴 でも 🙋 が無ければ入らない（🔴 は緊急度＝別の軸）", got5)
+(ok if got5.get("O-204") is True else ng)(
+    "🙋 が本文の後ろ（160字より後）にあっても拾う＝頭だけ見て落とさない", got5)
+
+# ---- 走査に通したときの出入り（open ↔ noted）。他レーンの数え方は変えない
+ps.sources = lambda: [("overseer", O / "index.html", "overseer_box"),
+                      ("t", T / "led.md", "md_table")]
+ps._KIND_CACHE = None
+if ps.STATE_FILE.exists():
+    ps.STATE_FILE.unlink()
+_b5 = _io2.StringIO()
+with _ctx.redirect_stdout(_b5):
+    ps.cmd_scan()
+out5 = _b5.getvalue()
+recs5 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if recs5["overseer|O-201"]["status"] == "open" else ng)(
+    "🙋 付きは open", recs5["overseer|O-201"]["status"])
+(ok if recs5["overseer|O-202"]["status"] == "noted" else ng)(
+    "★🙋 なしは noted＝状態には残す（社長の山に積まないのと、見失うのは違う）",
+    recs5["overseer|O-202"]["status"])
+(ok if recs5["overseer|O-203"]["status"] == "noted" else ng)(
+    "★🔴 でも 🙋 なしは noted", recs5["overseer|O-203"]["status"])
+_ov_open = [k for k, r in recs5.items() if r["lane"] == "overseer" and r["status"] == "open"]
+(ok if sorted(_ov_open) == ["overseer|O-201", "overseer|O-204"] else ng)(
+    "統括レーンの社長の判断待ちは 🙋 付き2件だけ（🔔ボックスの4件と数えない）", _ov_open)
+(ok if "🙋なし 2件" in out5 else ng)("★🙋なし の件数を必ず出す（黙って絞らない）", out5.strip()[:240])
+(ok if "O-203" in out5 else ng)(
+    "★🔴 なのに 🙋 が無いものは ID で名指しする（付け忘れを見えるようにする）", out5.strip()[:320])
+(ok if recs5["t|R-014c"]["status"] == "open" else ng)(
+    "★🙋 を持たないレーンは従来どおり open（統括以外の数え方を変えない）",
+    recs5["t|R-014c"]["status"])
+(ok if "hand" not in recs5["overseer|O-201"] else ng)(
+    "🙋 の有無は状態ファイルに持たない（毎回ソースから読み直す＝§6 の方針）",
+    list(recs5["overseer|O-201"]))
+
+# ---- 後から 🙋 が付いたら戻る／社長にお出しした件・決めた件は 🙋 で動かさない
+ps.cmd_ask(["overseer|O-202"])
+ps.cmd_decide("overseer|O-203", "ai-close", "dev が直す")
+ps.cmd_scan(quiet=True)
+recs5 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if recs5["overseer|O-202"]["status"] == "asked" else ng)(
+    "★社長へお出しした件（asked）は 🙋 が無くても降ろさない（お答えの行き先を消さない）",
+    recs5["overseer|O-202"]["status"])
+(ok if recs5["overseer|O-203"]["status"] == "decided" else ng)(
+    "★決めた件（decided）も 🙋 の有無で動かさない", recs5["overseer|O-203"]["status"])
+(O / "index.html").write_text(board([
+    "🙋要・社長判断 🟡 <strong>O-201</strong>（据え置き）",
+    "🙋要・社長判断 🟢 <strong>O-205</strong>（最初は 🙋 なしだったが後から付けた）",
+]), encoding="utf-8")
+ps.cmd_scan(quiet=True)
+recs5 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if recs5["overseer|O-205"]["status"] == "open" else ng)(
+    "後から 🙋 が付いたカードは open になる", recs5["overseer|O-205"]["status"])
+# ★この文面に 🙋 の字を入れてはいけない★＝判定は本文のどこにある 🙋 も拾う（下の項目で固定）。
+# 「🙋 を外した」と書いたら外れていないのと同じで、2026-11-23 に実際にこれで1項目が落ちた。
+(O / "index.html").write_text(board(["🟢 <strong>O-205</strong>（印を外した）"]), encoding="utf-8")
+ps.cmd_scan(quiet=True)
+recs5 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if recs5["overseer|O-205"]["status"] == "noted" else ng)(
+    "🙋 を外したら noted に戻る（open ↔ noted は往復する）", recs5["overseer|O-205"]["status"])
+# ★ここで必ず「noted の状態から 🙋 を付け直す」順序を通す★
+#   直前の「後から 🙋 が付いた」は O-205 が**新規**だったので、作成時に open になる経路しか
+#   通っていなかった＝`noted → open` の復帰を壊す変異が素通りした（2026-11-23 の変異テストで実測）。
+(O / "index.html").write_text(board([
+    "🙋要・社長判断 🟢 <strong>O-205</strong>（noted だったものに印を付け直した）",
+]), encoding="utf-8")
+ps.cmd_scan(quiet=True)
+recs5 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if recs5["overseer|O-205"]["status"] == "open" else ng)(
+    "★noted のカードに 🙋 を付け直したら open に戻る（統括の付け忘れが直ったら山へ戻す）",
+    recs5["overseer|O-205"]["status"])
+
+# ---- 件数の表に列として出す（隠れ列にしない）
+_b6 = _io2.StringIO()
+with _ctx.redirect_stdout(_b6):
+    ps.cmd_stats()
+out6 = _b6.getvalue()
+(ok if "🙋なし" in out6 else ng)("stats に 🙋なし の列が出る（黙って見えない箱に溜めない）", out6[:200])
+
+# ★🙋 は本文のどこにあっても拾う（狭く取って取りこぼす方が危ない）★
+#   実際の掲示板は行頭にも文中にも置いていて書き方が揺れている。取りこぼすと社長の山から
+#   静かに消える／余計に積む誤りは社長の目に付く＝誤りを安全な向きへ倒す。
+(O / "index.html").write_text(board([
+    "🟢 <strong>O-206</strong>（文中で 🙋要・社長判断 に触れている）",
+    "🟢 <strong>O-207</strong>（印に一切触れていない）",
+]), encoding="utf-8")
+got7 = {g["id"]: g.get("hand") for g in ps.extract(O / "index.html", "overseer_box")}
+(ok if got7.get("O-206") is True else ng)(
+    "★本文の途中にある 🙋 も拾う（行頭だけ見ない＝実際の掲示板は両方の書き方がある）", got7)
+(ok if got7.get("O-207") is False else ng)("印に触れていないカードは拾わない", got7)
+ps.sources = _REAL_SOURCES; ps._KIND_CACHE = None
+
 print("\n=== 収集対象に overseer が入り、NARRATIVE から外れている ===")
 src3 = (proj / "bin/pending-scan.py").read_text(encoding="utf-8")
 (ok if "overseer_box" in src3.split("def sources")[1].split("def ")[0] else ng)(
