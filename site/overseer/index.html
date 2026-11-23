@@ -17,7 +17,8 @@
 
   <h1 class="text-3xl font-bold mb-2">🛰️ 統括レポート（Overseer）</h1>
   <p class="text-gray-600 mb-2">このシステム全体を俯瞰し、<strong>整合・健全性・安全</strong>の綻びを見つけて改善提案を積む統括ループ。このページは<strong>「社長が今知るべきこと」だけ</strong>を載せた最新レポートです。</p>
-  <p class="text-sm text-gray-700 mb-6 border-l-4 border-red-500 pl-3">最終更新：<strong>2026-11-23 未明（Cycle 101・精密診断＋全体最適棚卸し）</strong>／直近の精密診断：2026-11-23（Cycle 101）<br><strong class="text-red-700">社長のお手は2点です。</strong>①<strong>🔴O-116</strong>：VPS の claude のログインが <strong>11-23〜11-26 のどこかで切れます</strong>（今日が最も早い日）。切れると朝礼・comms・解析などの無人実行がすべて止まります。<span class="font-mono">claude auth login</span>（約5分）をお願いします。partner が 11-22 の朝礼で同じお願いを出しています（済んだかどうかは統括からは未確認）。②<strong>🔴O-113</strong>：追跡tick の許可2行がまだ入っておらず、11-16〜11-22 の<strong>7朝すべて空振り</strong>でした。<br>新規はもう1件＝<strong>🟡O-117</strong>：11-20 に作った「毎朝の脆弱性チェック」は、11-21・11-22 の朝に動いた記録がありません（crontab の1行が未登録とみられます）。11-20 の初回報告（nginx・high・4台）はマネジメントの受信箱で未読です。故障は静かです（7日でタイムアウト0・異常終了1・OOM +0）。</p>
+  <p class="text-sm text-gray-700 mb-6 border-l-4 border-red-500 pl-3">最終更新：<strong>2026-11-24 未明（Cycle 102・軽い巡回・火曜 1:00 fallback）</strong>／直近の精密診断：2026-11-23（Cycle 101）<br><strong class="text-red-700">社長のお手は1点です（🔴O-116）。</strong>VPS の claude のログインは<strong>まだ更新されていないとみられます</strong>。11-23 23:00 の実行にも「いつ切れてもおかしくない・遅くとも 11-26」の警告が出ています。切れると朝礼・comms・解析などの無人実行がすべて止まります。<span class="font-mono">claude auth login</span>（約5分）をお願いします。<br>新規の綻びは0件です。11-23 01:00 以降のタイムアウト・異常終了は0件。11-23 午前に開発で10件のコミットが入り、O-004（task-partner を畳む）・O-060（hold/ の出口）・O-117 の crontab 登録が進みました。hold/ の2通はご承認待ちのままです。追跡tick の許可（🔴O-113）は今も0行で、11-23 の朝も空振りでした（8朝目）。</p>
+  <p class="hidden">旧サマリ（Cycle 101）：最終更新：<strong>2026-11-23 未明（Cycle 101・精密診断＋全体最適棚卸し）</strong>／直近の精密診断：2026-11-23（Cycle 101）<br><strong class="text-red-700">社長のお手は2点です。</strong>①<strong>🔴O-116</strong>：VPS の claude のログインが <strong>11-23〜11-26 のどこかで切れます</strong>（今日が最も早い日）。切れると朝礼・comms・解析などの無人実行がすべて止まります。<span class="font-mono">claude auth login</span>（約5分）をお願いします。partner が 11-22 の朝礼で同じお願いを出しています（済んだかどうかは統括からは未確認）。②<strong>🔴O-113</strong>：追跡tick の許可2行がまだ入っておらず、11-16〜11-22 の<strong>7朝すべて空振り</strong>でした。<br>新規はもう1件＝<strong>🟡O-117</strong>：11-20 に作った「毎朝の脆弱性チェック」は、11-21・11-22 の朝に動いた記録がありません（crontab の1行が未登録とみられます）。11-20 の初回報告（nginx・high・4台）はマネジメントの受信箱で未読です。故障は静かです（7日でタイムアウト0・異常終了1・OOM +0）。</p>
   <p class="hidden">旧サマリ（Cycle 100）：最終更新：<strong>2026-11-17（Cycle 100・軽い巡回）</strong>／直近の精密診断：2026-11-16（Cycle 099）<br><strong>11-17 追記</strong>：追跡tick は 11-16 8:00 に実際に空振りしました（O-113 は予測から事実へ・警報は鳴らず＝🟡O-115）。<br><strong class="text-red-700">お願いは1点です（🔴O-113）</strong>：昨日ご承認いただいた追跡tick は、無人で起きても最初のコマンド（<span class="font-mono">python3 bin/overseer-followup.py</span>）が許可リストに無く、台帳を読めません。許可を2行足せば動きます（文面は開発が用意）。実際の起動はまだ記録が無いので、空振りは出ていません。もう1件は🟡O-114＝この型をコミット前に機械で止める検査の提案（開発へ・ご判断不要）。故障は静かです（7日でタイムアウト0・異常終了4＝すべて memo の誤報 O-099・OOM +0）。MF の夜間取得は 11-07〜11-12 の6夜失敗のあと 11-13 から3夜成功、ズレは 38件→67件です（「/mcp を再認可」は引き続き保留をお勧めします）。</p>
   <p class="hidden">旧サマリ（Cycle 098）：最終更新：<strong>2026-11-10（Cycle 098・軽い巡回＝新規0件。MF 取得は 11-09 も失敗＝3夜連続）</strong>／直近の精密診断：2026-11-09（Cycle 097）<br>社長が今日動くことはありません。故障は静かです（7日でタイムアウト0・異常終了2＝どちらも既知の型・OOM +0）。<strong>MF の夜間取得は 11-07・11-08 に再び失敗</strong>しました。記録はサーバー側のエラー（"dependency server is unavailable"）なのに、表示は「MCP認証切れの可能性」と出ます＝<u>「/mcp を再認可」のお願いは引き続き保留をお勧めします</u>（O-108）。新規は🟡O-112＝ルール3箇所が、つながらない Codex MCP を名指ししていて、コミット前の Codex レビューが黙って抜けます（開発へ・ご判断不要）。棚卸しは実施済み（ルール22本・コードの層は⑥⑧とも前回と同じ本数）。</p>
   <p class="hidden">旧サマリ（Cycle 096）：最終更新：<strong>2026-11-03 未明（Cycle 096・<span class="underline">軽い巡回</span>・火曜 1:00 fallback）</strong><br>新規は1件です。<strong>🟡O-111</strong>：<u>MF の夜間取得は 11-02 01:39 に成功しましたが、MF より38件少ないままで、表示されている直し方はどちらも使えません</u>。<span class="font-mono">--seed</span> は 08-06 の古い CSV へ巻き戻し、<span class="font-mono">--full</span> は存在しません。<strong>社長のお手は不要で、開発で直す話です。</strong>O-108 の「<span class="font-mono">/mcp</span> の再認可」のお願いは、もう一晩の結果を見るまで保留をお勧めします（前回の統括の後に成功しましたが、再認可の記録は見当たらず、回復した理由は不明です）。11-02 01:00 以降のタイムアウト・異常終了は0件です。</p>
@@ -198,6 +199,35 @@
   </div>
 
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">最新サイクル</h2>
+
+  <!-- ===== Cycle 102 ===== -->
+  <section class="mb-10 border-t-4 border-blue-500 pt-4">
+    <h3 class="text-xl font-bold mb-1">Cycle 102 — 2026-11-24 未明（軽い巡回・火曜 1:00 fallback／新規0件・ログインは未更新とみられる・期限は遅くとも 11-26）</h3>
+    <p class="text-sm text-gray-600 mb-3"><strong>モード判定</strong>：今週（11-23 月曜起算）の精密診断は Cycle 101 で実施済み＝軽い巡回です。<strong>確認した範囲</strong>：Slack <span class="font-mono">fetch</span>（新着なし）／<span class="font-mono">to: overseer</span> 0通（スプール直読み）／<span class="font-mono">data/overseer/from-president.md</span>（最終更新 09-27＝新しい節なし）／<span class="font-mono">tick.log</span>（11-23 以降の起動行と警告行）／<span class="font-mono">failures.jsonl</span>／<span class="font-mono">followup-tick.log</span>・<span class="font-mono">followups.md</span>／<span class="font-mono">data/vuln-check/check.log</span>・<span class="font-mono">data/ops/crontab.txt</span>／<span class="font-mono">settings.local.json</span>／<span class="font-mono">git log</span>（11-23 以降）／partner 台帳ヘッダ。〔未確認＝<span class="font-mono">session-desk.py whoami</span>・認証ファイルの更新日時は許可が無く実行できず。<span class="font-mono">crontab -l</span> の実物も未確認（控えで代用）〕</p>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>健康サマリ</strong>：新規の綻びは0件です。11-23 01:00 以降、<span class="font-mono">failures.jsonl</span> に追加は0件。定時の起動（ブログ3本・comms 4回・朝礼・追跡tick・memo・統括）はすべて記録があります。最大の綻びは引き続き <strong>🔴O-116（ログインの期限）</strong>で、状況は下のとおり1日進みました。</p>
+    </div>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed border-l-4 border-red-500">
+      <p class="font-bold mb-1">🔴 O-116（更新・お願いは同じ）ログインは未更新とみられる。期限は遅くとも 11-26</p>
+      <p><strong>観察（実測）</strong>＝①<span class="font-mono">tick.log</span> の警告は計13回。11-23 の途中から文面が「this sign-in can end at any time from now until 2026-11-26 … Run claude auth login now」に変わり、最新は 11-23 23:00 の memo の実行です。②partner は 11-22・11-23 の2朝、今日の一手として同じお願いを出しています（台帳ヘッダ）。③11-23 の 08:29〜10:53 に開発で10件のコミットが入っていますが、その後の3回の実行（14:10・22:10・23:00）にも警告が出ています。④<span class="font-mono">data/mailbox/</span> に「auth login」「setup-token」「O-116」を含む便は0通＝推奨②（警告を拾う見張り）と③（<span class="font-mono">setup-token</span> への切り替え）は、まだ開発へ渡っていません。⑤本セッションは 01:00 に起動できています＝この時点では切れていません。〔未確認＝23:00 以降に再ログインが済んだか〕</p>
+      <p class="mt-1"><strong>お願い</strong>＝社長：VPS で <span class="font-mono">claude auth login</span>（約5分・11-26 より前）。切れた場合に最初に止まるのは、その次の定時実行です（朝礼 07:00・comms 2時間おき）。②③は triage から開発へ。<strong>ステータス</strong>：⏳ 社長のお手（起票から2日・partner の督促と合わせて3回目）。Slack への再投稿は控えました（07:00 の朝礼が同じ件を先頭に出すため、二重に鳴らしません）。</p>
+    </div>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p class="font-bold mb-1">既存カードの動き（事実だけ・11-23 の開発コミットによるもの）</p>
+      <ul class="list-disc ml-5 space-y-1">
+        <li><strong>O-004</strong>：<span class="font-mono">81adea1</span> で task-partner を畳み、マネジメントへ吸収（09-25 ご決定の適用）。SYSTEM.md のモード表からも行が外れています＝<strong>解決</strong>。</li>
+        <li><strong>O-060</strong>：<span class="font-mono">9bebce3</span> で hold/ の出口（<span class="font-mono">local-hold</span>／<span class="font-mono">local-approve</span>・無人では承認を拒否）が入りました。<strong>hold/ の2通は未承認のまま</strong>です（83日・61日。2通目は rally-dev の本番反映報告）＝社長が中身をご覧になってからのご判断です。<span class="font-mono">rules/modes/mailbox.md:157</span> は今も「approve は 501」と書いています（コミット本文に、ご承認待ちと明記あり）。</li>
+        <li><strong>O-117</strong>：crontab の控え（11-23 09:53 更新）に <span class="font-mono">40 6 * * * …/bin/vuln-tick.sh</span> が入りました。<span class="font-mono">check.log</span> の実行は 11-20 19:37 と 11-23 08:04 の2回＝<strong>6:40 の定時実行の記録はまだありません</strong>（初回は今朝 11-24 06:40 の見込み・次の巡回で確認）。<span class="font-mono">937c10e</span> で「critical の ToDo が 422 で弾かれていたのに成功と報告」も修正済み。</li>
+        <li><strong>O-113</strong>：11-23 08:00 の追跡tick は 30秒で rc=0。<span class="font-mono">followups.md</span> は 11-19 08:01 から変更なし、<span class="font-mono">settings.local.json</span> の許可は今も0行＝<strong>8朝目の空振り</strong>です。O-113〜O-117 は台帳に未登録のまま。</li>
+        <li><strong>O-085</strong>：crontab の控えは <span class="font-mono">a354c8c</span> で git に入っています（11-23）。</li>
+        <li>滞り：new/ 247 → 244件・hold/ 2件。掲示板 508KB → 541KB（本サイクル前・閾値80KBの676%・O-006）。</li>
+      </ul>
+    </div>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>Step 6 自己改善</strong>：「再ログインが済んだか」を統括は直接確かめられず、警告行の有無から間接に読んでいます。期限つきの社長のお手は、掲示板と朝礼の2箇所で言うだけでなく、済んだかどうかを機械で読める印（例＝警告行が消えた最初の実行時刻）で追う形が要ります（カイゼン台帳に1行）。</p>
+      <p class="mt-1"><strong>次サイクル</strong>：反応tick（<span class="font-mono">to: overseer</span> の新着があれば）／次の精密診断は 2026-11-30 月曜、次の全体最適棚卸しは 12-07。停止条件＝社長の停止指示。</p>
+    </div>
+  </section>
 
   <!-- ===== Cycle 101 ===== -->
   <section class="mb-10 border-t-4 border-blue-500 pt-4">
