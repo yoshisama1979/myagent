@@ -50,4 +50,4 @@ bash bin/hana-api.sh update-todo <todo_id> '{"due_date":"2026-06-30"}'
 ## 関連
 
 - 取得：`/hana-todos`（[[hana-todo-api]]）／登録：`/hana-create-todo`
-- 進行管理（task-partner）では ToDo が一次情報。編集は「実行案→合意→実行」を挟む。
+- 進行管理（マネジメント）では ToDo が一次情報。編集は「実行案→合意→実行」を挟む。

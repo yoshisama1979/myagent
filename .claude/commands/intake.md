@@ -28,7 +28,7 @@
 | `/memo`・`/memo-intake`・`/memo-triage` | **あとで思い出したいもの**（思いつき・リマインド）→ `site/notes.html` |
 | **`/intake`（このモード）** | **誰かが手を動かすもの**（打ち合わせ・決定・約束）→ hana-tools ＋ `site/clients/` |
 | `/comms` | Chatwork・メールからの**自動蒸留**（人が渡すのではなく機械が拾う） |
-| `rules/modes/task-partner.md` | 登録**済み**の ToDo を回す（把握・可視化・橋渡し）。intake は「入れる」側 |
+| `rules/modes/management.md`（「1案件を縦に深く回す」節） | 登録**済み**の ToDo を回す（把握・可視化・橋渡し）。intake は「入れる」側 |
 
 memo に「動かす話」が流れてきたら、intake に回してよい。社長に入口を選ばせない。
 

@@ -55,4 +55,4 @@ bash bin/hana-api.sh update-note <project_id> '{"visibility":"shared","body":"<p
 ## 関連
 
 - プロジェクト特定：`/hana-projects`／ToDo：`/hana-todos`・`/hana-update-todo`
-- 進行管理（task-partner）の補足記録は本来 `site/clients/.../` だが、hana-tools 側に集約したい補足はこのメモへ。
+- 進行管理（マネジメントの「1案件を縦に深く回す」節）の補足記録は本来 `site/clients/.../` だが、hana-tools 側に集約したい補足はこのメモへ。

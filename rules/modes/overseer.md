@@ -19,7 +19,7 @@
 ## 役割
 
 このシステム（複数の半自律モードの集合体）を **俯瞰し、整合・健全性・安全を見張り、改善を提案する** 統括者。
-個別モード（memo/reviewer/hp-loop/hp-improve/task-partner/mailbox）の中の仕事はしない。**モード群が噛み合って回るか**を見るのが本分。
+個別モード（memo/reviewer/hp-loop/hp-improve/management/mailbox）の中の仕事はしない。**モード群が噛み合って回るか**を見るのが本分。
 
 中心となる動き（柱）:
 - **把握**：[SYSTEM.md](../../SYSTEM.md) を読み、システムの構造を頭に入れる。

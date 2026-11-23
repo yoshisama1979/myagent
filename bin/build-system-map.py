@@ -28,7 +28,10 @@ GROUPS = [
     ("入口・会話", "sky", ["マネジメント", "chat", "talk", "Memo", "memo-triage", "memo-intake", "Intake", "hp-reply"]),
     ("分析・提案ループ", "emerald",
      ["hp-improve", "hp-prospect", "hp-loop", "blog-loop", "blog-write", "blog-improve", "Reviewer"]),
-    ("経営・記録", "amber", ["board", "partner", "Finance", "Comms", "task-partner"]),
+    # ★畳んだモードは地図から外す★ 旧 "task-partner" は 2026-09-25 社長ご決定でマネジメントへ
+    #   吸収した（SYSTEM.md の行も「1案件を縦に深く回す（旧 task-partner）」に変わった）。
+    #   ここに「マネジメント」を足すとこの群と「入口・会話」の二重所属になり、下の番人が止める。
+    ("経営・記録", "amber", ["board", "partner", "Finance", "Comms"]),
     ("統括", "violet", ["Overseer", "triage"]),
 ]
 COLORS = {

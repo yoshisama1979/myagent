@@ -32,7 +32,7 @@
 | モード | 目的 | 起動 | 一次情報源（読む） | 出力先（書く・誰が） | 承認ゲート | 対話相手 | ルール（版） |
 |--------|------|------|------------------|--------------------|-----------|---------|-------------|
 | **board（経営会議）** | **会社の向かう先を決める**（月〜四半期）。目標そのものを問い直し、決定を台帳に残して実行へ降ろす。**実行を持たない・定時実行しない**（＝partner が日次の締切で沈んだのと同じ経路を塞ぐ） | `/board`（**社長が呼んだときだけ**・cron 非搭載） | `data/board/decisions.md`（決定台帳＝正）・`site/business/goals.html`（北極星）・`data/partner/ledger.md` の §1/§2 だけ・finance-snapshot | `data/board/decisions.md`（AIが追記）・`site/business/goals.html`（**社長がその場で承認したときだけ**） | goals.html 更新・ToDo 起票・実行は社長（board は起票案まで） | 社長 | [rules/modes/board.md](rules/modes/board.md)（0.1） |
-| **マネジメント（日々のタスク管理・業務フォロー）** | **日々のタスクを起こし、こなす**（起票・順位づけ・督促・詰まり外し）＋蓄積記録を運用・実装に反映。**確認列を片づけ、社長へのお伺いを直接行う**（2026-09-14「Main」から改名＝全セッションに載る既定ルールではなく、マネジメント窓口のセッションだけが従う） | マネジメント窓口のセッション（宛名 `management`・`bin/session-desk.py`） | `data/partner/ledger.md` ヘッダ・`todo-brief.py hold`（確認列）・hana-tools・site/・data/ | hana-tools（合意後）・site/ 各所・コード | 外部送信/hana書込/本番は社長 | 社長 | [rules/modes/management.md](rules/modes/management.md)（0.2） |
+| **マネジメント（日々のタスク管理・業務フォロー）** | **日々のタスクを起こし、こなす**（起票・順位づけ・督促・詰まり外し）＋蓄積記録を運用・実装に反映。**確認列を片づけ、社長へのお伺いを直接行う**（2026-09-14「Main」から改名＝全セッションに載る既定ルールではなく、マネジメント窓口のセッションだけが従う）。**横（日次・全社）だけでなく縦（1案件を `work_id` 確定で深く回す）も持つ**＝2026-09-25 社長ご決定で旧 `task-partner` を吸収（別の器にしていた3ヶ月、起動口が無く一度も動かなかった。畳む前の原文＝[rules/modes/retired/task-partner-v0.4.md](rules/modes/retired/task-partner-v0.4.md)） | マネジメント窓口のセッション（宛名 `management`・`bin/session-desk.py`） | `data/partner/ledger.md` ヘッダ・`todo-brief.py hold`（確認列）・hana-tools・site/・data/ | hana-tools（合意後）・site/ 各所・コード | 外部送信/hana書込/本番は社長 | 社長 | [rules/modes/management.md](rules/modes/management.md)（0.9） |
 | **chat（会話窓口）** | 社長Slackの会話・相談・質問に答える＝Slack既定受け先（`hanasaka-main`） | `/chat`（反応tick・`to: hanasaka-main`） | Slack新着・site/・data/ | Slackスレッド返信・mailbox転送（解析依頼を hp-loop 等へ） | 外部送信/本番は社長 | 社長（Slack） | [.claude/commands/chat.md](.claude/commands/chat.md) |
 | **talk（相談窓口）** | 社長の相談・雑談・確認に**その場で即答**する軽い器。**起動時に台帳も掲示板も読まない**（必要になったときだけ取りに行く）＝1回$1〜2。重い調査は自分でやらず partner へ渡す | `/talk <thread_ts>`（`bin/talk-tick.sh`・毎分cron・`to: talk`。**agent-tick とは別ロック**＝hp-loop が25分回っていても待たされない） | 自分宛 mailbox（相談ch＝旧#partner の新規投稿）／答えるのに要る範囲だけ site/・data/ | 相談chのスレッド返信・partner への申し送り（mailbox）。**ファイルは1つも書かない**（フックが物理的に拒否） | 調査・実装・記録・外部送信はしない＝partner へ渡す | 社長（Slack 相談ch） | [.claude/commands/talk.md](.claude/commands/talk.md) |
 | **partner（経営パートナー）** | 全社横断で「今日の一手」を出し実行まで伴走。日次レポート（朝礼）＋将来の週次・月次 | `/partner`（daily 07:00・`to: partner` の反応tick） | `data/partner/`（台帳・from-president）・掲示板・hana-tools・財務スナップ・各ループの頭出し・予定・talk からの申し送り | Slack **#report**・`site/business/partner/`・`data/partner/` | 外部送信/本番は社長 | 社長（Slack #report） | [rules/modes/partner.md](rules/modes/partner.md)（1.3） |
@@ -49,7 +49,6 @@
 | **blog-write** | blog-loop の新規テーマ T に対応し**完成原稿ドラフト（本文まで）**を作成→WP下書き(draft)投稿 | `/blog-write <client>`（daily 05:30・強制専用） | blog-loop 掲示板の T／`from-president.md`／競合・既存記事（読取） | `site/drafts/blog/<client>/`・`drafts-log`・WP `status=draft`（合意・creds後） | **公開(publish)は人間**・WP書込は合意/creds後 | 執筆対象（人間レビュー） | [rules/modes/blog-write.md](rules/modes/blog-write.md)（0.2） |
 | **blog-improve** | blog-loop の既存改善 B に対応。元記事は読むだけ・改善版を**下書き複製**で作成（本番反映は人間） | `/blog-improve <client>`（daily 06:00） | blog-loop 掲示板の B／元記事（`wp-draft.py get`・読取）／GSC | `site/drafts/blog/<client>/improve/`・`improve-log`・WP 改善版draft | **元の公開記事は不変**・公開は人間 | 執筆対象（人間レビュー） | [rules/modes/blog-improve.md](rules/modes/blog-improve.md)（0.1） |
 | **Intake（取り込み）** | **走り書き・打ち合わせメモ・口頭報告を質問で補正しながら整理し、hana-tools と `site/` へ振り分けて登録**（入れる側） | `/intake`（**対話型・無人不可**） | 社長が渡す走り書き／`bin/hana-api.sh projects・search` | **hana-tools の ToDo・案件共有メモ（進行）**／`site/clients/*/`（議事録・経緯）／`site/drafts/`（登録できなかった分） | **登録案を提示して社長合意→実行**（hana-tools は共有システム） | 社長 | [rules/modes/intake.md](rules/modes/intake.md)（0.1） |
-| **task-partner（案件別の進行管理）** | **1案件（work_id 確定）**をToDo駆動で深く回す・橋渡し。**日次・全社横断はマネジメントの領分**（重複させない） | `/task-partner`（**仮・コマンド未作成**） | **hana-tools（ToDoが一次）** | `site/clients/*/`（補足追記）・`site/drafts/` | ToDo書込/通知/本番は社長 | 社長＋プロジェクト側エージェント | [rules/modes/task-partner.md](rules/modes/task-partner.md)（0.4） |
 | **Comms（Chatwork蒸留）** | Chatwork新着を4分類（🔴自分ボール/🟢相手ボール/📌確定記録/✅完了→archive）で台帳化し掲示板で見える化 | `bin/comms-tick.sh`（2hおき 6-22時・**新着ゼロならclaude不起動**の純シェルガード→`daily comms`） | `data/comms/chatwork/raw/*.jsonl`（`chatwork-fetch.py poll` が2hおき自動蓄積・読取専用）・台帳 | `data/comms/chatwork/{ledger.md,archive.md}`（台帳が正）・`site/comms/index.html`（ビュー）＝**全て git外** | 外部送信なし（Slack/CW書込禁止）・ルール編集は社長 | 社長（掲示板閲覧・訂正） | [rules/modes/comms.md](rules/modes/comms.md)（0.3） |
 | **Finance（経理）** | 財務データの取り込み検証・集計・経費棚卸し・仕訳案・財務の気づき起票（**登録・支払はしない＝提案と記録まで**） | `/finance`（手動）＋**サブエージェント委任**（Main/partner が Agent ツールで `finance` を起動＝`.claude/agents/finance.md`） | `data/financial/`（PL/BS・仕訳帳・カード明細・journal-rules）・`bin/finance-snapshot.py`・`bin/analyze-mf.py` | `data/financial/ledger.md`（**F-NNN 台帳が正・気づきは報告本文だけに残さない**）・`site/drafts/partner/monthly-cost-review.html`・`data/financial/generated/`（中間生成物・仕訳案）＝台帳/generated は git外。**reviews/ は partner 単独所有＝書かない** | MF登録・支払・外部送信は社長 | 社長・委任元（partner/Main） | [rules/modes/finance.md](rules/modes/finance.md)（0.1） |
 | **Overseer（統括）** | システム全体の整合・健全性を見張り改善提案 | `/overseer`（+`/loop`・daily 01:00） | 本ファイル・各ルール・各掲示板・mailbox・git・Slack | `site/overseer/index.html`（AI追記・社長がWeb閲覧）・本ファイル保守（合意後） | ルール/本体改変は社長 | 社長 | [rules/modes/overseer.md](rules/modes/overseer.md)（1.3） |
@@ -97,14 +96,14 @@ Reviewer ⇄ Dev AI               … ai-loop/conversation.md（提案↔人判�
 hp-loop  ⇄ サイト別実装担当       … 掲示板 site/hp-analysis/<site>/ + from-president.md ＋ mailbox to:hp-loop-<site>（社長が橋渡し）
 blog-loop ⇄ 執筆/実装担当(web-hanasaka) … 掲示板 hp-analysis/<client>/blog/ ＋ mailbox to:blog-loop-<client>（fact質問も blog-loop が集約）
 blog-write/blog-improve → WP下書き（公開は人間）
-task-partner ⇄ プロジェクト側     … hana-tools の ToDo（一次）＋ 社長橋渡し
+マネジメント（縦）⇄ プロジェクト側 … hana-tools の ToDo（一次）＋ 社長橋渡し
 talk → partner                    … 深掘りが要る相談の申し送り（mailbox local-send・talk は自分で調べない）
 全拠点エージェント間              … mailbox（VPS API・Tailscale・hold/=社長承認ゲート／同一VPS内は local-send）
 
 社長 = すべてのハブ。AIの提案は社長を介して相手へ渡り、報告は社長を介して戻る。
 ```
 
-各「対話相手側ルール」（実装側の動き方）：HP は `claude-rules/website/rules/modes/hp-loop-dialogue.md`、mailbox 作法は同 `mailbox.md`。task-partner 相当は未整備（論点）。
+各「対話相手側ルール」（実装側の動き方）：HP は `claude-rules/website/rules/modes/hp-loop-dialogue.md`、mailbox 作法は同 `mailbox.md`。案件の縦（マネジメントの「1案件を縦に深く回す」節）に対応する相手側ルールは未整備（論点）。
 
 ---
 
@@ -161,7 +160,9 @@ talk → partner                    … 深掘りが要る相談の申し送り�
 - **版ズレ**：ルールが参照するパス/コマンドが実体とズレていないか。SYSTEM.md の版表と各ルールの実 version が一致するか。**共通部の流用整合**（hp-loop↔hp-improve、blog-*↔hp-improve/hp-loop が再記述でなく参照で繋がっているか）。
 - **滞り**：各掲示板/会話に未回答 `Q-NNN`・未処理提案・期日超過 ToDo・mailbox の `new/`/`hold/` 滞留がないか。
 - **往復切れ（宛名ドリフト）**：実装担当→ループの報告が**旧称 `to: hp-loop`（無印）等で孤児化**していないか（new/ に他サイト宛として滞留）。＝再発しやすい定点監視項目。
-- **未完の型**：`/task-partner` コマンド未作成、mailbox スライス3（approve）未実装、`hp-loop-yokohawaii` トークン/GSC 蓄積待ち 等、設計途中の宿題。
+- **未完の型**：mailbox スライス3（approve）未実装、`hp-loop-yokohawaii` トークン/GSC 蓄積待ち 等、設計途中の宿題。
+  ★ここに3ヶ月 載り続けた `/task-partner` コマンド未作成は、**2026-09-25 社長ご決定で「作る」でなく「畳む」で決着**した（マネジメントへ吸収）。
+  **「未完」として毎サイクル報告し続けるものは、作るか畳むかを決める**＝起動口の無い器は誰も使わない。
 - **地図ドリフト**：稼働モード/サイト/エージェントが SYSTEM.md に載っているか（`grep <新モード名> SYSTEM.md`＝0件で検出）。
 - **相互リンク切れ／二重台帳化**：ハブ（hp-analysis）・案件記録・ルール間のリンク整合、一次情報源が複数化していないか。
 

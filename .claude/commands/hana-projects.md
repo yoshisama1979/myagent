@@ -35,7 +35,7 @@ bash bin/hana-api.sh project <project_id>
 
 - **work_id を知りたい**：`project <id>` の `works[].id`、または `projects --client_id=N`。
 - **GSC 分析につなぐ**：`gsc_dataset` が入っているプロジェクトは、その値を `bin/.venv/bin/python bin/gsc-fetch.py overview --dataset <gsc_dataset>` に渡せば、そのサイトの検索データを取得できる。
-- **進行管理（task-partner）**：一次情報は ToDo（`hana-api.sh todos`）。projects は案件の構造把握・補助に使う。
+- **進行管理（マネジメント）**：一次情報は ToDo（`hana-api.sh todos`）。projects は案件の構造把握・補助に使う。
 
 ## エラー時
 
