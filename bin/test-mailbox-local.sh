@@ -212,5 +212,113 @@ for form in "Bash(bin/mailbox.sh local-inbox" "Bash(bash bin/mailbox.sh local-in
 done
 
 echo
+echo "── §9 hold/ の出口（O-060・社長ご決定「出口を作る（ゲートは残す）」・2026-11-23）"
+# なぜ固定するか：hold/ は実装されていたが**出口が無かった**（HTTP の approve は 501）。
+# 実測 2026-11-23＝2通が83日・61日 滞留し、うち1通は「本番反映済み」の完了報告で、
+# 解析ループは自分の提案が実装されたことを知らないまま61日 回っていた。
+# ★ゲートは残す★＝無人実行では承認できない。ここが外れると無人 claude -p が自分で承認できる。
+mkdir -p "$TMP/data/mailbox/hold"
+mkhold() { # mkhold <id> <to> <ts>
+  cat > "$TMP/data/mailbox/hold/$1.json" <<JSON
+{ "id": "$1", "thread": "", "from": "rally-dev", "to": "$2",
+  "type": "report", "needs_approval": true, "ts": "$3",
+  "subject": "保留テスト件名", "body": "保留テスト本文" }
+JSON
+}
+mkhold M-20260901T000011-rally-dev-hhh hp-loop-rally "2026-09-01T00:00:00+09:00"
+mkhold M-20260923T000012-rally-dev-iii hp-loop-rally "2026-09-23T00:00:00+09:00"
+
+RUNARGS=(local-hold)
+out="$(run)"
+[ "$(printf '%s' "$out" | cnt)" = "2" ] && ok "local-hold が hold/ の件数を返す" \
+  || ng "local-hold の件数がおかしい: $(printf '%s' "$out" | head -3)"
+case "$out" in *'"held_days"'*) ok "何日止まっているかを出す（出口が無い間 ここが育つ）" ;;
+  *) ng "滞留日数を出さない" ;; esac
+case "$out" in *'local-approve'*) ok "承認のしかたを出力に書く（人が次の一手を探さない）" ;;
+  *) ng "承認のしかたを案内しない" ;; esac
+# 古い順＝長く止まっているものが先頭
+first="$(printf '%s' "$out" | python3 -c 'import sys,json; print(json.load(sys.stdin)["messages"][0]["id"])')"
+[ "$first" = "M-20260901T000011-rally-dev-hhh" ] && ok "長く止まっている順に並べる" || ng "並びが古い順でない: $first"
+# 無人でも「読む」はできる（見えないと気づけない）
+out="$(run MYAGENT_UNATTENDED=1)"
+[ "$(printf '%s' "$out" | cnt)" = "2" ] && ok "無人実行でも一覧は読める（気づけないのが一番困る）" \
+  || ng "無人で一覧が読めない"
+
+echo "   ★ゲート★"
+RUNARGS=(local-approve M-20260901T000011-rally-dev-hhh)
+out="$(run MYAGENT_UNATTENDED=1)"
+case "$out" in *"無人実行では承認できません"*) ok "★無人実行では承認を物理的に拒否する" ;;
+  *) ng "★無人実行で承認できてしまう: $out" ;; esac
+[ -f "$TMP/data/mailbox/hold/M-20260901T000011-rally-dev-hhh.json" ] \
+  && ok "★拒否したときは1通も動かさない" || ng "★拒否したのに動いた"
+( cd "$TMP" && env -u CLAUDE_CODE_SESSION_ID MYAGENT_UNATTENDED=1 bash bin/mailbox.sh \
+    local-approve M-20260901T000011-rally-dev-hhh >/dev/null 2>&1 </dev/null )
+[ "$?" -ne 0 ] && ok "無人の承認は終了コードも 0 でない（黙って成功と読めない）" || ng "無人の承認が成功で返る"
+
+echo "   承認（有人）"
+out="$(run)"
+case "$out" in *'"moved_to": "new"'*) ok "hold/ → new/ へ移す" ;; *) ng "承認できない: $out" ;; esac
+[ -f "$TMP/data/mailbox/new/M-20260901T000011-rally-dev-hhh.json" ] \
+  && ok "new/ に入っている（相手が受け取れる）" || ng "new/ に入っていない"
+[ ! -f "$TMP/data/mailbox/hold/M-20260901T000011-rally-dev-hhh.json" ] \
+  && ok "hold/ からは消える（二重に残さない）" || ng "hold/ に残っている"
+# 本文を編集しない（append-only）
+python3 - "$TMP" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1] + "/data/mailbox/new/M-20260901T000011-rally-dev-hhh.json", encoding="utf-8"))
+assert d["subject"] == "保留テスト件名" and d["body"] == "保留テスト本文", "本文が書き換わった"
+assert d["needs_approval"] is True, "needs_approval が書き換わった（append-only の規律）"
+PY
+[ "$?" = "0" ] && ok "★本文を編集しない（移すだけ・needs_approval も残す）" || ng "★本文を書き換えた"
+# 誰がいつ承認したかを別ファイルに残す
+if grep -q "M-20260901T000011-rally-dev-hhh" "$TMP/data/mailbox/approve.log" 2>/dev/null; then
+  ok "誰がいつ承認したかを approve.log に残す（本文を汚さずに追える）"
+else ng "承認の記録が残らない"; fi
+# 二重配達しない（2段で見る）
+out="$(run)"
+case "$out" in *"hold/ に見つかりません"*) ok "同じ id を二度承認しない（hold/ に無い）" ;;
+  *) ng "二度目の承認が通る: $out" ;; esac
+# ★同じ id が hold/ と new/ の両方にある形を作る★＝上の検査だけでは「すでに new/ にある」の
+#   関門に**到達しない**（hold/ から消えている時点で止まるため）。2026-11-23 の変異テストで
+#   実際にこの変異が素通りした。再投函・手で戻した等で両方に居ることは起こりうる。
+mkdir -p "$TMP/data/mailbox/hold"
+mkhold M-20260901T000011-rally-dev-hhh hp-loop-rally "2026-09-01T00:00:00+09:00"
+RUNARGS=(local-approve M-20260901T000011-rally-dev-hhh)
+out="$(run)"
+case "$out" in *"すでに new/ にあります"*) ok "★new/ に同じ id があれば配達しない（上書きで相手の便を消さない）" ;;
+  *) ng "★new/ の同じ id を上書きした: $out" ;; esac
+[ -f "$TMP/data/mailbox/hold/M-20260901T000011-rally-dev-hhh.json" ]   && ok "拒否したので hold/ に残っている（消えない）" || ng "拒否したのに hold/ から消えた"
+rm -f "$TMP/data/mailbox/hold/M-20260901T000011-rally-dev-hhh.json"
+
+echo "   id の扱い"
+RUNARGS=(local-approve 000012)
+out="$(run)"
+case "$out" in *"不正な id"*) ok "短縮形の id を拒否する（local-done と同じ規律）" ;;
+  *) ng "短縮形が通る: $out" ;; esac
+RUNARGS=(local-approve ../cur/M-20260923T000012-rally-dev-iii)
+out="$(run)"
+case "$out" in *"不正な id"*) ok "パストラバーサルを拒否する" ;; *) ng "../ が通る: $out" ;; esac
+RUNARGS=(local-approve)
+out="$(run)"
+case "$out" in *"id は必須"*) ok "id なしの承認を拒否する（まとめて承認させない）" ;;
+  *) ng "id なしで動く: $out" ;; esac
+RUNARGS=(local-approve M-20260923T000012-rally-dev-iii --nosuch)
+out="$(run)"
+case "$out" in *"不明なオプション"*) ok "知らないオプションを黙って無視しない" ;; *) ng "不明オプションを無視した: $out" ;; esac
+# 壊れたメッセージ
+printf '{ not json' > "$TMP/data/mailbox/hold/M-20260901T000013-rally-dev-jjj.json"
+RUNARGS=(local-approve M-20260901T000013-rally-dev-jjj)
+out="$(run)"
+case "$out" in *"壊れた"*) ok "壊れたメッセージは人に回す（黙って配達しない）" ;; *) ng "壊れたものを配達した: $out" ;; esac
+RUNARGS=(local-hold)
+out="$(run)"
+case "$out" in *'"unreadable"'*) ok "読めない便の数を申告する（黙って落とさない）" ;; *) ng "読めない便を黙って落とす" ;; esac
+rm -f "$TMP/data/mailbox/hold/M-20260901T000013-rally-dev-jjj.json"
+# hold/ が無い環境でも落ちない
+rm -rf "$TMP/data/mailbox/hold"
+out="$(run)"
+[ "$(printf '%s' "$out" | cnt)" = "0" ] && ok "hold/ が無ければ 0通と答える（例外で落ちない）" || ng "hold/ が無いと壊れる: $out"
+
+echo
 echo "合計: 合格 ${PASS} ／ 不合格 ${FAIL}"
 [ "$FAIL" -eq 0 ]

@@ -384,8 +384,101 @@ os.replace(src, dest)                                 # 本文は編集しない
 print(json.dumps({"ok": True, "id": mid, "moved_to": "cur"}, ensure_ascii=False))'
     ;;
 
+  local-hold|local-approve)
+    # ── hold/ の出口（O-060・社長ご決定「出口を作る（ゲートは残す）」・2026-11-23 実装）
+    #
+    # なぜ要るか：`needs_approval: true` の便は hold/ に入るが、**出口が実装されていなかった**
+    #   （HTTP の approve はスライス3以降で 501／ブラウザビューも未実装）。
+    #   実測 2026-11-23＝2通が **83日・61日** 滞留。うち1通は `rally-dev` → `hp-loop-rally` の
+    #   「4件 本番反映済み」の完了報告で、**解析ループは自分の提案が実装されたことを知らないまま**
+    #   61日 回っていた。ゲートは正しくても出口が無ければ、ゲートは単なる行き止まりになる。
+    #
+    # ★ゲートは残す★（ここが設計の要）
+    #   - **無人実行（MYAGENT_UNATTENDED=1）では物理的に拒否する**＝`hana-api.sh` の書き込み系と
+    #     同じ型。ルールの規約だけに頼らず、無人 claude -p からの暴発を塞ぐ。
+    #   - 承認は社長のご判断。有人セッションは**社長の明示のご指示があったときだけ**打つ
+    #     （[[rules/modes/mailbox.md]]「`hold/` → `new/` の承認は社長（admin）のみ」）。
+    #   - `local-hold`（引数なし）は**読むだけ**＝何が何日止まっているかを出す。承認とは別の口。
+    #   - 本文は編集しない（append-only）。移すだけ。誰がいつ承認したかは別ファイルに記録する。
+    #
+    # 使い方:
+    #   bash bin/mailbox.sh local-hold                 # hold/ の一覧（読むだけ・滞留日数つき）
+    #   bash bin/mailbox.sh local-approve <完全なid>   # hold/ → new/（社長のご指示のときだけ）
+    if [ "${MYAGENT_UNATTENDED:-}" = "1" ] && [ "$cmd" = "local-approve" ]; then
+      die "local-approve: 無人実行では承認できません（hold/ → new/ の承認は社長のご判断です）。有人セッションで社長のご指示を得てから打ってください"
+    fi
+    mid=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --) shift; break ;;
+        -*) die "$cmd: 不明なオプション: $1" ;;
+        *)  [ -n "$mid" ] && die "$cmd: 引数が多すぎます: $1"; mid="$1"; shift ;;
+      esac
+    done
+    [ "$cmd" = "local-approve" ] && { [ -n "$mid" ] || die "local-approve <id> の id は必須です（短縮形は使えません＝完全な id）"; }
+    MB_CMD="$cmd" MB_ID="$mid" MB_ROOT="$ROOT_DIR" python3 -c '
+import datetime, glob, json, os, re, sys
+ID   = re.compile(r"^M-[A-Za-z0-9_-]{1,120}$")
+root = os.environ["MB_ROOT"]
+holdd = os.path.realpath(os.path.join(root, "data/mailbox/hold"))
+newd  = os.path.realpath(os.path.join(root, "data/mailbox/new"))
+if not os.path.isdir(holdd):
+    print(json.dumps({"ok": True, "count": 0, "messages": [],
+                      "note": "hold/ がありません（承認待ちは0通）"}, ensure_ascii=False, indent=2))
+    sys.exit(0)
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as f: return json.load(f)
+    except Exception: return None
+
+def age(d):
+    try: return (datetime.date.today() - datetime.date.fromisoformat(str(d.get("ts"))[:10])).days
+    except Exception: return None
+
+if os.environ["MB_CMD"] == "local-hold":
+    msgs, unreadable = [], 0
+    for path in sorted(glob.glob(os.path.join(holdd, "*.json"))):
+        d = load(path)
+        if d is None: unreadable += 1; continue      # 黙って落とさない
+        msgs.append({"id": d.get("id") or os.path.basename(path)[:-5],
+                     "from": d.get("from"), "to": d.get("to"), "type": d.get("type"),
+                     "ts": d.get("ts"), "held_days": age(d), "subject": d.get("subject")})
+    msgs.sort(key=lambda m: (-(m["held_days"] or 0), str(m["id"])))
+    out = {"ok": True, "count": len(msgs), "messages": msgs,
+           "how_to_approve": "bash bin/mailbox.sh local-approve <id>（社長のご指示のときだけ）"}
+    if unreadable: out["unreadable"] = unreadable
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    sys.exit(0)
+
+mid = os.environ["MB_ID"]
+if not ID.match(mid): sys.exit("local-approve: 不正な id: %r（完全な id が必要です）" % mid)
+src = os.path.join(holdd, mid + ".json")
+if os.path.realpath(os.path.dirname(src)) != holdd: sys.exit("local-approve: 不正な参照元")
+if not os.path.exists(src): sys.exit("local-approve: hold/ に見つかりません: %s" % mid)
+d = load(src)
+if d is None: sys.exit("local-approve: 壊れたメッセージです（人が見てください）: %s" % mid)
+if not os.path.isdir(newd): os.makedirs(newd, exist_ok=True)
+dest = os.path.join(newd, mid + ".json")
+if os.path.realpath(os.path.dirname(dest)) != newd: sys.exit("local-approve: 不正な格納先")
+if os.path.exists(dest): sys.exit("local-approve: すでに new/ にあります（二重に配達しません）: %s" % mid)
+os.replace(src, dest)                                 # 本文は編集しない・履歴を消さない
+# ★誰がいつ承認したかを残す★ 本文を書き換えない（append-only）ので別ファイルに1行。
+#   移動のあとに書く＝ログだけ残って配達されていない形を作らない。
+try:
+    with open(os.path.join(root, "data/mailbox/approve.log"), "a", encoding="utf-8") as fh:
+        fh.write("%s\t%s\tfrom=%s\tto=%s\theld_days=%s\n"
+                 % (datetime.datetime.now().isoformat(timespec="seconds"), mid,
+                    d.get("from"), d.get("to"), age(d)))
+except Exception as e:
+    print("  ⚠️ 承認の記録を残せませんでした（配達は済んでいます）: %s" % e, file=sys.stderr)
+print(json.dumps({"ok": True, "id": mid, "moved_to": "new",
+                  "to": d.get("to"), "held_days": age(d)}, ensure_ascii=False))'
+    ;;
+
   approve)
-    echo "（approve はスライス3以降。現在サーバは 501 を返します）" >&2
+    echo "（HTTP の approve はスライス3以降。現在サーバは 501 を返します）" >&2
+    echo "（同一VPS内なら出口があります＝bash bin/mailbox.sh local-hold / local-approve <id>）" >&2
     exit 2
     ;;
 
