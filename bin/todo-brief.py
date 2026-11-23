@@ -758,8 +758,13 @@ def cmd_overdue(a):
         for i in gone:
             t = alive.get(i)
             (gone_done if (t and t.get("completed_at")) else gone_other).append(i)
+    # ★今日この一覧に新しく入ったもの★＝前回の控えに無い ID。
+    #   これが「社長が今日動くべき件」のいちばん強い信号＝約束の日を**今日初めて**過ぎた、
+    #   または今日が期日の件。古い70件に混ぜると信号が消える（それが本件の実害の構造）。
+    new_in = [r["id"] for r in rows if prev_ids and r["id"] not in prev_ids]
     out = {
         "as_of": str(ref), "assignee": a.assignee, "count": len(rows),
+        "new_in": new_in,
         "note": ("期日が今日以前の未完了ぶんの**全件**。省略・並べ替えをしません"
                  "（並びは超過日数→ID）。絞り込みの引数は持ちません＝朝の正を1つにするため"),
         "previous": {"as_of": prev.get("as_of"), "count": len(prev_ids),
@@ -768,12 +773,59 @@ def cmd_overdue(a):
         "gone_not_completed": gone_other,
         "items": rows,
     }
-    if a.text or a.mask:
+    if a.signal:
+        print(render_signal(out))
+    elif a.text or a.mask:
         print(render_overdue(out, mask=a.mask))
     else:
         print(json.dumps(out, ensure_ascii=False, indent=1))
     if a.record:
         _save_snapshot({"as_of": str(ref), "ids": now_ids})
+
+
+AGE_BUCKETS = ((1, 7, "1〜7日"), (8, 30, "8〜30日"), (31, 10 ** 6, "31日以上"))
+
+
+def render_signal(out):
+    """Slack 用＝**何をすべきかの信号**だけを出す（2026-11-23 社長ご指示）。
+
+    ★「全件を省略せず出す」は受信箱・画面の役目★ Slack に 78行を流すと、そのうち
+      70行は何ヶ月も前のものなので**信号が消える**（並べても読まれない＝本件の実害の構造）。
+      Slack では「今日動くべきもの」だけを名指しし、残りは件数で示して全件の取り方を書く。
+    ★それでも選ぶのは機械★＝名指しの条件は日付と前回の控えだけで決まる（AI は選ばない）。
+      ①今日が期日 ②今日この一覧に入った ③未完了のまま消えた の3つは**全件名指し**する。
+    """
+    def line(r):
+        return "　• #" + str(r["id"]) + "　" + r["content"] + "（期日 " + str(r["due"]) + "）"
+
+    by_id = {r["id"]: r for r in out["items"]}
+    today_due = [r for r in out["items"] if r["overdue_days"] == 0]
+    newly = [by_id[i] for i in out["new_in"] if i in by_id and by_id[i]["overdue_days"] > 0]
+    lines = ["【朝の期日シグナル】" + out["as_of"]]
+    if today_due:
+        lines.append("🔴 今日が期日（今日動かないと約束を破ります）：" + str(len(today_due)) + "件")
+        lines += [line(r) for r in today_due]
+    if newly:
+        lines.append("🟠 今日から期日を過ぎました：" + str(len(newly)) + "件")
+        lines += [line(r) for r in newly]
+    if out["gone_not_completed"]:
+        lines.append("⚠️ 前回あって今回いない（完了ではありません）："
+                     + " ".join("#" + str(i) for i in out["gone_not_completed"])
+                     + "　期日が動いた／担当が変わった／消えた＝確かめてください")
+    if not (today_due or newly or out["gone_not_completed"]):
+        lines.append("🟢 今日あらたに動くものはありません（新しく期日を過ぎた件・今日が期日の件なし）")
+    # 残りは件数だけ（古い滞留は棚卸しの話＝今日のアクションではない）
+    buckets = []
+    for lo, hi, label in AGE_BUCKETS:
+        n = len([r for r in out["items"] if lo <= r["overdue_days"] <= hi])
+        if n:
+            buckets.append(label + " " + str(n) + "件")
+    lines.append("📦 滞留：" + ("／".join(buckets) if buckets else "なし")
+                 + "（期日を過ぎた合計 " + str(len(out["items"]) - len(today_due)) + "件）")
+    if out["gone_completed"]:
+        lines.append("✅ 片づいた：" + " ".join("#" + str(i) for i in out["gone_completed"]))
+    lines.append("→ 全件は dev で `python3 bin/todo-brief.py overdue --text`")
+    return "\n".join(lines)
 
 
 def render_overdue(out, mask=False):
@@ -1029,6 +1081,8 @@ def main():
         if name == "overdue":
             # ★絞り込みの引数は置かない★＝絞れる口があると絞った版が朝の正になる
             q.add_argument("--text", action="store_true", help="人が読む形で出す")
+            q.add_argument("--signal", action="store_true",
+                           help="Slack 用＝今日動くべきものだけ名指し・残りは件数")
             q.add_argument("--mask", action="store_true",
                            help="題名を出さない（Slack 用・顧客名を外へ出さないため）")
             q.add_argument("--record", action="store_true",

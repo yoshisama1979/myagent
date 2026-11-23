@@ -1038,6 +1038,49 @@ print(d['gone_completed'], d['gone_not_completed'])" > "$T/ov2.txt" 2>&1
 tb 2026-08-24 overdue --text | grep -q "未完了のまま消えた" \
   && ok "★未完了のまま消えた件を名指しする" || ng "消えた件を名指ししない" ""
 
+# ★Slack 用の信号（2026-11-23 社長ご指示「私が何をすべきかのシグナルを出してほしい」）
+#   78件を並べると70件が古い滞留＝信号が消える。名指しは日付と控えだけで決まる（AI は選ばない）。
+setj "$OV" "$OV"
+rm -f "$T/snapshot.json"
+sg=$(tb 2026-08-24 overdue --signal)
+printf '%s' "$sg" | grep -q "今日が期日" \
+  && ok "★今日が期日の件を名指しする（今日動かないと約束を破る）" || ng "今日が期日の件を名指ししない" "$sg"
+printf '%s' "$sg" | grep -q "#12" \
+  && ok "★その ID と題名を出す（社長だけが見るチャンネル）" || ng "今日が期日の ID が出ない" "$sg"
+printf '%s' "$sg" | grep -q "いちばん古いが ID は大" \
+  && ng "★古い滞留を名指しした（信号が埋もれる）" "$sg" || ok "★古い滞留は名指ししない（件数だけ）"
+printf '%s' "$sg" | grep -q "31日以上" \
+  && ok "★滞留は年代ごとの件数で示す（棚卸しの話と今日の話を分ける）" || ng "滞留の件数が出ない" "$sg"
+printf '%s' "$sg" | grep -q "overdue --text" \
+  && ok "全件の取り方を書く（省略したことを隠さない）" || ng "全件の導線が無い" "$sg"
+# 控えが無い初回は「今日から過ぎた」を鳴らさない（全件が新規扱いになって毎朝全部鳴る形を防ぐ）
+printf '%s' "$sg" | grep -q "今日から期日を過ぎました" \
+  && ng "★初回に全件を『今日から』として鳴らした" "$sg" || ok "★控えが無い初回は『今日から過ぎた』を鳴らさない"
+
+# ★今日あらたに期日を過ぎた件＝控えに無い ID を名指しする
+tb 2026-08-24 overdue --record >/dev/null        # #10 #11 #12 #99 を控える
+OV3=$(python3 -c "
+import json,sys
+a=json.loads(sys.argv[1])
+a.append({'id':50,'assignee_user_id':None,'due_date':'2026-08-23','updated_at':'2026-08-01','content':'今日から超過','work_id':9})
+print(json.dumps(a))" "$OV")
+setj "$OV3" "$OV3"
+sg2=$(tb 2026-08-24 overdue --signal)
+printf '%s' "$sg2" | grep -q "今日から期日を過ぎました" \
+  && ok "★今日から期日を過ぎた件を名指しする（催促が来る前に手を打てる）" || ng "今日から超過の件を名指ししない" "$sg2"
+printf '%s' "$sg2" | grep -q "#50" \
+  && ok "その ID を出す" || ng "新規入りの ID が出ない" "$sg2"
+printf '%s' "$sg2" | grep -q "#99" \
+  && ng "★控えにある古い件を『今日から』に混ぜた" "$sg2" || ok "★控えにある件は『今日から』に混ぜない"
+
+# ★動くものが無い日は、鳴らさないが黙らない
+OV4='[{"id":60,"assignee_user_id":null,"due_date":"2026-08-01","updated_at":"2026-08-01","content":"古いだけ","work_id":9}]'
+setj "$OV4" "$OV4"
+tb 2026-08-24 overdue --record >/dev/null
+sg3=$(tb 2026-08-24 overdue --signal)
+printf '%s' "$sg3" | grep -q "今日あらたに動くものはありません" \
+  && ok "★動くものが無い日はそう言う（黙らない・鳴らさない）" || ng "何も無い日の言い方が無い" "$sg3"
+
 # ★控えが壊れていても一覧は出す（黙って止まらない）
 printf 'これはJSONではない' > "$T/snapshot.json"
 o3=$(tb 2026-08-24 overdue --text)
@@ -1045,6 +1088,64 @@ printf '%s' "$o3" | grep -q "^#" \
   && ok "★控えが壊れていても一覧は出す" || ng "控えが壊れると一覧が出ない" "$o3"
 printf '%s' "$o3" | grep -q "前回の控えが読めません" \
   && ok "★控えが読めないことは言う（差分が無いのを黙らない）" || ng "控えの異常を黙っている" "$o3"
+
+echo
+echo "=== cron の入口（bin/todo-signal-tick.sh）＝AI を通さず Slack へ ==="
+TICK="$PROJ/bin/todo-signal-tick.sh"
+if [ -x "$TICK" ]; then ok "入口がある・実行できる"; else ng "入口が無い／実行できない" "$TICK"; fi
+TS="$(cat "$TICK" 2>/dev/null)"
+case "$TS" in *"overdue --signal"*) ok "信号の形で出す（全件の羅列を流さない）";; *) ng "--signal を使っていない" "";; esac
+case "$TS" in *"slack.sh"*) ok "Slack へ流す";; *) ng "Slack へ流していない" "";; esac
+# ★注記の中の「claude」に反応しないよう、コメント行を外してから見る
+if grep -v '^[[:space:]]*#' "$TICK" | grep -q 'claude'; then
+  ng "★claude を起動している（AI が並べ替え・省略できてしまう）" "$(grep -v '^[[:space:]]*#' "$TICK" | grep -n claude)"
+else
+  ok "★claude を起動しない（AI を通さないのがこの入口の要点）"
+fi
+
+# ★送信に成功したときだけ控えを更新する★（失敗した日に控えを進めると、その日の
+#   「今日から期日を過ぎた件」が翌日は『前からあった件』に化けて二度と鳴らない）
+T2=$(mktemp -d); mkdir -p "$T2/bin" "$T2/data/todo-manager"
+cp "$TICK" "$T2/bin/"
+cat > "$T2/bin/todo-brief.py" <<'STUB'
+import sys
+if "--record" in sys.argv:
+    open(__file__.replace("bin/todo-brief.py", "data/todo-manager/recorded"), "w").write("1")
+else:
+    print("【朝の期日シグナル】偽の本文")
+STUB
+mkslack() {  # $1=終了コード
+  printf '#!/bin/bash
+cat > /dev/null
+exit %s
+' "$1" > "$T2/bin/slack.sh"
+  chmod +x "$T2/bin/slack.sh"
+}
+mkslack 0
+rm -f "$T2/data/todo-manager/recorded"
+bash "$T2/bin/todo-signal-tick.sh" >/dev/null 2>&1
+[ -f "$T2/data/todo-manager/recorded" ] && ok "送れた日は控えを更新する" || ng "送れたのに控えを更新しない" ""
+mkslack 1
+rm -f "$T2/data/todo-manager/recorded"
+bash "$T2/bin/todo-signal-tick.sh" >/dev/null 2>&1
+[ -f "$T2/data/todo-manager/recorded" ] \
+  && ng "★送れなかった日に控えを更新した（その日の信号が二度と鳴らなくなる）" "" \
+  || ok "★送れなかった日は控えを更新しない（明日もう一度同じ信号が出る）"
+grep -q "送れませんでした" "$T2/data/todo-manager/signal.log" \
+  && ok "送れなかったことをログに残す" || ng "送信失敗を黙っている" "$(cat "$T2/data/todo-manager/signal.log" 2>/dev/null)"
+# ★--dry-run は送らない・控えも更新しない
+mkslack 0
+rm -f "$T2/data/todo-manager/recorded"
+bash "$T2/bin/todo-signal-tick.sh" --dry-run >/dev/null 2>&1
+[ -f "$T2/data/todo-manager/recorded" ] && ng "★--dry-run で控えを更新した" "" || ok "★--dry-run は控えを更新しない"
+# ★ログは inode を替えずに切り詰める（cron が >> で開いている fd を生かす）
+head -c 300000 /dev/zero | tr '\0' 'x' > "$T2/data/todo-manager/signal.log"
+ino1=$(stat -c %i "$T2/data/todo-manager/signal.log")
+bash "$T2/bin/todo-signal-tick.sh" >/dev/null 2>&1
+ino2=$(stat -c %i "$T2/data/todo-manager/signal.log")
+[ "$ino1" = "$ino2" ] && ok "★ログの切り詰めで inode を替えない（cron の出力が消えない）" || ng "★inode が替わった" "$ino1 → $ino2"
+[ "$(stat -c %s "$T2/data/todo-manager/signal.log")" -lt 262144 ] && ok "ログを切り詰める" || ng "ログが切り詰められない" ""
+rm -rf "$T2"
 
 echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"
