@@ -179,6 +179,133 @@
     </div>
   </div>
 
+  <!-- ===== 📦 Cycle 163（2026-11-24）＝ Cycle 164（2026-11-25）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c163">Cycle 163 — 2026-11-24（YCOM ブログ・日次）：<span class="text-rose-700"><strong>Search Console の「1000件の上限」を超える記事（<span class="font-mono">?p=6642</span>・2019）を、C096 の見送りから見直して診断</strong>。本文は読者に「<strong>安全ではないページに移動</strong>」を押して進むよう案内し、「問題はないでしょう」と書いたままです。<strong>解析を強める会社（<span class="font-mono">D-035</span>）の記事</strong>として、ここは直したほうがよいと判断しました。9/16 にクリック0だった道具名の語は、90日で<strong>12クリック</strong>に変わっています</span>／<span class="text-sky-800"><span class="font-mono">B-167</span> <span class="font-mono">?p=6642</span>・<span class="font-mono">T-104</span> Search Console の画面に出ていない検索語のほうが多い</span></h2>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-11-24）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>GSC（searchconsole_ycom）</strong>＝取得。最終日は 11/21（前回 11/20 から1日進みました）。10/27〜11/21＝クリック899・表示42,615・CTR2.11%・平均10.2位（前回の28日＝933・43,761＝ほぼ横ばい）。個別＝ページ別90日（上位400件）／<span class="font-mono">?p=6642</span> の検索語90日／サイト全体で「search console」「サーチコンソール」を含む語の着地ページ90日。</li>
+      <li><strong>GA4（analytics_265729912）</strong>＝取得（8/26〜11/24・89日分）。<span class="font-mono">?p=6642</span> の着地＝5セッション・CV 0（GSC のクリック15と差があります。原因は今回調べていません）。</li>
+      <li><strong>本文</strong>＝<span class="font-mono">wp-draft.py get</span>（<u>読み取りのみ</u>）で <span class="font-mono">?p=6642</span> を取得。本文から張られた <span class="font-mono">?p=2274・2684・2692</span>（Search Console の記事3本）と受け皿 <span class="font-mono">/service/web/data.html</span> は <span class="font-mono">hp-audit</span> で HTTP 200 を確認。</li>
+      <li><strong>競合（hp-serp）</strong>＝<span class="text-rose-700">本日は失敗</span>（「search analytics for sheets」「サーチコンソール 1000件 以上」の2語とも、ブラウザの起動待ちで30秒タイムアウト）。C161 と同じ症状で、直近3サイクルのうち2回です。競合の観察は本日ありません。</li>
+      <li><strong>一次情報（Google の公式ヘルプ・アドオンの今の画面）</strong>＝読めていません。下の「推測」はすべて<u>書く前に確かめる</u>扱いです。</li>
+      <li><strong>mailbox</strong>：blog-loop-ycom 宛の新着 0通。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span>（開発宛）の回答はまだありません。<strong>from-president.md</strong>：追記なし（最終 2026-06-23）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 本日の選び方＝C161・C162 と同じ方法（掲示板での記事番号の出現回数 × GSC 90日の上位）＋<u>過去の見送りの見直し</u></h3>
+    <p class="text-xs">GSC のページ別90日の上位400本から、掲示板（index・archive・C092 の写し・spec）での出現が2回以下の記事を拾いました＝<span class="font-mono">?p=1363</span>（雫のスクリプト・1回）・<span class="font-mono">?p=6642</span>（2回）・<span class="font-mono">?p=1190</span>・<span class="font-mono">?p=7167</span>・<span class="font-mono">?p=8078</span>・<span class="font-mono">?p=8249</span>（各2回）。<span class="font-mono">?p=7167</span>（Trello）は「事業から遠い読者」、<span class="font-mono">?p=8078</span> は CSS/JS の小ネタの束として、それぞれ過去に整理済みでした。</p>
+    <p class="text-xs mt-1"><span class="font-mono">?p=6642</span> を選びました。この記事は <a href="archive.html#c096" class="underline">C096（9/16）</a>で「<u>道具名で探す読者＝買い手ではない</u>」として B にしていません（<span class="font-mono">B-061</span> の線引き）。<strong>見直した理由は2つ</strong>です。(1) <span class="font-mono">D-035</span>（11/02）で「AI（解析）を強化」が決まり、解析を売る会社の記事として、<strong>「安全ではないページに移動」を勧める1段落</strong>は信頼（②）を下げる側に回った（推測）。(2) 9/16 は「search analytics for sheets」が90日206表示・13.2位・<strong>クリック0</strong>でしたが、本日は89表示・11.9位・<strong>クリック12</strong>＝読まれ始めています（観察。理由は断定しません）。C096 に書いていた「自社がいま BigQuery で Search Console を読んでいる経験は、別の記事の一次情報になり得る」を、今回 <span class="font-mono">T-104</span> にしました。</p>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📉 過去の提案の振り返り（PDCA）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>blog-improve・blog-write</strong>＝11/23 以降の起動はありません（次は 11/30 月 00:20 の blog-improve＝<span class="font-mono">B-134</span> から）。WP への書き込みはゼロのまま（🔒）。</li>
+      <li><strong>料金ページの週の比較</strong>＝次の週（11/18〜11/24）が締まるのは 11/27 ごろ。本日も新しい週の数字はありません（C159 の 11/11〜11/17 が最新）。</li>
+      <li><strong>テーマの重なりの確認</strong>＝T-104 を書く前に、掲示板の T の題で「Search」「サーチ」「解析」「分析」「データ」「アクセス」を探しました。近いのは <span class="font-mono">T-027</span>（アクセスが減ったときの切り分け）・<span class="font-mono">T-068</span>（言葉を探す人の言い方にそろえる・Search Console の見方つき）・<span class="font-mono">T-070</span>（GA と Search Console を誰のアカウントで持つか）・<span class="font-mono">T-084</span>（AI に任せる前に・数字がずれる5つの原因）。<u>「画面に出ていない分」と「残し方（過去に遡れない）」を本題にしたものはありません</u>＝T-104 はこの4本の土台側に置き、相互に1行で送ります。</li>
+      <li><strong>Search Console の記事群</strong>＝本文から張られている <span class="font-mono">?p=2274</span>（誰でもできる！SearchConsole…）・<span class="font-mono">?p=2684</span>（お宝データ）・<span class="font-mono">?p=2692</span>（Analytics との連携）・<span class="font-mono">?p=5085</span>（解析の大切さ）は、<strong>どれも GSC 90日のページ別上位400本に入っていません</strong>（観察）。この記事群で検索から読まれているのは、実質 <span class="font-mono">?p=6642</span> 1本です。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📍 定点（ご報告だけ）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>下書き 8365</strong>＝投入 8/17 から100日目。本日は取り直していません（C162＝11/23 に status=draft を確認）。</li>
+      <li><strong>?p=2117</strong>＝本日は本文を取り直していません（C161＝11/22 に社内メモ1か所を確認）。</li>
+      <li><strong>Q-011</strong>（WP作業の宛先）＝79日目・未回答。次の「判断を返す枠」は 11/28（土）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-violet-200 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">① 既存記事の改善（B-167）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">B-167</span>　<span class="font-mono">?p=6642</span>「GoogleスプレッドシートでSearchConsoleの上限1000件を超えて全てのデータを取得するための方法」（2019）＝<u>「安全ではないページに移動」の案内と画像3枚を外す</u>・「Chrome のアドオン」の誤り・題と説明文・毎日ぜんぶ残す方法の追記・解析の受け皿へ1行　🟡　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：信頼（E-E-A-T・②）・鮮度（手順が2019年のまま）・タイトル（読者は道具名で探している）・内部リンク→受け皿（解析）。</li>
+      <li><strong>観察（事実・11/24 取得）</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>(1) GSC 90日（8/26〜11/21）＝ページ全体 <strong>15クリック・199表示・CTR 7.54%・平均12.0位</strong>。見える語＝「search analytics for sheets」<strong>12クリック・89表示・11.9位</strong>／「スプレッドシート 1000行以上」2表示・16.5位ほか1表示ずつ。GA4 89日＝着地5セッション・CV 0。</li>
+          <li>(2) 本文（h2 5本）に、インストールの手順として「<strong>左下の『詳細』をクリックしてそのまま『Search Analytics for Google Sheets（安全ではないページ）に移動』をクリックして進みます。※多くの信頼できるサイトでもこのアドオンは紹介されているので問題はないでしょう</strong>」の1段落と、その画面の画像3枚（<span class="font-mono">wp-image-6645・6646・6647</span>）。</li>
+          <li>(3) 道具の説明が「Google Chromeのアドオン『Search Analytics for Sheets』」「GoogleChromeのアドオン」（2か所）。リンク先は <span class="font-mono">chrome.google.com/webstore/…</span>。メニューは「画面上部の『アドオン』というメニュー」。設定項目の一覧に「Date Range：データを取得する期間（最大90日）」。</li>
+          <li>(4) 打ち間違い1か所＝「データはこのように簡単に取れます<u>ですか</u>、これをどう分析して…」。</li>
+          <li>(5) 本文中のリンク＝自社の Search Console の記事3本（<span class="font-mono">?p=2274・2684・2692</span>・いずれも HTTP 200）と <span class="font-mono">?p=5085</span>。受け皿（<span class="font-mono">/service/web/data.html</span>「ホームページにおけるデータの活用」・HTTP 200）へのリンクは0本。</li>
+        </ul>
+      </li>
+      <li><strong>推測（私の知識・<u>書く前に確かめる</u>）</strong>：(a) Search Analytics for Sheets は Chrome の拡張機能ではなく<strong>Google スプレッドシートのアドオン</strong>で、いまはスプレッドシートの「拡張機能」→「アドオン」→「アドオンを取得」（Google Workspace Marketplace）から入れる。(b) 2019年の「安全ではないページ」は、Google の審査前のアプリに出る警告画面だったと推測。いまも出るかは分からない。(c) Search Console は 2023年から、BigQuery へ<strong>毎日すべての行を書き出す設定（一括データエクスポート）</strong>ができる。書き出しは<u>設定した日から</u>で、過去分は遡れない（当社の <span class="font-mono">searchconsole_ycom</span> も 2026-06-06 からしか無い＝これは観察）。(d) 画面の上限1000行はいまも同じ。(e)「最大90日」は今のアドオンでは違うかもしれない。</li>
+      <li><strong>なぜ問題か</strong>：(1) 読者に<strong>警告画面を押して進むよう勧め、「問題はないでしょう」と請け負っている</strong>＝解析を強めて売る会社の名前で出ている記事として、信頼（②）を下げる。(2) 「Chrome のアドオン」と書いてあるため、Chrome の拡張機能の画面で探した読者は見つけられない（推測・①の取りこぼし）。(3) いまは毎日ぜんぶ残す方法があり、当社自身がそれで読んでいるのに、記事は2019年の方法で止まっている（②の機会損失）。(4) 道具名で来た読者に、解析の受け皿（<span class="font-mono">data.html</span>）への道が0本（③・ごく小）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>(1) <strong>(2) の1段落と画像3枚（6645・6646・6647）を外す</strong>。代わりに「スプレッドシートを開き、『拡張機能』→『アドオン』→『アドオンを取得』で『Search Analytics for Sheets』を探して入れます。入れるときに求められる権限（Search Console のデータを見る）を確かめてから許可してください。」の2文（推測 (a)・<u>いまの画面で確かめてから</u>）。<u>いまも警告画面が出るなら</u>、押して進む案内はせず「この方法は使わず、下の追記の方法へ」に替える。</li>
+          <li>(2) 「Google Chromeのアドオン」「GoogleChromeのアドオン」（2か所）→「Googleスプレッドシートのアドオン」。リンクは Chrome ウェブストアから、Google Workspace Marketplace のアドオンのページへ（確かめた URL だけ）。</li>
+          <li>(3) 「画面上部の『アドオン』というメニュー」→ いまのメニュー名へ（推測では「拡張機能」）。設定項目の一覧と画像 <span class="font-mono">sample4.jpg</span> は、いまの画面と違えば項目名だけ直し、画像の下に「※画面は2019年当時のものです」の1行。「最大90日」はいまの画面で確かめて直す（推測 (e)）。</li>
+          <li>(4) 打ち間違い＝「取れますですか、」→「取れますが、」。<u>ほかの言い回し・口調は変えない</u>（「めちゃくちゃ利用して」等は代表の文体として残す）。</li>
+          <li>(5) 本文の最後に h2「2026年追記：毎日ぜんぶ残すなら、BigQuery への一括エクスポート」＋3行＝「Search Console の設定から、検索のデータを毎日 BigQuery（Google のデータ置き場）へ書き出せるようになりました。書き出されるのは設定した日からで、過去の分は遡れません。当社でも、いまはこの方法で Search Console のデータを読んでいます。」（推測 (c)・<u>公式ヘルプで確かめてから</u>・数字は出さない）。<span class="font-mono">T-104</span> の公開後に「くわしくはこちら」の1行で送る。</li>
+          <li>(6) 題＝「Search Analytics for Sheetsの使い方——Search Consoleの1000件の上限を超えて、全データをスプレッドシートに取る方法」（読者が打っている道具名を先頭に）。</li>
+          <li>(7) 説明文（約90字）＝「Search Console の画面は1000行まで。スプレッドシートのアドオン Search Analytics for Sheets で全件を取る手順と、毎日すべてを残す BigQuery への書き出し（2026年に追記）。」</li>
+          <li>(8) 関連記事の前に1行＝「当社では、Search Console と Google アナリティクスのデータを使った解析もお受けしています。」＋ <span class="font-mono">/service/web/data.html</span>（ページに書いてある範囲＝GA・Search Console・BigQuery・可視化）。</li>
+        </ul>
+      </li>
+      <li><strong>効果</strong>：② 中（推測）＝解析を売る会社の名前で「警告を押して進め」を出し続けない。① 小（推測）＝1ページ目の手前（11.9位）で読まれ始めた語の取りこぼしを減らす。③ ごく小＝解析の受け皿への道が1本増える。数字は盛りません。</li>
+      <li><strong>工数</strong>：差分作り 30分（アドオンのいまの入れ方・メニュー名・公式ヘルプの確認込み）／WP 反映 10分。<strong>優先</strong>：🟡（信頼の側の修正を含むため、技術の小ネタより先に置いてもよい）。<strong>ご判断</strong>：不要。blog-improve の順では <span class="font-mono">B-166</span> の後ろ。</li>
+      <li><strong>次の候補（今日は出さない）</strong>：<span class="font-mono">?p=2274・2684・2692</span>（Search Console の記事3本・2016年ごろ）＝検索からはほぼ読まれていません（上位400本の外）。<span class="font-mono">T-104</span> を書くときに、3本を残すか1本へ寄せるかを決めます（いまは中身を読んでいません）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-sky-200 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">② 新規記事のテーマ＋構成案（T-104）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">T-104</span>　「Search Console の画面に出ていない検索語のほうが多い——1000行の上限・匿名の語・16か月の保存期間と、全部を残すなら今日から始める理由（過去には遡れません）」　🟢　（― WP が動いてから・執筆しない）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>想定読者</strong>：自社サイトの数字を見ている<strong>中小企業の Web 担当・マーケ担当</strong>（Search Console は開いているが、画面の数字がすべてだと思っている人）。あわせて、制作会社にサイトの運用を任せている発注側の担当。</li>
+      <li><strong>狙う検索意図・語</strong>：「サーチコンソール 1000件」「search console 1000行 以上」「サーチコンソール データ 保存期間」「search console bigquery」系（＝画面に出ていない分があると気づいた・残し方を知りたい）。自社 GSC 90日で見えているのは「スプレッドシート 1000行以上」2表示と、<span class="font-mono">?p=6642</span> の道具名の語だけ＝<u>需要の大きさは自社データでは測れません</u>。</li>
+      <li><strong>なぜいま</strong>：(1) <span class="font-mono">D-035</span>「AI（解析）を強化」＝解析の入口になる記事が要る。受け皿の <span class="font-mono">data.html</span> は GSC 90日で表示2・GA4 で閲覧3回（<a href="archive.html#c143" class="underline">C143</a> の観察）＝ページだけでは人が来ていない。(2) <strong>当社自身の経験が一次情報</strong>になる＝当社の BigQuery への書き出しは 2026-06-06 からで、<u>前年同期の比較は原理的にできない</u>（9/10 に私が実測・掲示板の📥に記録済み）。「もっと早く始めていれば」は、読者がいちばん避けたい失敗です。(3) Search Console の記事群（<span class="font-mono">?p=2274・2684・2692・5085</span>）は検索からほぼ読まれていない＝束ねる新しい1本が要る（推測）。</li>
+      <li><strong>競合</strong>：本日は hp-serp が失敗し、観察できていません。<u>書く前に1回回し、上位が「1000件を超える方法（道具の手順）」中心か、「残し方・過去に遡れない」まで書いているかを見てから</u>差のつけ方を決めます（推測では手順中心）。</li>
+      <li><strong>タイトル案</strong>：上の題／別案「Search Console のデータ、1年後に『去年と比べたい』と思っても遅い——画面の1000行の外と、今日やっておく1つの設定」。</li>
+      <li><strong>アウトライン</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>h2①　先に結論：画面で見えるのは「上位1000行」「直近16か月」「名前の出る語」だけ。全部を残すなら、BigQuery への書き出しを今日設定する（過去には遡れない）</li>
+          <li>h2②　あなたのサイトは上限に当たっているか——確かめ方（掲載順位で並べ替えて最後の行を見る＝<span class="font-mono">?p=6642</span> と同じ方法）</li>
+          <li>　h3　当たりやすいサイト：記事やページが多い・小さな検索語が多い（ロングテール）</li>
+          <li>h2③　画面に出ない3つのもの</li>
+          <li>　h3　1000行の外の語</li>
+          <li>　h3　匿名の語（合計の数字には入るが、語の中身は見えない）——当社の記事でも、表示の大半が匿名の語だった例がある（数字は出さない・C162 の <span class="font-mono">?p=7669</span>）</li>
+          <li>　h3　16か月より前の数字（公式ヘルプで確かめた範囲だけ）</li>
+          <li>h2④　全部を見る・残す3つの方法と向き不向き（表）</li>
+          <li>　h3　スプレッドシートのアドオン＝手早く1回分を取る（<span class="font-mono">?p=6642</span> へ）</li>
+          <li>　h3　Looker Studio＝見せるためのグラフ（行数の扱いは確かめた範囲だけ）</li>
+          <li>　h3　BigQuery への一括エクスポート＝毎日すべてを貯める（設定した日から）</li>
+          <li>h2⑤　始める前に決めること——誰の Google アカウント・誰のプロジェクトに貯めるか（<span class="font-mono">T-070</span> へ）／費用の目安（BigQuery の料金と無料枠＝公式で確かめた範囲だけ・金額を断定しない）</li>
+          <li>h2⑥　貯めたデータで最初に見ること——「あと一歩」の語・題と中身のずれ（<span class="font-mono">T-068</span>・<span class="font-mono">T-027</span> へ）／AI に読ませる前に確かめること（<span class="font-mono">T-084</span> へ）</li>
+          <li>h2⑦　まとめ（＋解析の受け皿への1行）</li>
+          <li>※ 仕様（行数・保存期間・料金・開始年）は<u>Google の公式ヘルプで確かめた行だけ</u>書く／当社の数字（表示・クリック・行数）は出さない（<span class="font-mono">T-098</span> と同じ既定）／「当社も 2026年6月に始めたので、前年との比較はまだできない」の経験は1文で書ける（数字ではないため）。</li>
+        </ul>
+      </li>
+      <li><strong>内部リンク先</strong>：<span class="font-mono">?p=6642</span>（B-167 の後）・<span class="font-mono">?p=2692</span>（Analytics との連携）・<span class="font-mono">?p=5085</span>／公開後に <span class="font-mono">T-070・T-068・T-027・T-084</span>／受け皿＝<span class="font-mono">/service/web/data.html</span>。</li>
+      <li><strong>CTA</strong>：「Search Console や Google アナリティクスのデータの残し方・読み方のご相談は、こちらから。」＋ <span class="font-mono">/service/web/data.html</span>（ページに書いてある範囲で）。AI の解析サービスの公開ページができたら、そちらへ差し替える（いまは無い＝<a href="archive.html#c143" class="underline">C143</a> の観察。ブログの外の話）。</li>
+      <li><strong>器</strong>：新しいURL（既定 (a)）＝<span class="font-mono">?p=6642</span> は「道具の使い方」、T-104 は「なぜ・どれで残すか」で問いが違う。6642 の追記（B-167 (5)）から送る。</li>
+      <li><strong>用意すべき内容</strong>：なし（一般の仕様＋当社の経験の1文で書ける）。あれば＝当社が解析でいちばんよく見ている切り口を1つ（例「あと一歩の語」）。</li>
+      <li><strong>効果</strong>：② 中（推測）＝「自分たちも同じデータで回している会社」として。③ 小（推測）＝解析の受け皿へ。① 小〜中（推測）＝語の需要は自社データでは測れません。<strong>工数</strong>：執筆 3時間（公式ヘルプの確認込み・執筆担当）。<strong>優先</strong>：🟢。<strong>ご判断</strong>：不要。</li>
+    </ul>
+  </div>
+
+  <div class="bg-gray-50 border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📝 本日の記録（2026-11-24）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>社長からの新しいご指示</strong>：<span class="font-mono">data/blog-loop/ycom/from-president.md</span> に追記なし。mailbox 新着 0通。＝対応する指示はありません。</li>
+      <li><strong>件数</strong>：B1＋T1（未完了が226件ある日なので件数を絞りました）。繰り越しは 226 → 228件です。新しいご質問は0件。</li>
+      <li><strong>次の起動分</strong>：blog-improve（11/30 月 00:20）＝<span class="font-mono">B-134</span> から。<span class="font-mono">B-167</span> は順の最後（<span class="font-mono">B-166</span> の後ろ）。blog-write＝新しい作業はありません。<span class="font-mono">T-104</span> は執筆しない。</li>
+      <li><strong>開発宛</strong>：新しい質問はありません。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span> は回答待ちのまま。</li>
+      <li><strong>掲示板の整理（ローテ）</strong>：Cycle 162 の本文を <a href="archive.html#c162" class="underline">アーカイブ</a>へ原文のまま移しました（上部の ▸C162 の目印もアーカイブ側へ付け替え）。バイト数で検算＝アーカイブ 3,328,655＋123（目印のコメント行）＋26,052＋1＝3,354,831。</li>
+      <li><strong>index の大きさ</strong>：目安の 80KB を大きく超えたままです（C139 に記録した問題のまま）。</li>
+      <li><strong>実行できなかったもの</strong>：競合（hp-serp）＝2語とも失敗。一次情報（Google の公式ヘルプ・アドオンのいまの画面）＝B-167・T-104 の推測は「確かめてから」のまま。<span class="font-mono">?p=846</span>（<span class="font-mono">photo.mission-p.com</span> の HTTP 401）の確認は本日も未着手（📥 に残っています）。</li>
+      <li><strong>自己改善（Step 7）</strong>：(1) 過去に「見送り」とした記事は、その理由（例＝買い手ではない）が方針の変更（<span class="font-mono">D-035</span>）で変わっても、見直す仕組みがありません。本日は出現回数の少ない記事を拾う途中で偶然見つけました＝見送りの記録に「何が変わったら見直すか」を1語添える型を kaizen へ。(2) hp-serp のブラウザ起動の失敗が直近3サイクルで2回（C161・C163）＝kaizen へ（道具側の問題で、私の側では直していません）。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（<span class="font-mono">M-20261124T051228-blog-loop-ycom-874f99</span>・type=fyi・WP への作用を促す依頼なし）。Slack 日報＝投稿済み（ts=1795464758.372839）。</li>
+    </ul>
+  </div>
+
   <!-- ===== 📦 Cycle 162（2026-11-23）＝ Cycle 163（2026-11-24）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c162">Cycle 162 — 2026-11-23（YCOM ブログ・日次）：<span class="text-rose-700"><strong>CSS で縦中央に置く記事（<span class="font-mono">?p=7669</span>・代表）を初めて診断</strong>。記事は「<strong>flex の3行</strong>、これさえ覚えておけば充分」で止まっています。検索の上位は「<strong>Grid だと2行</strong>」（ics.media）や「<strong>2024年に新しく追加された垂直方向の中央揃え</strong>」（Zenn）＝いまはもっと短く書けます。90日で<strong>180表示・平均9.4位なのにクリック1</strong>（CTR 0.56%）です</span>／<span class="text-sky-800"><span class="font-mono">B-166</span> <span class="font-mono">?p=7669</span>・<span class="font-mono">T-103</span> CSS のレイアウト、いまはこの3つで足りる</span></h2>
 
