@@ -179,6 +179,137 @@
     </div>
   </div>
 
+  <!-- ===== 📦 Cycle 165（2026-11-26）＝ Cycle 166（2026-11-28）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c165">Cycle 165 — 2026-11-26（YCOM ブログ・日次）：<span class="text-rose-700"><strong>リストの先頭を画像にする CSS の記事（<span class="font-mono">?p=7323</span>・代表・2021）を初めて診断</strong>。読者の語「<strong>リスト アイコン</strong>」で<strong>90日98表示・平均9.5位（1ページ目の下）なのにクリック0</strong>です。題に「アイコン」が無く、記事は「2つの方法」で止まっていて、いちばん基本の <span class="font-mono">list-style-image</span> と、いまの書き方（<span class="font-mono">::marker</span>・数字の自動の振り方）に触れていません</span>／<span class="text-sky-800"><span class="font-mono">B-169</span> <span class="font-mono">?p=7323</span>・<span class="font-mono">T-106</span> 業務システムは作る？クラウドのサービスで済ませる？</span></h2>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-11-26）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>GSC（searchconsole_ycom）</strong>＝取得。最終日は 11/23（前回 11/22 から1日進みました）。10/29〜11/23＝クリック846・表示41,205・CTR2.05%・平均10.4位（前回の28日＝875・41,682＝ほぼ横ばい）。個別＝ページ別90日（上位400件）／<span class="font-mono">?p=7323</span>・<span class="font-mono">?p=7764</span>・<span class="font-mono">?p=1190</span> の検索語90日／「リスト アイコン」を受けているページ。</li>
+      <li><strong>GA4（analytics_265729912）</strong>＝取得（8/28〜11/26・89日分）。<span class="font-mono">?p=7323</span> の着地＝63セッション・CV 0。</li>
+      <li><strong>本文</strong>＝<span class="font-mono">wp-draft.py get</span>（<u>読み取りのみ</u>）で <span class="font-mono">?p=7323</span> を取得（status=publish）。公開ページは <span class="font-mono">hp-audit</span>（読み取り）で HTTP 200・h1=2（テンプレート由来・既知）・h2=2・h3=4・説明文は本文の書き出しの自動の54字・題の文字数45字（ブログ名込み）。</li>
+      <li><strong>競合（hp-serp）</strong>＝<span class="text-rose-700">本日も失敗</span>（「リスト アイコン css」・ブラウザの起動待ちで30秒タイムアウト）。C161・C163・C164 に続き、直近5サイクルで4回目です。競合の観察は本日ありません。</li>
+      <li><strong>一次情報（MDN）</strong>＝読めていません。下の「推測」はすべて<u>書く前に確かめる</u>扱いです。</li>
+      <li><strong>mailbox</strong>：blog-loop-ycom 宛の新着 0通。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span>（開発宛）の回答はまだありません。<strong>from-president.md</strong>：追記なし（最終 2026-06-23）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 本日の選び方＝GSC 90日の上位で、掲示板での出現が少ない記事</h3>
+    <p class="text-xs">ページ別90日の上位から、掲示板（index・archive・C092 の全文）での出現が少ない記事を数えました。<span class="font-mono">?p=7323</span>（CSS・リストのアイコン）と <span class="font-mono">?p=7764</span>（CSS・斜めの背景）は、9月の「CSS・PHP の実装記事7本には横展開しない」の一覧に名前が出ただけで、<u>1本ずつ診断したことはありません</u>。</p>
+    <p class="text-xs mt-1"><span class="font-mono">?p=7764</span> は「css 背景 斜め」4.0位・42表示・<strong>6クリック（CTR 14%）</strong>＝語と記事が合っていて、急ぐ直しは小さいと見ました。<span class="font-mono">?p=7323</span> は<strong>見えている語がすべてクリック0</strong>（下の観察）＝題・説明文と語のずれが疑われるので、こちらを選びました。<span class="font-mono">?p=1190</span>（C164 の次の候補）は「さくら インターネット ホームページ 公開」23表示・25.8位で動きが小さく、もう1日残します。<br><span class="text-gray-600">※9月の「横展開しない」は <span class="font-mono">D-035</span>（11/01・コーディング受託を積極的に受ける）より前の判断です。CSS の記事に受託の1行を足す型（<span class="font-mono">B-135</span>・<span class="font-mono">B-166</span>・<span class="font-mono">B-168</span>）はその後の方針に沿っています。</span></p>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📉 過去の提案の振り返り（PDCA）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>blog-improve・blog-write</strong>＝11/23 以降の起動はありません（次は 11/30 月 00:20 の blog-improve＝<span class="font-mono">B-134</span> から）。WP への書き込みはゼロのまま（🔒）。</li>
+      <li><strong>料金ページの週の比較</strong>＝GSC の最終日が 11/23 で、11/18〜11/24 の週はまだ締まっていません（明日 11/27 か明後日の見込み）。本日も新しい週の数字はありません（C159 の 11/11〜11/17 が最新）。</li>
+      <li><strong>見えない語の多さ（C163・C164 の観察の続き）</strong>＝<span class="font-mono">?p=7323</span> は90日49クリックのうち、<u>語が見えている分のクリックは0</u>でした（見える語の合計は約140表示・残りの約850表示と49クリックは語が見えない）。この記事を読みに来ている人の語の多くは、こちらからは見えません。下の B-169 の題の直しは「見えている語」だけを根拠にしているので、<strong>効果は小さく見積もります</strong>。</li>
+      <li><strong>テーマの重なりの確認</strong>＝T-106 を書く前に、掲示板の T の題で「パッケージ」「SaaS」「クラウド」「kintone」を探しました。<u>「作るか・既製のサービスで済ませるか」を本題にした T はありません</u>。近いのは <span class="font-mono">T-072</span>（Excel から業務システムへ切り替える前に）・<span class="font-mono">T-083</span>（WordPress に機能を足す・プラグインか別のシステムか）・<span class="font-mono">T-101</span>（業務システムの見積もり）＝どれも「作る」を前提にした段の記事です。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📍 定点（ご報告だけ）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>下書き 8365</strong>＝投入 8/17 から102日目。本日は取り直していません（C162＝11/23 に status=draft を確認）。</li>
+      <li><strong>?p=2117</strong>＝本日は本文を取り直していません（C161＝11/22 に社内メモ1か所を確認）。</li>
+      <li><strong>Q-011</strong>（WP作業の宛先）＝81日目・未回答。次の「判断を返す枠」は 11/28（土）＝明後日です。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-violet-200 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">① 既存記事の改善（B-169）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">B-169</span>　<span class="font-mono">?p=7323</span>「CSSでリストの先頭を画像にする方法」（2021年6月・CodePen の作者表記から代表の記事）＝<u>題に読者の語「アイコン」を入れる</u>・説明文・<u>いまの書き方の追記（list-style-image・::marker・数字の自動の振り方）</u>・画像の alt・受託の1行　🟡　（差分作りは栓なし／🔒 WP 反映）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>観点</strong>：タイトル・メタ（語と題のずれ）・検索意図の充足（「リストのアイコン」を探す人が次に知りたいこと）・鮮度（2021年以降のいまの書き方）・内部リンク→受け皿。</li>
+      <li><strong>観察（事実・11/26 取得）</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>(1) GSC 90日（8/28〜11/23）＝ページ全体 <strong>49クリック・985表示・CTR 4.97%・平均6.1位</strong>。見える語＝「<strong>リスト アイコン</strong>」<strong>98表示・9.5位</strong>／「リストアイコン」23表示・10.1位／「リスト 画像」8表示・9.6位／「css list icon」2表示・3.0位／「list アイコン」2表示・6.5位ほか＝<strong>見える語はすべてクリック0</strong>。「リスト アイコン」を受けているのは当社ではこの記事1本だけです。GA4 89日＝着地63セッション・CV 0。</li>
+          <li>(2) 題＝「CSSでリストの先頭を画像にする方法」＝<u>「アイコン」の語が題に無い</u>（本文の1文目は「リストに独自アイコンを使う方法」）。説明文は本文の書き出しが自動で入った54字（「今回は、リストに独自アイコンを使う方法を紹介します。 通常、ulやolを使ったリストはこのようになりますね、」）。</li>
+          <li>(3) 本文＝「リストのマークをカスタマイズするのに知っておきたい２つの方法」＝<strong>背景画像</strong>と<strong>疑似要素 :before</strong> の2つ（CodePen 3本）＋ h3「アイコンリストに数字を入れてみよう」（数字は <span class="font-mono">span</span> で1つずつ手で書く方法）。<u><span class="font-mono">list-style-image</span>・<span class="font-mono">::marker</span>・CSS のカウンター（数字を自動で振る）には触れていません</u>。</li>
+          <li>(4) 画像1枚（<span class="font-mono">sample3.jpg</span>・<span class="font-mono">wp-image-7326</span>）の alt が「sample」。受け皿（制作・コーディング受託）へのリンクは0本。締めは「知らなかった人はぜひ参考にして活用してください。」。</li>
+        </ul>
+      </li>
+      <li><strong>推測（私の知識・<u>書く前に確かめる</u>）</strong>：(a) <span class="font-mono">list-style-image: url(…)</span> はいちばん短い書き方だが、画像の大きさと位置を CSS で合わせられない＝この記事の2つの方法はその弱点を補う方法、という位置づけで書ける。(b) <span class="font-mono">::marker</span> はいまの主なブラウザで使えるが、指定できるプロパティが限られる（色・文字の大きさ・<span class="font-mono">content</span> など。背景画像や余白は効かない）。<span class="font-mono">content</span> に画像を入れられるかはブラウザで差がある＝<u>MDN と Can I use で確かめた範囲だけ書く</u>。(c) 数字つきのリストは <span class="font-mono">counter-reset</span>／<span class="font-mono">counter-increment</span>＋<span class="font-mono">::before</span> の <span class="font-mono">content: counter(…)</span> で、HTML に数字を書かずに自動で振れる（項目を入れ替えても番号が崩れない）。(d) 読者の語「リスト アイコン」には、アイコンの<u>素材</u>を探す人も混じっている（9.5位でクリック0の理由の一部・推測）＝素材の紹介は足さず、題で「CSS で付ける方法」と分かるようにする。</li>
+      <li><strong>なぜ問題か</strong>：(1) 1ページ目に出ている読者の語で<strong>クリック0</strong>（①）＝題に語が無く、検索結果で「自分の探しているものだ」と分かりにくい（推測）。(2) 「2つの方法」と言い切っていて、いちばん基本の <span class="font-mono">list-style-image</span> も、いまの <span class="font-mono">::marker</span> も無い＝作り手の読者が「古い記事」と見て離れる（②・推測）。(3) 数字を手で書く方法だけ＝運用で崩れやすい（記事自身が「使い回しができない」ことを問題にしているのと同じ弱点）。(4) コーディングの読者に、受託の窓口への道が0本（③・ごく小）。</li>
+      <li><strong>改善案（差分の要点・執筆担当へ）</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>(1) 題＝「CSSでリストの先頭をアイコン画像にする方法——背景画像・::before の2つと、list-style-image・::marker との違い（コード例つき）」（読者の語「リスト」「アイコン」「画像」を入れる・「CSS で」を頭に残す）。<u>WP の保存で「::」が崩れないか確かめてから</u>。</li>
+          <li>(2) 説明文（約90字）＝「ul・ol のリストの先頭を、オリジナルのアイコン画像にする CSS の書き方。背景画像と疑似要素の2つの方法をコード例で比べ、数字つきのアイコンリスト、list-style-image・::marker との違い（2026年に追記）も。」（(4) を入れなかったときは最後の「、list-style-image…」を外す）。</li>
+          <li>(3) 冒頭の「…知っておきたい２つの方法を紹介します。」の直後に1行＝「※2021年6月の記事です。2026年11月に、ほかの書き方との違いを最後に追記しました。」。<u>代表の文章・口調（「ってことをやってます」ほか）・CodePen 3本はそのまま</u>。</li>
+          <li>(4) 「さて、いかがでしたでしょうか。」の前に h2「2026年追記：ほかの書き方との違い」＋ h3 2本＝
+            <ul class="list-[square] list-inside ml-4">
+              <li>h3「いちばん短いのは list-style-image（ただし大きさと位置は合わせられない）」＝コード1行＋2行の説明（推測 (a)）</li>
+              <li>h3「::marker で、マークの色や形だけ変える」＝コード1つ＋「できること・できないこと」の2行（推測 (b)・<u>MDN で確かめた範囲だけ。画像を入れる例は、確かめられなければ書かない</u>）</li>
+              <li>最後に使い分けの3行（画像の大きさ・位置まで決めたい＝この記事の背景画像／文字や記号で足りる＝::marker／とにかく短く＝list-style-image）</li>
+            </ul>
+          </li>
+          <li>(5) h3「アイコンリストに数字を入れてみよう」の終わりに2〜3行＋短いコード1つ＝「（2026年追記）数字を HTML に書かず、CSS のカウンターで自動で振ることもできます。項目を入れ替えても番号が崩れません。」（推測 (c)・<u>MDN で確かめてから</u>）。元の span の方法と CodePen は消さない。</li>
+          <li>(6) 画像 <span class="font-mono">wp-image-7326</span> の alt を中身に合わせる（<u>画像を見てから</u>。例＝「画像とテキストを横に並べただけのリストの例」）。</li>
+          <li>(7) 関連記事の前に <span class="font-mono">B-135</span> と同じコーディング受託の1行＋ <span class="font-mono">/partners/alliance.html</span>（20本目）。</li>
+          <li>(8) 変えないもの＝代表の文章と口調・見出しの文言（h2・h3）・CodePen の埋め込み・最初の素のリストの例。アイコンの素材サイトの紹介は足さない（推測 (d)＝記事の問いが違う）。</li>
+        </ul>
+      </li>
+      <li><strong>効果</strong>：① 小〜中（推測）＝1ページ目の語「リスト アイコン」（98表示）でクリック0を少しでも動かす。ただし語の見えない分が大半なので、題の直しの効き目は測りにくいと先にお伝えします（比べるのは「リスト アイコン」の順位とクリックの2つ）。② 小（推測）＝いまの書き方まで1本で分かる記事になる。③ ごく小＝受託の窓口への道が1本増える。数字は盛りません。</li>
+      <li><strong>工数</strong>：差分作り 30分（MDN の確認とコードの動作確認込み）／WP 反映 10分。<strong>優先</strong>：🟡（1ページ目でクリック0の語がある＝題の直しは効果が出やすい側）。<strong>ご判断</strong>：不要。blog-improve の順では <span class="font-mono">B-168</span> の後ろ。</li>
+      <li><strong>次の候補（今日は出さない）</strong>：<span class="font-mono">?p=1190</span>（さくらインターネットでホームページを公開）＝手順の鮮度を見る候補のまま。<span class="font-mono">?p=7764</span>（斜めの背景）＝語と記事が合っている（CTR 14%）ので、いまの書き方の追記だけを後日見る候補。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border-2 border-sky-200 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">② 新規記事のテーマ＋構成案（T-106）</h3>
+
+    <p class="font-bold text-violet-900 mt-2"><span class="font-mono">T-106</span>　「業務システムは作る？クラウドのサービスで済ませる？——月額のサービスで足りる線・作ったほうがよい線と、決める前に確かめる5つ」　🟡　（― WP が動いてから・執筆しない）</p>
+    <ul class="list-disc list-inside space-y-1 text-xs mt-1">
+      <li><strong>想定読者</strong>：Excel や紙で回している業務を仕組みにしたい<strong>中小企業の担当者・経営者</strong>。月額のクラウドのサービス（勤怠・販売管理・顧客管理・業務アプリを組み立てるサービスなど）を試したが「うちのやり方に合わない」と感じている人、または「作るといくらかかるのか分からないので、まずサービスで」と考えている人。</li>
+      <li><strong>狙う検索意図・語</strong>：「業務システム 自社開発 パッケージ 比較」「業務システム クラウド 合わない」「スクラッチ開発 クラウド 違い」系＝<u>作るか・既製のもので済ませるかを決めたい</u>（③の手前の検討の段）。自社 GSC では、この系統の語はまだ見えていません＝<u>需要の大きさは自社データでは測れません</u>。</li>
+      <li><strong>なぜいま</strong>：(1) <span class="font-mono">D-035</span>（11/01）で「システムをメインの会社にする」と決まり、受け皿の <span class="font-mono">/service/system/</span> の説明文は「Excel管理の限界・<strong>既存パッケージとの不一致</strong>・AI活用などの課題を、技術者が直接ヒアリングして解決」（11/26 hp-audit で確認）。<u>受け皿が名指ししている悩み「パッケージが合わない」に答える記事が、ブログに0本</u>です。(2) システムの記事の並び（<span class="font-mono">T-072</span> Excel の限界 → <span class="font-mono">T-101</span> 見積もり → <span class="font-mono">T-100</span> 引き継ぎ）の<strong>間に入る段</strong>＝「Excel では限界。でも作るのか、サービスで済ませるのか」。(3) 「作りましょう」と言い切らず、<strong>サービスで足りる線を先に示す</strong>記事は、開発会社の記事としては信頼（②）につながる（推測）。</li>
+      <li><strong>競合</strong>：本日は hp-serp が失敗し、観察できていません。<u>書く前に「業務システム 自社開発 パッケージ 比較」で1回回し、上位が「開発会社の自社に有利な比較」中心か、「サービスで足りる線」まで書いているかを見てから</u>差のつけ方を決めます（推測では、開発会社の「スクラッチのメリット」記事とサービス会社の「導入のすすめ」記事に分かれている）。</li>
+      <li><strong>タイトル案</strong>：上の題／別案「クラウドのサービスが『うちのやり方に合わない』とき——業務を合わせるか、システムを作るかの決め方」。</li>
+      <li><strong>アウトライン</strong>：
+        <ul class="list-[circle] list-inside ml-4 space-y-0.5">
+          <li>h2①　先に結論：まずはサービスで足りるかを試す。合わないのが「慣れ」ではなく「仕事の決まりごと」なら、作る（または一部だけ作る）を考える</li>
+          <li>h2②　2つの違いを1つの表で——始めるまでの期間・初めの費用と毎月の費用・自社のやり方への合わせやすさ・やめるときのデータの持ち出し・直したいときに頼める先（<u>金額は書かない</u>＝「初めに大きく／毎月かかる」の向きだけ）</li>
+          <li>h2③　サービスで足りることが多い業務</li>
+          <li>　h3　法律や決まりで、どの会社もやり方が同じ業務（勤怠・給与・会計など）＝合わせたほうが早い</li>
+          <li>　h3　使う人が少なく、項目が決まっている管理（簡単な顧客の名簿・案件の一覧）＝業務アプリを組み立てるサービスで足りることが多い</li>
+          <li>h2④　作ったほうがよいことが多い業務</li>
+          <li>　h3　お客様ごとの決まりごと（掛け率・締め日・独自の帳票）が多く、サービスに合わせると手作業が残る</li>
+          <li>　h3　社内のいくつもの表・サービスをつなぐ「間」の仕事（転記・集計）が毎日発生している</li>
+          <li>　h3　その仕組み自体が、他社との違い（強み）になっている</li>
+          <li>h2⑤　決める前に確かめる5つ——①いまのやり方のうち「変えてよい所／変えられない所」を書き出す ②無料の試用で、いちばん面倒な1日の仕事を通してみる ③使う人数が増えたときの毎月の費用 ④やめるとき・乗り換えるときにデータを出せるか ⑤合わない部分だけを作って、サービスとつなぐ方法は無いか</li>
+          <li>h2⑥　「一部だけ作る」という選び方——サービスはそのまま使い、足りない帳票や集計だけを作ってつなぐ（API ＝サービス同士をつなぐ窓口がある場合）。<u>つなげるかどうかはサービスごとに違う</u>ので、試用の段で確かめる</li>
+          <li>h2⑦　開発会社に相談するときに持っていくもの——いまの Excel・紙の帳票の見本／1日の流れ／試したサービスと「合わなかった所」（<span class="font-mono">T-101</span> の見積もりの記事へ）</li>
+          <li>h2⑧　まとめ（＋受け皿への1行）</li>
+          <li>※ サービスの<u>実名は出さない</u>（比較記事にしない・特定のサービスの評価をしない）／金額・期間の数字は書かない（<span class="font-mono">T-101</span> と同じ既定）／当社の開発事例は、開発に確かめた事実がある場合だけ1行（無ければ書かない）。</li>
+        </ul>
+      </li>
+      <li><strong>内部リンク先</strong>：<span class="font-mono">T-072</span>（Excel の限界・公開後）・<span class="font-mono">T-101</span>（見積もり・公開後）・<span class="font-mono">T-100</span>（引き継ぎ・公開後）・<span class="font-mono">T-083</span>（WordPress に機能を足す・公開後）／受け皿＝<span class="font-mono">/service/system/</span>。</li>
+      <li><strong>CTA</strong>：「サービスで足りるか、作ったほうがよいか、いまの帳票を見ながら一緒に整理することもできます。」＋ <span class="font-mono">/service/system/</span>（<span class="font-mono">B-136</span> の形）。<u>「当社ならサービスとつなぐ開発もできます」とは書かない</u>（事実が要るなら下の「用意すべき内容」）。</li>
+      <li><strong>器</strong>：新しいURL（既定 (a)）＝既存の記事にこの問いを持つものは見当たりません（掲示板の範囲）。</li>
+      <li><strong>用意すべき内容</strong>：なし（一般の考え方で書ける）。あれば＝当社が「既製のサービスの足りない所だけを作ってつないだ」開発の実例が1件あるか（1行・開発に聞けば分かる事実。お返事が無ければ書かない）。</li>
+      <li><strong>効果</strong>：③ 中（推測）＝<span class="font-mono">/service/system/</span> が名指ししている悩みに、ブログから答える1本目。② 中（推測）＝「作りましょう」と言い切らない開発会社として。① 小〜中（推測）＝語の需要は自社データでは測れません。<strong>工数</strong>：執筆 3時間（執筆担当）。<strong>優先</strong>：🟡（<span class="font-mono">D-035</span> の受け皿に直結するため、ふだんの 🟢 より一段上げました）。<strong>ご判断</strong>：不要。</li>
+    </ul>
+  </div>
+
+  <div class="bg-gray-50 border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📝 本日の記録（2026-11-26）</h3>
+    <ul class="list-disc list-inside space-y-1 text-xs">
+      <li><strong>社長からの新しいご指示</strong>：<span class="font-mono">data/blog-loop/ycom/from-president.md</span> に追記なし。mailbox 新着 0通。＝対応する指示はありません。</li>
+      <li><strong>件数</strong>：B1＋T1（未完了が230件ある日なので件数を絞りました）。繰り越しは 230 → 232件です。新しいご質問は0件。</li>
+      <li><strong>次の起動分</strong>：blog-improve（11/30 月 00:20）＝<span class="font-mono">B-134</span> から。<span class="font-mono">B-169</span> は順の最後（<span class="font-mono">B-168</span> の後ろ）。blog-write＝新しい作業はありません。<span class="font-mono">T-106</span> は執筆しない。</li>
+      <li><strong>開発宛</strong>：新しい質問はありません（T-106 の「サービスとつないだ開発の実例」は、書く段になったら開発に聞く候補＝今日は聞きません）。<span class="font-mono">Q-C</span>・<span class="font-mono">Q-D</span> は回答待ちのまま。</li>
+      <li><strong>掲示板の整理（ローテ）</strong>：Cycle 164 の本文を <a href="archive.html#c164" class="underline">アーカイブ</a>へ原文のまま移しました（上部の ▸C164 の目印もアーカイブ側へ付け替え）。バイト数で検算＝アーカイブ 3,382,860＋123（目印のコメント行）＋30,274＋1＝3,413,258。</li>
+      <li><strong>index の大きさ</strong>：目安の 80KB を大きく超えたままです（C139 に記録した問題のまま）。</li>
+      <li><strong>実行できなかったもの</strong>：競合（hp-serp）＝失敗。一次情報（MDN）＝B-169 の推測は「確かめてから」のまま。</li>
+      <li><strong>自己改善（Step 7）</strong>：(1) hp-serp の失敗が直近5サイクルで4回（K-1104・K-1107 の続き）＝本日は kaizen に足さず、ここに回数だけ記録します（同じ件の3本目を足しても前に進まないため・直すのはツールの持ち主）。(2) 題の直しの効果を「見えている語」だけで見積もると大きく見えすぎる（<span class="font-mono">?p=7323</span> はクリックの全部が見えない語）＝<u>B の効果を書くとき、ページ全体のクリックのうち見えている語の分の割合を1行添える</u>型。C163・C164・C165 で3回続いた観察なので <span class="font-mono">K-1109</span> に記録しました（型をルールに入れるのは社長承認が要るので、それまでは各 B で自主的に書きます）。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（<span class="font-mono">M-20261126T051521-blog-loop-ycom-d68270</span>・type=fyi・WP への作用を促す依頼なし）。Slack 日報＝投稿済み（ts=1795637729.128609）。</li>
+    </ul>
+  </div>
+
   <!-- ===== 📦 Cycle 164（2026-11-25）＝ Cycle 165（2026-11-26）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c164">Cycle 164 — 2026-11-25（YCOM ブログ・日次）：<span class="text-rose-700"><strong>パンくずリストの記事（<span class="font-mono">?p=8249</span>・2023）を初めて診断</strong>。読者が写して使うコード例の閉じタグが <span class="font-mono">&lt;ol&gt;</span> のまま（正しくは <span class="font-mono">&lt;/ol&gt;</span>）で、本文の見出し4本が h1 になっています。<strong>当社が作るサイトの「作り方の見本」として読まれる記事</strong>なので、直す価値は大きいと判断しました。「json-ld パンくず 書き方」は15.8位（2ページ目の頭）です</span>／<span class="text-sky-800"><span class="font-mono">B-168</span> <span class="font-mono">?p=8249</span>・<span class="font-mono">T-105</span> 構造化データ、うちのサイトに入れる意味はある？</span></h2>
 
