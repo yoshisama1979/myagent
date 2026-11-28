@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>期限切れ ToDo ボード</title>
+<!--
+  常時表示のテキストダッシュボード（第1弾＝期限切れ ToDo のあるプロジェクト）
+  依頼＝便 M-20261128T092921-management-138d1e（社長ご依頼 2026-11-28）
+
+  ★この画面は判定をしない★ どれが期限切れか・何日過ぎたか・並び順は bin/todo-board.py が決める
+    （テストがあるのはあちら）。ここは受け取った順に描くだけ。日付の計算をここに書かないこと。
+  ★データは textContent で入れる★ ToDo の題は人が書いた文字＝HTML として解釈させない。
+  データ＝/tools/todo-board/data.php（5分キャッシュ・API トークンはサーバー側だけ）。
+-->
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #121923; --line: #1f2a37; --text: #e6edf3; --dim: #8b98a8;
+    --y: #f2cc60; --o: #f0883e; --r: #ff6b6b; --ok: #56d364; --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, system-ui, sans-serif; }
+  body { padding: clamp(16px, 2.2vw, 40px); padding-bottom: 30vh; line-height: 1.45; }
+  body.idle { cursor: none; }
+
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 40px;
+    border-bottom: 1px solid var(--line); padding-bottom: clamp(12px, 1.4vw, 24px); margin-bottom: clamp(12px, 1.4vw, 24px); }
+  .total { font-size: clamp(26px, 3.4vw, 58px); font-weight: 700; letter-spacing: .01em; }
+  .total b { color: var(--r); font-variant-numeric: tabular-nums; }
+  .total .sep { color: var(--dim); font-weight: 400; margin: 0 .35em; }
+  .sub { color: var(--dim); font-size: clamp(14px, 1.35vw, 24px); }
+  .trend { display: flex; align-items: center; gap: 18px; font-size: clamp(15px, 1.5vw, 26px); color: var(--dim); }
+  .trend .up { color: var(--r); } .trend .down { color: var(--ok); } .trend .flat { color: var(--dim); }
+  .trend svg { display: block; }
+  .meta { margin-left: auto; text-align: right; color: var(--dim); font-size: clamp(13px, 1.15vw, 20px); }
+
+  .banner { display: none; margin-bottom: 18px; padding: 12px 18px; border-radius: 8px;
+    font-size: clamp(15px, 1.5vw, 26px); border: 1px solid var(--o); color: var(--o); background: #2a1d10; }
+  .banner.err { border-color: var(--r); color: var(--r); background: #2a1212; }
+  .banner.show { display: block; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  .row { display: flex; align-items: baseline; gap: .6em; width: 100%; text-align: left;
+    background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: .28em .3em; border-radius: 6px; }
+  .row:hover, .row:focus-visible { background: var(--panel); outline: none; }
+  .tw { color: var(--dim); width: 1em; flex: none; display: inline-block; transition: transform .12s; }
+  .open > .row > .tw { transform: rotate(90deg); }
+  .name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .info { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .client { color: var(--dim); font-weight: 400; font-size: .62em; margin-right: .7em; }
+
+  .p > .row { font-size: clamp(20px, 2.2vw, 40px); font-weight: 600; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .p > .row .info { font-size: .72em; font-weight: 400; }
+  .w > .row { font-size: clamp(17px, 1.75vw, 31px); padding-left: 1.6em; }
+  .w > .row .info { font-size: .8em; color: var(--dim); }
+  .t { display: flex; align-items: baseline; gap: .6em; font-size: clamp(15px, 1.5vw, 27px);
+    padding: .2em .3em .2em 3.6em; color: #cfd8e3; }
+  .t .dot { color: var(--dim); flex: none; }
+  .t .info { font-size: .86em; }
+  .kids { display: none; } .open > .kids { display: block; }
+  .d1 { color: var(--y); } .d2 { color: var(--o); } .d3 { color: var(--r); }
+  .empty { font-size: clamp(22px, 2.6vw, 44px); color: var(--ok); padding: 1em .3em; }
+
+  /* 操作バー：マウスを動かしたときだけ出す */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 14px clamp(16px, 2.2vw, 40px); background: rgba(18, 25, 35, .96); border-top: 1px solid var(--line);
+    font-size: clamp(14px, 1.2vw, 20px); transform: translateY(110%); transition: transform .18s; }
+  body:not(.idle) .bar { transform: none; }
+  .bar button { font: inherit; color: var(--text); background: #1c2633; border: 1px solid #2c3a4b;
+    border-radius: 8px; padding: .5em 1em; cursor: pointer; }
+  .bar button:hover, .bar button:focus-visible { border-color: var(--accent); outline: none; }
+  .bar label { color: var(--dim); }
+  .bar input { font: inherit; width: 5em; color: var(--text); background: #0f151d; border: 1px solid #2c3a4b;
+    border-radius: 6px; padding: .35em .5em; }
+  .bar .left { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .tw, .bar { transition: none; } }
+</style>
+</head>
+<body class="idle">
+
+<header>
+  <div>
+    <div class="total" id="total">読み込み中…</div>
+    <div class="sub" id="scope">社長が担当の未完了 ToDo のうち、作業日か期限が今日より前のもの</div>
+  </div>
+  <div class="trend" id="trend" aria-live="polite"></div>
+  <div class="meta"><div id="updated"></div><div id="next"></div></div>
+</header>
+
+<div class="banner" id="banner" role="status"></div>
+<main><ul id="list"></ul></main>
+
+<div class="bar" id="bar">
+  <button type="button" id="openAll">すべて開く</button>
+  <button type="button" id="closeAll">すべて閉じる</button>
+  <button type="button" id="refresh">更新</button>
+  <label>止まってから戻るまで <input type="number" id="idleSec" min="5" max="3600" step="5" inputmode="numeric"> 秒</label>
+  <span class="left" id="left"></span>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/tools/todo-board/data.php';
+  var REFRESH_MS = 5 * 60 * 1000;          // 5分ごとに自動更新
+  var SCROLL_PX_PER_SEC = 22;              // 自動スクロールの速さ（離れて読める程度にゆっくり）
+  var EDGE_PAUSE_MS = 4000;                // 上端・下端で止まる時間
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;   // ★人が書いた文字は textContent でしか入れない
+    return e;
+  };
+
+  var data = null;
+  var openP = new Set();                    // 開いているプロジェクト（id）
+  var openW = new Set();                    // 開いている案件（"プロジェクトid/案件id"）
+  var idleSec = 30, idleLeft = 0, isIdle = true;
+  var nextRefreshAt = 0;
+
+  try {                                     // 秒数の好みだけ端末に覚える（無くても動く）
+    var saved = parseInt(localStorage.getItem('todoBoardIdleSec'), 10);
+    if (saved >= 5 && saved <= 3600) idleSec = saved;
+  } catch (e) { /* 保存できない端末でもそのまま動かす */ }
+  $('idleSec').value = idleSec;
+
+  function dayClass(days) { return days >= 8 ? 'd3' : (days >= 4 ? 'd2' : 'd1'); }
+  function md(iso) { var p = String(iso).split('-'); return parseInt(p[1], 10) + '/' + parseInt(p[2], 10); }
+  function hm(sec) {
+    var d = new Date(sec * 1000);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  function row(cls, name, info, infoCls, key, set, lead) {
+    var li = el('li', cls + (set.has(key) ? ' open' : ''));
+    var b = el('button', 'row'); b.type = 'button';
+    b.setAttribute('aria-expanded', set.has(key) ? 'true' : 'false');
+    b.appendChild(el('span', 'tw', '▶'));
+    var nm = el('span', 'name');
+    if (lead) nm.appendChild(el('span', 'client', lead));   // 会社名（プロジェクト名だけでは区別が付かない）
+    nm.appendChild(document.createTextNode(name));
+    b.appendChild(nm);
+    b.appendChild(el('span', 'info ' + infoCls, info));
+    b.addEventListener('click', function () {
+      if (set.has(key)) set.delete(key); else set.add(key);
+      var on = set.has(key);
+      li.classList.toggle('open', on);
+      b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    li.appendChild(b);
+    var kids = el('ul', 'kids');
+    li.appendChild(kids);
+    return { li: li, kids: kids };
+  }
+
+  function render() {
+    var list = $('list');
+    list.textContent = '';
+    if (!data || !data.ok) return;
+    // もう無くなったものの「開いている」印を捨てる（片づいた案件が戻ってきたとき勝手に開かない）
+    var liveP = new Set(), liveW = new Set();
+    data.projects.forEach(function (p) {
+      liveP.add(String(p.id));
+      p.works.forEach(function (w) { liveW.add(p.id + '/' + w.id); });
+    });
+    openP.forEach(function (k) { if (!liveP.has(k)) openP.delete(k); });
+    openW.forEach(function (k) { if (!liveW.has(k)) openW.delete(k); });
+
+    if (!data.projects.length) {
+      list.appendChild(el('li', 'empty', '期限切れの ToDo はありません'));
+      return;
+    }
+    data.projects.forEach(function (p) {
+      var pr = row('p', p.name, '期限切れ ' + p.count + '件・最大 ' + p.max_days + '日超過',
+                   dayClass(p.max_days), String(p.id), openP, p.client);
+      p.works.forEach(function (w) {
+        var wr = row('w', w.name, '期限切れ ' + w.count + '件', '', p.id + '/' + w.id, openW);
+        w.todos.forEach(function (t) {
+          var li = el('li', 't');
+          li.appendChild(el('span', 'dot', '・'));
+          li.appendChild(el('span', 'name', t.content));
+          li.appendChild(el('span', 'info ' + dayClass(t.days),
+                            t.kind + ' ' + md(t.date) + '・' + t.days + '日超過'));
+          wr.kids.appendChild(li);
+        });
+        pr.kids.appendChild(wr.li);
+      });
+      list.appendChild(pr.li);
+    });
+  }
+
+  function sign(n) { return (n > 0 ? '+' : (n < 0 ? '−' : '±')) + Math.abs(n); }
+  function diffSpan(label, n) {
+    var s = el('span', null, label + ' ');
+    // 記録が無い日は「—」。0 と見分ける（比べる相手が無いのと、変わっていないのは別）
+    var v = el('span', n == null ? 'flat' : (n > 0 ? 'up' : (n < 0 ? 'down' : 'flat')), n == null ? '—' : sign(n));
+    s.appendChild(v);
+    return s;
+  }
+  function sparkline(series) {
+    var NS = 'http://www.w3.org/2000/svg', W = 220, H = 44, P = 4;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', '直近' + series.length + '日の期限切れ件数の推移');
+    var vals = series.map(function (s) { return s.overdue; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) { hi += 1; lo -= 1; }
+    var pts = vals.map(function (v, i) {
+      var x = P + (W - 2 * P) * (vals.length === 1 ? 1 : i / (vals.length - 1));
+      var y = P + (H - 2 * P) * (1 - (v - lo) / (hi - lo));
+      return [x, y];
+    });
+    var line = document.createElementNS(NS, 'polyline');
+    line.setAttribute('points', pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+    line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#58a6ff'); line.setAttribute('stroke-width', '2');
+    line.setAttribute('stroke-linejoin', 'round'); line.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(line);
+    var last = pts[pts.length - 1], dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('cx', last[0].toFixed(1)); dot.setAttribute('cy', last[1].toFixed(1));
+    dot.setAttribute('r', '3.5'); dot.setAttribute('fill', '#58a6ff');
+    svg.appendChild(dot);
+    return svg;
+  }
+
+  function renderHeader() {
+    var total = $('total'), trend = $('trend'), banner = $('banner');
+    total.textContent = ''; trend.textContent = '';
+    banner.className = 'banner'; banner.textContent = '';
+    if (!data || !data.ok) {
+      // ★取れなかったときは件数を出さない★（0件と見分けが付かなくなる）
+      total.textContent = '取得できませんでした';
+      banner.className = 'banner err show';
+      banner.textContent = '⚠️ ' + ((data && data.error) || 'データを取得できませんでした') + '（5分後にもう一度試します）';
+      $('updated').textContent = '';
+      return;
+    }
+    total.appendChild(document.createTextNode('期限切れ ToDo '));
+    total.appendChild(el('b', null, String(data.totals.todos)));
+    total.appendChild(document.createTextNode('件'));
+    total.appendChild(el('span', 'sep', '／'));
+    total.appendChild(document.createTextNode('プロジェクト '));
+    total.appendChild(el('b', null, String(data.totals.projects)));
+    total.appendChild(document.createTextNode('件'));
+
+    var t = data.trend || {};
+    if (t.available) {
+      trend.appendChild(diffSpan('前日比', t.d1));
+      trend.appendChild(diffSpan('7日前比', t.d7));
+      if (t.series && t.series.length >= 2) trend.appendChild(sparkline(t.series));
+      else trend.appendChild(el('span', null, '（推移は記録が2日ぶん溜まると出ます）'));
+    } else {
+      trend.appendChild(el('span', null, t.note || '推移の記録がありません'));
+    }
+    $('updated').textContent = '更新 ' + hm(data.fetched_at) + '（' + data.as_of + ' 時点）';
+    if (data.stale) {
+      banner.className = 'banner show';
+      banner.textContent = '⚠️ 最新を取得できませんでした。' + hm(data.fetched_at) + ' 時点の内容を表示しています'
+        + (data.stale_reason ? '（' + data.stale_reason + '）' : '');
+    }
+  }
+
+  function load(force) {
+    nextRefreshAt = Date.now() + REFRESH_MS;
+    return fetch(API + (force ? '?refresh=1' : ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: 'サーバーに届きませんでした' }; })
+      .then(function (j) {
+        // 取れなかったときは、前に取れた内容を消さない（古いと明示して出し続ける）
+        if ((!j || !j.ok) && data && data.ok) {
+          data.stale = true; data.stale_reason = (j && j.error) || '取得に失敗';
+        } else { data = j; }
+        renderHeader(); render();
+      });
+  }
+
+  // ── 操作バーと「止まったら戻る」────────────────────────────
+  function setAll(open) {
+    openP.clear(); openW.clear();
+    if (open && data && data.ok) data.projects.forEach(function (p) {
+      openP.add(String(p.id));
+      p.works.forEach(function (w) { openW.add(p.id + '/' + w.id); });
+    });
+    render();
+  }
+  function goIdle() {
+    isIdle = true; document.body.classList.add('idle');
+    setAll(false);                           // 全部閉じた初期表示に戻す
+    window.scrollTo(0, 0);
+    scrollState = { phase: 'pause', until: performance.now() + EDGE_PAUSE_MS };
+  }
+  function activity() {
+    if (isIdle) { isIdle = false; document.body.classList.remove('idle'); }
+    idleLeft = idleSec;
+    paint();
+  }
+  function paint() {
+    var sec = Math.max(0, Math.round((nextRefreshAt - Date.now()) / 1000));
+    $('next').textContent = '次の更新まで ' + Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+    $('left').textContent = isIdle ? '' : '操作が無ければ あと ' + idleLeft + ' 秒で元の表示に戻ります';
+  }
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, activity, { passive: true });
+  });
+  $('openAll').addEventListener('click', function () { setAll(true); });
+  $('closeAll').addEventListener('click', function () { setAll(false); });
+  $('refresh').addEventListener('click', function () { load(true); });
+  $('idleSec').addEventListener('change', function () {
+    var v = parseInt(this.value, 10);
+    if (!(v >= 5 && v <= 3600)) { this.value = idleSec; return; }
+    idleSec = v; idleLeft = v;
+    try { localStorage.setItem('todoBoardIdleSec', String(v)); } catch (e) { /* 覚えられなくても動かす */ }
+  });
+  setInterval(function () {
+    if (!isIdle) { idleLeft -= 1; if (idleLeft <= 0) goIdle(); }
+    if (Date.now() >= nextRefreshAt) load(false);
+    paint();
+  }, 1000);
+
+  // ── 操作していない間の自動スクロール（収まらないときだけ）──────────
+  var scrollState = { phase: 'pause', until: 0 }, lastTs = 0, scrollPos = 0;
+  function step(ts) {
+    var dt = lastTs ? Math.min(ts - lastTs, 100) : 0; lastTs = ts;
+    var max = document.documentElement.scrollHeight - window.innerHeight - window.innerHeight * 0.3;
+    if (isIdle && max > 4) {
+      if (scrollState.phase === 'pause') {
+        if (ts >= scrollState.until) { scrollState.phase = 'run'; scrollPos = window.scrollY; }
+      } else {
+        scrollPos += SCROLL_PX_PER_SEC * dt / 1000;
+        if (scrollPos >= max) {
+          window.scrollTo(0, max);
+          scrollState = { phase: 'top', until: ts + EDGE_PAUSE_MS };
+        } else { window.scrollTo(0, scrollPos); }
+      }
+      if (scrollState.phase === 'top' && ts >= scrollState.until) {
+        window.scrollTo(0, 0);
+        scrollState = { phase: 'pause', until: ts + EDGE_PAUSE_MS };
+      }
+    }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+
+  load(false).then(paint);
+})();
+</script>
+</body>
+</html>
