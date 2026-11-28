@@ -38,6 +38,16 @@ TP
   cat > "$T/w/bin/comms-who.py" <<'WHO'
 print("だれ")
 WHO
+  # 退避の偽物（本物の comms-rotate.py は本番の台帳を動かすので絶対に呼ばない）。
+  # 既存の「何をどの順で呼んだか」の検査を壊さないよう、calls.txt とは別のファイルへ記録する。
+  cat > "$T/w/bin/comms-rotate.py" <<'RT'
+import os, sys
+open(os.environ["W"] + "/rotate.txt", "a").write("ROTATE %s\n" % " ".join(sys.argv[1:]))
+if os.environ.get("ROTATE_FAIL") == "1":
+    sys.stderr.write("台帳が変わったので中止（テスト）\n"); sys.exit(1)
+print('{"mode":"apply","applied":{"red_moved":1,"memo_moved":2}}')
+RT
+  : > "$T/w/rotate.txt"
   chmod +x "$T/w/bin/agent-tick.sh" "$T/w/bin/todo-post.py" "$T/w/bin/comms-who.py"
   : > "$T/w/calls.txt"
   echo '{}' > "$T/w/data/comms/chatwork/raw/a.jsonl"
@@ -174,6 +184,68 @@ echo "$r" | grep -q "raw ディレクトリがありません" \
   && ok "★Chatwork raw が無ければ非0終了（poll 未稼働の異常を申告する）" || ng "0 で終了してしまう（rc=$rc）"
 [ -z "$(calls)" ] \
   && ok "その場合は蒸留も起票も呼ばない" || ng "異常時に呼んでいる" "$(calls)"
+
+echo
+echo "=== ★台帳の退避を1日1回だけ流す（2026-11-28 社長ご承認で無人化）==="
+# なぜ固定するか：comms-rotate.py は 11/3 に出来ていたが有人実行で、25日 誰も流さず
+# 台帳が 555KB → 1,071KB に再膨張した。道具が正しくても、人が流す前提だと成長に負ける。
+# ★壊れ方は3つ★ ①蒸留が台帳を書いている最中に流す ②失敗した日に印を付けて再試行しない
+#   ③毎ティック流して無駄打ちする（1日9回）
+rot() { grep -c '^ROTATE apply$' "$T/w/rotate.txt" 2>/dev/null; }
+STAMPF() { echo "$T/w/data/comms/chatwork/.last-rotate"; }
+nonew() { touch "$T/w/data/comms/chatwork/.last-distill"; touch -d '-1 hour' "$T/w/data/comms/chatwork/raw/a.jsonl"; }
+
+setup 0; r=$(run env)
+[ "$(rot)" = "1" ] && ok "蒸留が成功した回の最後に退避を1回流す" || ng "退避を流していない（$(rot)回）" "$r"
+echo "$r" | grep -q "\[rotate\]" && ok "流したことをログに残す" || ng "ログに残らない" "$r"
+[ "$(cat "$(STAMPF)" 2>/dev/null)" = "$(date +%F)" ] \
+  && ok "成功したら今日の印を付ける" || ng "印が付かない" "$(cat "$(STAMPF)" 2>/dev/null)"
+# ★順番＝蒸留 → 起票 → 退避（台帳が確定してから動かす）
+last_post=$(grep -n "\[post\]" <<<"$r" | tail -1 | cut -d: -f1)
+first_rot=$(grep -n "\[rotate\]" <<<"$r" | head -1 | cut -d: -f1)
+[ -n "$last_post" ] && [ -n "$first_rot" ] && [ "$last_post" -lt "$first_rot" ] \
+  && ok "★退避は起票より後（蒸留が台帳を書き終えてから動かす）" || ng "退避が起票より前に出る" "$r"
+# ★同じ日の2回目は流さない
+: > "$T/w/calls.txt"; touch "$T/w/data/comms/chatwork/raw/b.jsonl"
+sleep 1; touch "$T/w/data/comms/chatwork/raw/b.jsonl"
+r=$(run env)
+[ "$(rot)" = "1" ] && ok "★同じ日の2回目は流さない（1日9ティックで9回打たない）" || ng "同じ日に $(rot) 回流した" "$r"
+# 日が変われば流す（印が昨日の日付）
+date -d yesterday +%F > "$(STAMPF)"
+sleep 1; touch "$T/w/data/comms/chatwork/raw/b.jsonl"
+r=$(run env)
+[ "$(rot)" = "2" ] && ok "印が昨日なら今日もう一度流す" || ng "日が変わっても流さない（$(rot)回）" "$r"
+
+# ★新着が無くて claude を起動しない回でも流す（書く相手がいない＝いちばん安全な時間）
+setup 0; nonew; r=$(run env)
+[ "$(rot)" = "1" ] && ok "★新着なしの回でも退避は流す（静かな日ほど確実に流れる）" || ng "新着なしの回に流さない" "$r"
+[ -z "$(calls)" ] && ok "そのとき蒸留も起票も呼ばない（退避だけ）" || ng "余計に呼んだ" "$(calls)"
+
+# ★蒸留が失敗した回・不整合の回は流さない（台帳が中途半端）
+setup 1; r=$(run env)
+[ "$(rot)" = "0" ] && ok "★蒸留が失敗した回は退避しない（中途半端な台帳を動かさない）" || ng "失敗回に退避した" "$r"
+[ ! -f "$(STAMPF)" ] && ok "そのとき印も付けない（次のティックで流れる）" || ng "失敗回に印を付けた"
+
+# ★退避が失敗したら印を付けない＝次のティックで再試行
+setup 0; r=$(run env ROTATE_FAIL=1)
+echo "$r" | grep -q "退避に失敗" && ok "★退避の失敗を黙らない" || ng "失敗を黙る" "$r"
+[ ! -f "$(STAMPF)" ] && ok "★失敗した日は印を付けない（付けるとその日はもう再試行されない）" || ng "失敗したのに印を付けた"
+nonew; r=$(run env)
+[ "$(rot)" = "2" ] && ok "次のティックでもう一度試す" || ng "再試行しない（$(rot)回）" "$r"
+# 退避が失敗しても蒸留・起票の結果は変えない
+setup 0; run env ROTATE_FAIL=1 >/dev/null; rc=$?
+[ "$rc" = "0" ] && ok "退避の失敗で comms-tick 全体を失敗にしない（蒸留と起票は済んでいる）" || ng "退避の失敗で rc=$rc"
+grep -q "^POST post$" "$T/w/calls.txt" && ok "退避が失敗しても起票は済んでいる" || ng "起票が呼ばれていない"
+
+# 道具が無いときは黙らない
+setup 0; rm -f "$T/w/bin/comms-rotate.py"; r=$(run env)
+echo "$r" | grep -q "comms-rotate.py がありません" \
+  && ok "★退避の道具が無ければ申告する（黙って育ち続けさせない）" || ng "道具が無いのに黙る" "$r"
+
+# ★AI を通さない★
+if grep -v '^[[:space:]]*#' "$SRC" | grep -A12 '^do_rotate()' | grep -q 'agent-tick\|claude'; then
+  ng "退避が claude を起動する形になっている"
+else ok "退避は claude を起動しない（純 Python＝トークンは増えない）"; fi
 
 echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"

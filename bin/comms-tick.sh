@@ -45,6 +45,38 @@ do_post() {
   fi
 }
 
+# --- 台帳の退避（1日1回・2026-11-28 社長ご承認で無人化）-----------------------------
+# なぜここで流すか：comms-rotate.py は 11/3 に出来ていたが**有人実行**で、流す人がいなかった。
+#   実測＝11/3 に 803→555KB へ落としたあと、25日で **1,071KB**（約 +20KB/日）まで再膨張。
+#   rules/modes/comms.md は台帳を「既存 C-NNN との突き合わせに全読み」と定めているが、
+#   40万文字を超えた台帳は1回で読み切れない＝**突き合わせが静かに外れる**。
+#   道具が正しくても、人が流す前提だと成長に負ける。
+# 安全の根拠：動かすのは機械で判定できるものだけ（ToDo 全完了で完了後に動いていない 🔴 行・
+#   古い蒸留メモ）／archive へ追記→確認→削除の順で消さない／冪等／楽観ロック（読んだ後に
+#   台帳が変わっていたら中止）。LLM は呼ばない＝トークンは増えない。
+# ★1日1回だけ★＝その日の印（.last-rotate）があれば何もしない。**成功した日だけ印を付ける**
+#   （失敗した日に付けると、その日はもう再試行されない＝check-ssl.sh の間引きと同じ規律）。
+# ★蒸留（claude）が台帳を書いている最中には流さない★＝呼ぶ位置は「新着なしで claude を
+#   起動しなかったとき」と「蒸留も事後検査も起票も終わったあと」の2箇所だけ。
+ROTATE_STAMP="$PROJ/data/comms/chatwork/.last-rotate"
+do_rotate() {
+  local today out
+  today=$(date +%F)
+  [ "$(cat "$ROTATE_STAMP" 2>/dev/null)" = "$today" ] && return 0
+  if [ ! -f "$PROJ/bin/comms-rotate.py" ]; then
+    echo "$(now) [warn] comms-rotate.py がありません＝台帳の退避をしていません（台帳が育ち続けます）"
+    return 0
+  fi
+  if out=$(timeout 300 python3 "$PROJ/bin/comms-rotate.py" apply 2>&1); then
+    printf '%s\n' "$today" > "$ROTATE_STAMP"
+    echo "$(now) [rotate] 台帳の退避（1日1回）: $(printf '%s' "$out" | tr -d '\n' | grep -o '"applied".*' | tr -s ' ' | cut -c1-200)"
+  else
+    # 印を付けない＝次のティックでもう一度試す。退避の失敗で蒸留・起票は止めない。
+    echo "$(now) [warn] 台帳の退避に失敗しました（印を付けず次のティックで再試行します）:" \
+         "$(printf '%s' "$out" | tr -d '\n' | tail -c 300)"
+  fi
+}
+
 # raw ディレクトリ自体が無い＝poll が一度も動いていない異常。蒸留しても無意味なので非0で申告
 if [ ! -d "$RAW" ]; then
   echo "$(now) [warn] raw ディレクトリがありません（poll 未稼働？）: $RAW"
@@ -77,6 +109,7 @@ if [ -f "$MARK" ]; then
       echo "$(now) [post-retry] 前回の起票が未完了＝蒸留はせず起票だけ再試行します"
       do_post
     fi
+    do_rotate          # claude を起動しない回＝台帳を書く相手がいないので安全に流せる
     exit 0
   fi
 fi
@@ -144,6 +177,7 @@ elif [ ! -f "$MARK" ]; then
   defer_post "事後検査で不整合を検出＝台帳が確定していないため起票しません（次回再蒸留後に起票します）"
 else
   do_post
+  do_rotate            # 蒸留・事後検査・起票が全部済んだあと（台帳が確定してから）
 fi
 
 exit "$rc"
