@@ -2,14 +2,14 @@
 # 目的＝A-065② の解消：VPS を再構築しても朝礼・解析ループの定義を復元できるようにする。
 # 復元＝ crontab data/ops/crontab.txt （先頭のコメント行はそのまま渡して問題ありません）
 # 生成＝ bin/backup-crontab.sh（毎朝 6:20 の cron／手動でも可）。手で編集しないこと。
-# 取得日時: 2026-11-23 09:53:09 JST  取得元: vpsuser@x210-131-217-220
+# 取得日時: 2026-11-28 11:39:28 JST  取得元: vpsuser@x210-131-217-220
 #
 PATH=/home/vpsuser/.local/bin:/home/vpsuser/.nvm/versions/node/v24.16.0/bin:/home/vpsuser/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
 MAILTO=""
 */1 * * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 0 1 * * 1 /home/vpsuser/projects/myagent/bin/agent-tick.sh daily overseer >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 0 1 * * 2 /home/vpsuser/projects/myagent/bin/agent-tick.sh daily overseer >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
-0 2 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-ycom     >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
+#2026-11-28 site-analyzerへ移設 0 2 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-ycom     >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 #2026-10-18 site-analyzerへ移設 30 2 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-yoshida  >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 #2026-10-18 site-analyzerへ移設 0 3 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-fujisaka >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
 #2026-10-18 site-analyzerへ移設 30 3 * * * /home/vpsuser/projects/myagent/bin/agent-tick.sh daily hp-loop-yokohawaii >> /home/vpsuser/projects/myagent/data/overseer/cron.log 2>&1
