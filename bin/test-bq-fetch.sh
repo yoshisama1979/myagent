@@ -53,8 +53,12 @@ def code(fn, *a, **kw):
 
 def A(**kw):
     """argparse の Namespace 代わり。既定は「妥当な値」にして、崩したい項目だけ渡す。"""
+    # ★argparse が必ず持たせる引数は、ここにも既定値で持たせる★
+    #   ga4-fetch.py に --event／--param（params モード・T-032）が足されたとき、この偽の引数に
+    #   無かったため validate_args が AttributeError で落ち、**スイート全体が 0項目で赤**になっていた
+    #   （2026-09 から 2026-11-28 まで。「BigQuery の認証」と誤って引き継がれていた）。
     base = dict(limit=100, max_gb=1.0, start=None, end=None, days=28,
-                account="1234567890", mode="daily")
+                account="1234567890", mode="daily", event=None, param=None)
     base.update(kw)
     return types.SimpleNamespace(**base)
 
