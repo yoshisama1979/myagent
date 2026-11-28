@@ -72,7 +72,13 @@
       "Bash(bash bin/hana-api.sh update-todo:*)",
       "Bash(bin/hana-api.sh update-todo:*)",
       "Bash(bash bin/hana-api.sh create-todo:*)",
-      "Bash(bin/hana-api.sh create-todo:*)"
+      "Bash(bin/hana-api.sh create-todo:*)",
+      "Bash(python3 bin/todo-brief.py:*)",
+      "Bash(bin/hana-api.sh todos:*)",
+      "Bash(python3 bin/calendar-fetch.py show:*)",
+      "Bash(python3 bin/kaizen.py show:*)",
+      "Bash(python3 bin/kaizen.py list:*)",
+      "Bash(python3 bin/kaizen.py lint:*)"
     ],
     "deny": [
       "mcp__mfc-ca__mfc_ca_postJournals",
