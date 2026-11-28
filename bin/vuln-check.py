@@ -9,7 +9,8 @@
 
 ■ 何をするか
    ①公表情報を取ってくる（fetch・キャッシュに置く）
-   ②台帳（bin/vuln-ledger.py が読む）にあるソフトの名前が当たるものだけ拾う
+   ②台帳（既定＝hana-tools の設定項目を bin/vuln-attrs.py が読む。`--ledger` を付けたときは
+     従来の Markdown 台帳を bin/vuln-ledger.py が読む）にあるソフトの名前が当たるものだけ拾う
    ③深刻度を CVE から引き、**critical / high だけ**を報告する
    ④「どのお客様の・どのサーバーが・何をすればよいか」まで書く
    ⑤該当が無い日は**何も出さない**（黙る）
@@ -55,6 +56,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "vuln-check", "cache")
 STATE = os.path.join(ROOT, "data", "vuln-check", "state.json")
 LEDGER_TOOL = os.path.join(ROOT, "bin", "vuln-ledger.py")
+# ★既定の読み先は hana-tools の設定項目★（2026-11-24 社長ご承認・便 147eaa／11-28 切り替え）
+#   11/24 に正が hana-tools へ移った。servers.md を読み続けると hana-tools だけ直した値と
+#   食い違う。`--ledger <path>` を付けたときだけ従来の Markdown 台帳を読む（テストと、
+#   切り替え前との見比べ用）。VULN_LEDGER_SOURCE=md で既定を戻せる（切り戻しの口）。
+ATTRS_TOOL = os.path.join(ROOT, "bin", "vuln-attrs.py")
 MAILBOX = os.path.join(ROOT, "bin", "mailbox.sh")
 SLACK = os.path.join(ROOT, "bin", "slack.sh")
 HANA = os.path.join(ROOT, "bin", "hana-api.sh")
@@ -381,9 +387,12 @@ def vkey(v):
 
 
 def read_ledger(path=None):
-    cmd = [sys.executable, LEDGER_TOOL, "--json"]
-    if path:
-        cmd.append(path)
+    if path or os.environ.get("VULN_LEDGER_SOURCE") == "md":
+        cmd = [sys.executable, LEDGER_TOOL, "--json"]
+        if path:
+            cmd.append(path)
+    else:
+        cmd = [sys.executable, ATTRS_TOOL, "--json"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("台帳を読めません: " + (r.stdout or r.stderr)[:300])
@@ -536,8 +545,9 @@ def render(findings, ledger, today):
         for u in unsure[:15]:
             L.append("- " + u["id"] + "：" + u["reason"])
         if len(unsure) > 15:
-            L.append("- （ほか " + str(len(unsure) - 15) + "件。全文は "
-                     "`python3 bin/vuln-ledger.py` で出ます）")
+            L.append("- （ほか " + str(len(unsure) - 15) + "件。全文は `python3 bin/"
+                     + ("vuln-attrs.py" if ledger.get("source") == "attrs" else "vuln-ledger.py")
+                     + "` で出ます）")
         L.append("")
     L.append("※ 版の範囲までは確定していません（候補です）。"
              "ディストリ・事業者のパッチ版は上流の版だけで可否を決めないでください。")
