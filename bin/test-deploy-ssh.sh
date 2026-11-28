@@ -254,5 +254,5 @@ sed -i "s|^STATE_DIR=.*|STATE_DIR=$WWW/.state|" "$A/.deploy/production.conf"
 run preview;                want_rc $RC 2 "記録置き場が公開フォルダの中なら止まる"
 
 echo
-echo "結果: ✅ $P / ❌ $N"
+echo "合計: 合格 $P ／ 不合格 $N"
 [ "$N" -eq 0 ]

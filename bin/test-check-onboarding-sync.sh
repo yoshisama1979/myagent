@@ -225,6 +225,6 @@ for key in sorted(keys):
     ok(f"実在: {key}") if (proj / key).exists() else ng(f"存在しない原典: {key}")
 ok(f"実在: {GUIDE}") if (proj / GUIDE).exists() else ng(f"ガイドが無い: {GUIDE}")
 
-print(f"\n合計: ✅{P} ❌{N}")
+print(f"\n合計: 合格 {P} ／ 不合格 {N}")
 sys.exit(1 if N else 0)
 PYEOF
