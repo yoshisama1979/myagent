@@ -6,6 +6,10 @@
 # .env から MAILBOX_URL / MAILBOX_TOKEN を「必要キーだけ」抽出して使う（automation.md §2）。
 # トークンは画面・ログに出さない。
 #
+# 【2つ目のサーバーに繋ぐ】 bin/mailbox.sh --server <名前> <コマンド> ...
+#   .env の MAILBOX_<名前>_URL／MAILBOX_<名前>_TOKEN を使う（例 --server hana）。
+#   付けなければ MAILBOX_URL／MAILBOX_TOKEN。
+#
 # 【有効】
 #   bin/mailbox.sh inbox [<agent>]
 #       自分宛の未読(new/)を取得。<agent> は admin のみ他人指定可。
@@ -44,11 +48,34 @@ command -v curl >/dev/null 2>&1 || die "curl が見つかりません"
 command -v python3 >/dev/null 2>&1 || die "python3 が見つかりません（送信のJSON生成に使用）"
 [ -f "$ENV_FILE" ] || die ".env が見つかりません（$ENV_FILE）。.env.example を参照"
 
+# ── どのサーバーに繋ぐか（2026-11-28 追加・社長ご指摘）──────────────────────
+# なぜ：1つのプロジェクトが**2つのサーバー**の便を受けることがある（例＝y-com.info の開発
+#   エージェントは、開発の通信で Mac mini と、解析の受け渡しで VPS と話す）。設定が
+#   MAILBOX_URL／MAILBOX_TOKEN の1組だけだと**どちらか一方にしか繋がらず**、片方の便が
+#   誰にも読まれないまま溜まる（実測 2026-11-28＝VPS 側に 104通・最古 9/4）。
+# 使い方：最初の引数に `--server <名前>` を付けると、.env の
+#   `MAILBOX_<名前>_URL`／`MAILBOX_<名前>_TOKEN`（名前は大文字にして探す）を使う。
+#     bash bin/mailbox.sh --server hana inbox      → MAILBOX_HANA_URL / MAILBOX_HANA_TOKEN
+#   付けなければ従来どおり MAILBOX_URL／MAILBOX_TOKEN（既存の設定はそのまま動く）。
+#   環境変数 MAILBOX_SERVER=<名前> でも同じ（引数が優先）。
+# ★名前の付いたサーバーの設定が無いとき、既定のサーバーへ黙って送らない★
+#   ＝別のサーバーに便を投げてしまう・別の受信箱を「空でした」と読む、を作らない。
+MB_SERVER="${MAILBOX_SERVER:-}"
+if [ "${1:-}" = "--server" ]; then
+  [ $# -ge 2 ] || die "--server <名前> の名前がありません"
+  MB_SERVER="$2"; shift 2
+fi
+MB_KEY="MAILBOX"
+if [ -n "$MB_SERVER" ]; then
+  case "$MB_SERVER" in *[!A-Za-z0-9]*) die "--server の名前は英数字のみです: $MB_SERVER" ;; esac
+  MB_KEY="MAILBOX_$(printf '%s' "$MB_SERVER" | tr '[:lower:]' '[:upper:]')"
+fi
+
 # .env から必要キーだけ抽出（全体を source しない）
-MAILBOX_URL="$(grep -E '^MAILBOX_URL=' "$ENV_FILE" | head -1 | cut -d= -f2- || true)"
-MAILBOX_TOKEN="$(grep -E '^MAILBOX_TOKEN=' "$ENV_FILE" | head -1 | cut -d= -f2- || true)"
-[ -n "$MAILBOX_URL" ]   || die "MAILBOX_URL が .env に未設定です"
-[ -n "$MAILBOX_TOKEN" ] || die "MAILBOX_TOKEN が .env に未設定です"
+MAILBOX_URL="$(grep -E "^${MB_KEY}_URL=" "$ENV_FILE" | head -1 | cut -d= -f2- || true)"
+MAILBOX_TOKEN="$(grep -E "^${MB_KEY}_TOKEN=" "$ENV_FILE" | head -1 | cut -d= -f2- || true)"
+[ -n "$MAILBOX_URL" ]   || die "${MB_KEY}_URL が .env に未設定です"
+[ -n "$MAILBOX_TOKEN" ] || die "${MB_KEY}_TOKEN が .env に未設定です"
 MAILBOX_URL="${MAILBOX_URL%/}"  # 末尾スラッシュを正規化
 
 # curl 共通：トークンは --config 経由で渡す。

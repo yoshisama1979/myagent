@@ -231,5 +231,59 @@ if [ "$RC" -ne 0 ]; then want_in "new/" "$OUT" "new/ が無ければ止まる（
 mv "$T/data/mailbox/new.off" "$T/data/mailbox/new"
 
 echo
+echo "=== 2つ目のサーバーに繋ぐ（--server・2026-11-28 社長ご指摘）==="
+# なぜ：1つのプロジェクトが2つのサーバーの便を受けることがある（開発の通信＝Mac mini／
+#   解析の受け渡し＝VPS）。設定が1組だけだと片方の便が誰にも読まれず溜まる（実測＝104通）。
+# ★いちばん危ない壊れ方★＝名前を付けたのに、設定が無くて**既定のサーバーへ黙って繋ぐ**。
+SECOND_TOKEN="mbx-TESTONLY-second-9876543210"
+mk_env "MAILBOX_URL=http://first.invalid/mb/" "MAILBOX_TOKEN=$FAKE_TOKEN" \
+       "MAILBOX_HANA_URL=http://second.invalid/tools/mailbox/" "MAILBOX_HANA_TOKEN=$SECOND_TOKEN"
+run_mb inbox
+want_in "http://first.invalid/mb/?action=inbox" "$(cat "$REC/argv")" "--server 無しは従来どおり MAILBOX_URL へ（既存の設定はそのまま動く）"
+want_in "$FAKE_TOKEN" "$(cat "$REC/cfgbody")" "--server 無しは MAILBOX_TOKEN を使う"
+run_mb --server hana inbox
+want_in "http://second.invalid/tools/mailbox/?action=inbox" "$(cat "$REC/argv")" "★--server hana は MAILBOX_HANA_URL へ繋ぐ"
+want_in "$SECOND_TOKEN" "$(cat "$REC/cfgbody")" "★--server hana は MAILBOX_HANA_TOKEN を使う"
+want_not_in "$FAKE_TOKEN" "$(cat "$REC/cfgbody")" "★既定のサーバーのトークンを2つ目のサーバーへ送らない"
+want_not_in "$SECOND_TOKEN" "$(cat "$REC/argv")" "2つ目のトークンも argv に乗せない"
+want_not_in "$SECOND_TOKEN" "$OUT" "2つ目のトークンも画面に出さない"
+run_mb --server HANA inbox
+want_in "http://second.invalid/tools/mailbox/?action=inbox" "$(cat "$REC/argv")" "名前は大文字でも小文字でも同じ"
+reset_rec; OUT="$(MAILBOX_SERVER=hana bash "$T/bin/mailbox.sh" inbox 2>&1 </dev/null)"
+want_in "http://second.invalid/tools/mailbox/?action=inbox" "$(cat "$REC/argv")" "環境変数 MAILBOX_SERVER でも選べる"
+reset_rec; OUT="$(MAILBOX_SERVER=hana bash "$T/bin/mailbox.sh" --server "" inbox 2>&1 </dev/null)" || true
+run_mb --server hana done M-20260101T000000-x-abc
+want_in "second.invalid" "$(cat "$REC/argv")" "inbox 以外のコマンド（done）も同じサーバーへ行く"
+
+echo "   ★設定が無いときに既定のサーバーへ黙って繋がない★"
+run_mb --server nosuch inbox
+want_in "MAILBOX_NOSUCH_URL が .env に未設定" "$OUT" "★名前の付いたサーバーの設定が無ければ、キー名を挙げて止まる"
+if [ "$RC" -ne 0 ]; then say_ok "そのとき終了コードは 0 でない"; else say_ng "設定が無いのに 0 で終わる" "rc=$RC"; fi
+if [ ! -f "$REC/argv" ]; then say_ok "★そのとき curl を1回も呼ばない（既定のサーバーへ繋がない）"; else say_ng "★設定が無いのに既定のサーバーへ繋いだ" "$(cat "$REC/argv")"; fi
+mk_env "MAILBOX_URL=http://first.invalid/mb/" "MAILBOX_TOKEN=$FAKE_TOKEN" "MAILBOX_HANA_URL=http://second.invalid/tools/mailbox/"
+run_mb --server hana inbox
+want_in "MAILBOX_HANA_TOKEN が .env に未設定" "$OUT" "URL だけあってトークンが無いときも止まる（既定のトークンを流用しない）"
+if [ ! -f "$REC/argv" ]; then say_ok "そのときも curl を呼ばない"; else say_ng "トークン無しで繋いだ"; fi
+run_mb --server 'ha/na' inbox
+want_in "英数字のみ" "$OUT" "名前に英数字以外を受け付けない（キー名に細工させない）"
+run_mb --server
+want_in "名前がありません" "$OUT" "--server だけで名前が無ければ止まる"
+
+echo "   配る側のクライアント（site/tools/mailbox/client/mailbox.sh）も同じ動き"
+CL="$PROJ/site/tools/mailbox/client/mailbox.sh"
+if [ -f "$CL" ]; then
+  cp "$CL" "$T/bin/client.sh"
+  mk_env "MAILBOX_URL=http://first.invalid/mb/" "MAILBOX_TOKEN=$FAKE_TOKEN" \
+         "MAILBOX_HANA_URL=http://second.invalid/tools/mailbox/" "MAILBOX_HANA_TOKEN=$SECOND_TOKEN"
+  reset_rec; OUT="$(bash "$T/bin/client.sh" --server hana inbox 2>&1 </dev/null)"
+  want_in "http://second.invalid/tools/mailbox/?action=inbox" "$(cat "$REC/argv")" "★配る側も --server hana で2つ目へ繋ぐ"
+  want_in "$SECOND_TOKEN" "$(cat "$REC/cfgbody")" "配る側も2つ目のトークンを使う"
+  reset_rec; OUT="$(bash "$T/bin/client.sh" inbox 2>&1 </dev/null)"
+  want_in "http://first.invalid/mb/?action=inbox" "$(cat "$REC/argv")" "配る側も --server 無しは従来どおり"
+  reset_rec; OUT="$(bash "$T/bin/client.sh" --server nosuch inbox 2>&1 </dev/null)" || true
+  if [ ! -f "$REC/argv" ]; then say_ok "★配る側も、設定が無ければ既定のサーバーへ繋がない"; else say_ng "配る側が既定へ繋いだ"; fi
+else say_ng "配る側のクライアントが無い"; fi
+
+echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"
 [ "$N" -eq 0 ] || exit 1
