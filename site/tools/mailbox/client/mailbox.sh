@@ -9,6 +9,8 @@
 # 【2つ目のサーバーに繋ぐ】 bin/mailbox.sh --server <名前> <コマンド> ...
 #   .env の MAILBOX_<名前>_URL／MAILBOX_<名前>_TOKEN を使う（例 --server hana）。
 #   付けなければ MAILBOX_URL／MAILBOX_TOKEN。
+#   このファイルを `mailbox-<名前>.sh` という名前で置くと、--server 無しでその名前に繋ぐ
+#   （既にある bin/mailbox.sh を上書きせず、並べて置くため）。
 #
 # 【有効】
 #   bin/mailbox.sh inbox [<agent>]
@@ -64,6 +66,17 @@ MB_SERVER="${MAILBOX_SERVER:-}"
 if [ "${1:-}" = "--server" ]; then
   [ $# -ge 2 ] || die "--server <名前> の名前がありません"
   MB_SERVER="$2"; shift 2
+fi
+# ★ファイル名でも繋ぎ先が決まる★（2026-11-28）＝`mailbox-<名前>.sh` という名前で置くと、
+#   --server を付けなくても <名前> のサーバーに繋ぐ。
+#   なぜ：既にその拠点の `bin/mailbox.sh` が別のサーバー用に使われているとき、上書きせずに
+#   `bin/mailbox-hana.sh` として**並べて置く**ため。毎回 --server を付ける運用だと、
+#   付け忘れた1回が既定のサーバーへ繋がる（別の受信箱を読む・別のサーバーへ便を投げる）。
+#   引数（--server）と環境変数（MAILBOX_SERVER）が指定されていれば、そちらが優先。
+if [ -z "$MB_SERVER" ]; then
+  case "$(basename "${BASH_SOURCE[0]}")" in
+    mailbox-*.sh) MB_SERVER="$(basename "${BASH_SOURCE[0]}" .sh)"; MB_SERVER="${MB_SERVER#mailbox-}" ;;
+  esac
 fi
 MB_KEY="MAILBOX"
 if [ -n "$MB_SERVER" ]; then

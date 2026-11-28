@@ -269,7 +269,33 @@ want_in "英数字のみ" "$OUT" "名前に英数字以外を受け付けない�
 run_mb --server
 want_in "名前がありません" "$OUT" "--server だけで名前が無ければ止まる"
 
+echo "   ★ファイル名で繋ぎ先が決まる（mailbox-<名前>.sh）＝上書きせず並べて置く★"
+# なぜ：拠点の bin/mailbox.sh が既に別のサーバー用に使われているとき、上書きすると混ざる。
+#   別名で並べ、毎回 --server を付ける運用にすると、付け忘れた1回が既定のサーバーへ繋がる。
+mk_env "MAILBOX_URL=http://first.invalid/mb/" "MAILBOX_TOKEN=$FAKE_TOKEN" \
+       "MAILBOX_HANA_URL=http://second.invalid/tools/mailbox/" "MAILBOX_HANA_TOKEN=$SECOND_TOKEN"
+cp "$PROJ/bin/mailbox.sh" "$T/bin/mailbox-hana.sh"
+reset_rec; OUT="$(bash "$T/bin/mailbox-hana.sh" inbox 2>&1 </dev/null)"
+want_in "http://second.invalid/tools/mailbox/?action=inbox" "$(cat "$REC/argv")" "★mailbox-hana.sh は --server 無しで HANA に繋ぐ（付け忘れが起きない）"
+want_in "$SECOND_TOKEN" "$(cat "$REC/cfgbody")" "mailbox-hana.sh は HANA のトークンを使う"
+want_not_in "$FAKE_TOKEN" "$(cat "$REC/cfgbody")" "★mailbox-hana.sh は既定のサーバーのトークンを送らない"
+reset_rec; OUT="$(bash "$T/bin/mailbox.sh" inbox 2>&1 </dev/null)"
+want_in "http://first.invalid/mb/?action=inbox" "$(cat "$REC/argv")" "★並べて置いても、元の mailbox.sh は従来どおり既定のサーバーへ（混ざらない）"
+cp "$PROJ/bin/mailbox.sh" "$T/bin/mailbox-other.sh"
+reset_rec; OUT="$(bash "$T/bin/mailbox-other.sh" inbox 2>&1 </dev/null)" || true
+want_in "MAILBOX_OTHER_URL が .env に未設定" "$OUT" "★名前の設定が無ければ止まる（既定のサーバーへ黙って繋がない）"
+if [ ! -f "$REC/argv" ]; then say_ok "そのとき curl を呼ばない"; else say_ng "設定が無いのに繋いだ" "$(cat "$REC/argv")"; fi
+reset_rec; OUT="$(bash "$T/bin/mailbox-other.sh" --server hana inbox 2>&1 </dev/null)"
+want_in "second.invalid" "$(cat "$REC/argv")" "--server を付ければファイル名より引数が優先"
+rm -f "$T/bin/mailbox-hana.sh" "$T/bin/mailbox-other.sh"
+
 echo "   配る側のクライアント（site/tools/mailbox/client/mailbox.sh）も同じ動き"
+if [ -f "$PROJ/site/tools/mailbox/client/mailbox.sh" ]; then
+  cp "$PROJ/site/tools/mailbox/client/mailbox.sh" "$T/bin/mailbox-hana.sh"
+  reset_rec; OUT="$(bash "$T/bin/mailbox-hana.sh" inbox 2>&1 </dev/null)"
+  want_in "http://second.invalid/tools/mailbox/?action=inbox" "$(cat "$REC/argv")" "★配る側も mailbox-hana.sh という名前なら HANA に繋ぐ"
+  rm -f "$T/bin/mailbox-hana.sh"
+fi
 CL="$PROJ/site/tools/mailbox/client/mailbox.sh"
 if [ -f "$CL" ]; then
   cp "$CL" "$T/bin/client.sh"
