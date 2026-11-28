@@ -893,7 +893,11 @@ dispatch "partner"  "/partner"  "partner"
 # 2026-10-18 HP解析は site-analyzer（Mac mini）へ移設＝myagent 側の hp-loop は止めた（社長ご了承）。
 # 下の dispatch は戻せるように # で残す。blog-loop 系は移設していないので動かす。
 # 2026-10-19 ycom（自社サイト）だけは myagent で回す（社長決定＝web-hanasaka の便を blog-loop-ycom と同じ受け口に揃える）。
-dispatch "hp-loop:ycom"     "/hp-loop ycom"     "hp-loop-ycom"     1
+# 2026-11-28 ycom のサイト解析も止めた（社長ご指示＝「移行先のサーバーで動いているので、こちらは止めて
+#   大丈夫」）。10/19 の「ycom だけは myagent で回す」はサイト解析について取り下げ。
+#   ★blog-loop／blog-write／blog-improve（ycom）は止めていない★＝下の dispatch はそのまま動かす。
+#   あわせて crontab の `0 2 * * * … daily hp-loop-ycom` も外す（外さないと毎日「対象外」で空振りする）。
+# dispatch "hp-loop:ycom"     "/hp-loop ycom"     "hp-loop-ycom"     1
 # dispatch "hp-loop:yoshida"  "/hp-loop yoshida"  "hp-loop-yoshida"  1
 # dispatch "hp-loop:fujisaka" "/hp-loop fujisaka" "hp-loop-fujisaka" 1
 # dispatch "hp-loop:yokohawaii" "/hp-loop yokohawaii" "hp-loop-yokohawaii" 1
