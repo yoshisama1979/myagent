@@ -879,6 +879,193 @@ want_in "社長の確認を経てから流す" "$OUT" "★使い方に『書き�
 want_in "affected_projects" "$OUT" "★使い方に『共有の書き込みは全プロジェクトに及ぶ』注意がある"
 want_in "認証情報は値・コメント・名前のどこにも書かない" "$OUT" "★使い方に認証情報の禁止がある"
 
+# ── 見積もり（§24）・進捗%（§23）＝2026-11-30 追加 ──
+echo "## 見積もり・進捗%"
+for c in estimate-add estimate-adopt progress-add; do
+  MYAGENT_UNATTENDED=1 run $c 1 '{}'
+  if [ "$RC" -eq 2 ]; then say_ok "★無人実行では $c を拒否"; else say_ng "★無人実行では $c を拒否" "rc=$RC $OUT"; fi
+done
+run estimates abc
+want_in "数値で指定" "$OUT" "estimates の work_id は数値だけ"
+run estimates 12
+want_in "works/12/estimates" "$(cat "$REC/argv")" "estimates は works/{id}/estimates を GET"
+run progress 12
+want_in "works/12/progress" "$(cat "$REC/argv")" "progress は works/{id}/progress を GET"
+run progress-range --from=2026-11-01 --to=2026-11-30
+want_in "progress?from=2026-11-01&to=2026-11-30" "$(cat "$REC/argv")" "progress-range の期間がクエリに載る"
+run progress-range --from=2026-11-01
+want_in "YYYY-MM-DD" "$OUT" "progress-range は to が無ければ落ちる"
+run progress-add --dry-run 5 '{"date":"2999-01-01","percent":10}'
+want_in "未来の日付" "$OUT" "★進捗の未来の日付は手元で落とす"
+run progress-add --dry-run 5 '{"date":"2026-11-30","percent":101}'
+want_in "0〜100" "$OUT" "進捗の%は0〜100"
+run progress-add --dry-run 5 '{"date":"2026-11-30","percent":50,"percent":60}'
+want_in "同じキーが2つ" "$OUT" "★重複キーは送らない（後勝ちで別の値が書かれる）"
+run progress-add --dry-run 5 '{"date":"2026-11-30","percent":50,"note":"x"}'
+want_in '"dry_run": true' "$OUT" "progress-add --dry-run は送らずに中身を出す"
+if [ -e "$REC/argv" ]; then say_ng "★--dry-run で curl を呼ばない"; else say_ok "★--dry-run で curl を呼ばない"; fi
+run progress-add 5 '{"date":"2026-11-30","percent":50}' dry-run
+want_in "引数の数が合いません" "$OUT" "★dry-run の打ち間違いを送信にしない"
+run estimate-add --dry-run 5 '{"items":[{"name":"a","amount":100}],"tax":"included"}'
+want_in "税込" "$OUT" "見積の税込は手元で落とす"
+run estimate-add --dry-run 5 '{"items":[]}'
+want_in "1〜100行" "$OUT" "見積の明細0行は落とす"
+run estimate-add --dry-run 5 '{"items":[{"name":"a","amount":-500}]}'
+want_in "値引き後" "$OUT" "見積のマイナス行は落とす"
+run estimate-add 5 '{"items":[{"name":"a","amount":100}]}'
+want_in "works/5/estimates" "$(cat "$REC/argv")" "estimate-add は works/{id}/estimates へ POST"
+want_in '"amount":100' "$(cat "$REC/stdin")" "estimate-add は本文をそのまま送る"
+# 二重登録の確認は成功ではない＝終了コード 3
+cat > "$T/fakebin/curl" <<'C2'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$REC/argv"; cat > /dev/null
+echo '{"success":true,"requires_confirmation":true,"similar_estimates":[{"id":9}]}'
+C2
+chmod +x "$T/fakebin/curl"
+run estimate-add 5 '{"items":[{"name":"a","amount":100}]}'
+if [ "$RC" -eq 3 ]; then say_ok "★requires_confirmation は終了コード 3（成功と読ませない）"; else say_ng "★requires_confirmation は終了コード 3" "rc=$RC"; fi
+want_in "登録していません" "$OUT" "★二重の疑いを人に伝える"
+run estimate-adopt --dry-run 77
+want_in '"state": "adopted"' "$OUT" "estimate-adopt は state=adopted を送る"
+want_in "estimates/77" "$OUT" "estimate-adopt は estimates/{id} へ PUT"
+run nosuchcommand
+want_in "送り直さず" "$OUT" "★使い方に『応答が無くても送り直さない』がある"
+want_in "案件シート" "$OUT" "★使い方に『見積を登録したら案件シートも確かめる』がある"
+
+# ── タイマーの修正・削除／案件名／変更履歴（§25）・ToDo の付け替え（§7）＝2026-12-03 追加 ──
+echo "## タイマーの修正・削除・案件名・変更履歴"
+# 応答を差し替えられるスタブに戻す（直前の節が requires_confirmation 固定にしているため）
+cat > "$T/fakebin/curl" <<'C3'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$REC/argv"
+printf '%s\n' "$*" >> "$REC/calls"
+case " $* " in *" @- "*|*"--data-binary"*|*" -d "*) cat > "$REC/stdin" ;; esac
+if [ -n "${FAKE_RESP:-}" ]; then printf '%s\n' "$FAKE_RESP"; else echo '{"success":true,"warnings":[]}'; fi
+C3
+chmod +x "$T/fakebin/curl"
+for c in timer-update timer-delete work-rename; do
+  MYAGENT_UNATTENDED=1 run $c 1 '{}'
+  if [ "$RC" -eq 2 ]; then say_ok "★無人実行では $c を拒否"; else say_ng "★無人実行では $c を拒否" "rc=$RC $OUT"; fi
+  if [ -e "$REC/argv" ]; then say_ng "★無人の $c は curl を呼ばない"; else say_ok "★無人の $c は curl を呼ばない"; fi
+done
+MYAGENT_UNATTENDED=1 run change-histories --from=2026-12-01 --to=2026-12-03
+want_eq "$RC" "0" "変更履歴の読み取りは無人でも通る"
+
+# timer-update：送る形
+run timer-update 1234 '{"stopped_at":"2026-12-02T16:30:00+09:00","work_id":250}'
+want_eq "$RC" "0" "timer-update が通る"
+want_in "timers/1234" "$(url)" "timer-update は timers/{id} へ"
+want_in "PUT" "$(argv)" "timer-update は PUT"
+want_in '"stopped_at":"2026-12-02T16:30:00+09:00"' "$(cat "$REC/stdin")" "timer-update は本文をそのまま送る"
+want_not_in "timers/1234/stop" "$(url)" "timer-update は停止の入口を叩かない"
+run timer-update 1234 '{"work_id":250}'
+want_eq "$RC" "0" "work_id だけの付け替えが通る"
+run timer-update 1234 '{"started_at":"2026-12-02T06:00:00Z"}'
+want_eq "$RC" "0" "Z（UTC）付きの時刻は通る"
+# timer-update：手元で落とす（どれも curl を呼ばない）
+drop(){ # $1=期待する文言 $2=説明 $3...=引数
+  local w="$1" d="$2"; shift 2; run "$@"
+  if [ "$RC" -ne 0 ] && has "$w" "$OUT" && [ ! -e "$REC/argv" ]; then say_ok "$d"; else say_ng "$d" "rc=$RC $(printf '%s' "$OUT" | tr '\n' ' ' | cut -c1-200)"; fi
+}
+drop "タイムゾーン付き" "★タイムゾーンの無い時刻は送らない" timer-update 1234 '{"started_at":"2026-12-02T15:00:00"}'
+drop "タイムゾーン付き" "★日付だけの値は送らない" timer-update 1234 '{"stopped_at":"2026-12-02"}'
+drop "タイムゾーン付き" "空白区切りの時刻は送らない" timer-update 1234 '{"stopped_at":"2026-12-02 16:30:00+09:00"}'
+drop "実在しない" "2月30日は送らない" timer-update 1234 '{"started_at":"2026-02-30T10:00:00+09:00"}'
+drop "未来の時刻" "★未来の時刻は送らない" timer-update 1234 '{"stopped_at":"2999-01-01T10:00:00+09:00"}'
+drop "より後に" "★終了が開始より前は送らない" timer-update 1234 '{"started_at":"2026-12-02T16:00:00+09:00","stopped_at":"2026-12-02T15:00:00+09:00"}'
+drop "より後に" "終了＝開始は送らない" timer-update 1234 '{"started_at":"2026-12-02T15:00:00+09:00","stopped_at":"2026-12-02T15:00:00+09:00"}'
+drop "より後に" "★時差をまたいだ同時刻も終了＝開始として落とす" timer-update 1234 '{"started_at":"2026-12-02T15:00:00+09:00","stopped_at":"2026-12-02T06:00:00Z"}'
+drop "null は送れません" "stopped_at の null は送らない" timer-update 1234 '{"stopped_at":null}'
+drop "どれか1つ" "空の本文は送らない" timer-update 1234 '{}'
+drop "知らない項目" "★description など知らない項目は送らない" timer-update 1234 '{"work_id":5,"description":"x"}'
+drop "正の整数" "work_id の文字列は送らない" timer-update 1234 '{"work_id":"250"}'
+drop "正の整数" "work_id の 0 は送らない" timer-update 1234 '{"work_id":0}'
+drop "同じキーが2つ" "★重複キーは送らない" timer-update 1234 '{"work_id":5,"work_id":6}'
+drop "数値で指定" "timer_id は数値だけ" timer-update 12a '{"work_id":5}'
+drop "引数の数が合いません" "★dry-run の打ち間違いを送信にしない" timer-update 1234 '{"work_id":5}' dry-run
+drop "知らないオプション" "★-dry-run（ダッシュ1本）を送信にしない" timer-update -dry-run 1234 '{"work_id":5}'
+run timer-update --dry-run 1234 '{"work_id":250}'
+want_in '"dry_run": true' "$OUT" "timer-update --dry-run は中身を出す"
+if [ -e "$REC/argv" ]; then say_ng "★timer-update --dry-run で curl を呼ばない"; else say_ok "★timer-update --dry-run で curl を呼ばない"; fi
+
+# warnings を目立たせる
+W='{"success":true,"message":"タイマーを修正しました。","data":{"id":1234},"warnings":[{"type":"overlapping_timers","message":"m","timers":[{"id":900,"work_id":12,"started_at":"2026-12-02T16:00:00+09:00","stopped_at":"2026-12-02T17:00:00+09:00"}]},{"type":"billed_work","message":"m","works":[{"id":199,"name":"架空の案件"}]}]}'
+FAKE_RESP="$W" run timer-update 1234 '{"work_id":250}'
+want_in "警告が 2 件" "$OUT" "★warnings の件数を目立つ形で出す"
+want_in "overlapping_timers" "$OUT" "★重なりの警告を出す"
+want_in "タイマー 900" "$OUT" "重なった相手のタイマー id を出す"
+want_in "billed_work" "$OUT" "★請求済みの警告を出す"
+want_in "案件 199" "$OUT" "請求済みの案件 id を出す"
+want_in '"success":true' "$OUT" "応答の JSON もそのまま出す"
+want_eq "$RC" "0" "warnings があっても終了コードは 0（変更は反映済み）"
+FAKE_RESP='{"success":true,"data":{},"warnings":[]}' run timer-update 1234 '{"work_id":250}'
+want_not_in "警告が" "$OUT" "★warnings が空なら警告を出さない"
+FAKE_RESP='<html>302</html>' run timer-update 1234 '{"work_id":250}'
+want_not_in "Traceback" "$OUT" "JSON でない応答でも落ちない"
+FAKE_RESP='{"success":true,"warnings":[{"type":"shin_shurui","message":"知らない種類の警告"}]}' run timer-update 1234 '{"work_id":250}'
+want_in "知らない種類の警告" "$OUT" "★知らない種類の warnings も握りつぶさず出す"
+
+# timer-delete
+run timer-delete 1234
+want_in "timers/1234" "$(url)" "timer-delete は timers/{id} へ"
+want_in "DELETE" "$(argv)" "timer-delete は DELETE"
+want_eq "$(ncalls)" "1" "timer-delete は1回だけ叩く（送り直さない）"
+run timer-delete --dry-run 1234
+want_in '"method": "DELETE"' "$OUT" "timer-delete --dry-run は中身を出す"
+if [ -e "$REC/argv" ]; then say_ng "★timer-delete --dry-run で curl を呼ばない"; else say_ok "★timer-delete --dry-run で curl を呼ばない"; fi
+drop "引数の数が合いません" "★timer-delete の dry-run 打ち間違いで消さない" timer-delete 1234 dry-run
+drop "引数の数が合いません" "timer-delete は id が無ければ落ちる" timer-delete
+drop "数値で指定" "timer-delete の id は数値だけ" timer-delete 'x/../1'
+FAKE_RESP='{"success":true,"warnings":[{"type":"billed_work","message":"m","works":[{"id":7,"name":"架空"}]}]}' run timer-delete 1234
+want_in "警告が 1 件" "$OUT" "★削除でも請求済みの警告を目立つ形で出す"
+
+# work-rename
+run work-rename 210 '{"name":"架空の案件名"}'
+want_in "works/210" "$(url)" "work-rename は works/{id} へ"
+want_in "PUT" "$(argv)" "work-rename は PUT"
+want_in '"name":"架空の案件名"' "$(cat "$REC/stdin")" "work-rename は本文をそのまま送る"
+want_not_in "works/210/" "$(url)" "work-rename は status・billing の入口を叩かない"
+drop "name だけ" "★name 以外の項目は送らない" work-rename 210 '{"name":"a","status":"done"}'
+drop "name だけ" "name が無ければ送らない" work-rename 210 '{}'
+drop "1〜255文字" "空白だけの名前は送らない" work-rename 210 '{"name":"   "}'
+drop "1〜255文字" "256文字の名前は送らない" work-rename 210 "{\"name\":\"$(printf 'a%.0s' $(seq 256))\"}"
+drop "引数の数が合いません" "★work-rename の dry-run 打ち間違いを送信にしない" work-rename 210 '{"name":"a"}' dry-run
+run work-rename --dry-run 210 '{"name":"a"}'
+if [ -e "$REC/argv" ]; then say_ng "★work-rename --dry-run で curl を呼ばない"; else say_ok "★work-rename --dry-run で curl を呼ばない"; fi
+
+# update-todo の work_id（§7）
+run update-todo 800 '{"work_id":250}'
+want_in "todos/800" "$(url)" "update-todo は todos/{id} へ"
+want_in '"work_id":250' "$(cat "$REC/stdin")" "★update-todo は work_id を落とさず送る"
+FAKE_RESP='{"success":true,"data":{"id":800},"warnings":[{"type":"work_completed","message":"m"}]}' run update-todo 800 '{"work_id":250}'
+# ★応答の JSON 自体にも work_completed の字がある＝それで合格にしない。目立たせた側の文言で見る。
+want_in "警告が 1 件" "$OUT" "★付け替え先が完了済みの警告を目立つ形で出す"
+want_in "完了済みの案件です" "$OUT" "work_completed を日本語で言い直す"
+want_in '"id":800' "$OUT" "update-todo の応答 JSON はそのまま出す"
+FAKE_RESP='{"success":true,"data":{"id":800}}' run update-todo 800 '{"title":"x"}'
+want_not_in "警告が" "$OUT" "warnings の無い応答（従来の形）では何も足さない"
+
+# change-histories
+run change-histories --from=2026-12-03 --to=2026-12-03
+want_in "change-histories?from=2026-12-03&to=2026-12-03" "$(url)" "変更履歴＝期間で絞る"
+run change-histories --subject_type=time_entry --subject_id=1234
+want_in "change-histories?subject_type=time_entry&subject_id=1234" "$(url)" "変更履歴＝対象で絞る"
+run change-histories --subject_type=todo --subject_id=800 --from=2026-12-01 --to=2026-12-31
+want_in "subject_type=todo&subject_id=800&from=2026-12-01&to=2026-12-31" "$(url)" "変更履歴＝2組とも送れる（31日ちょうど）"
+want_in "GET" "$(argv)" "変更履歴は GET"
+drop "どちらか1組は必須" "★絞り込み無しは叩かない" change-histories
+drop "YYYY-MM-DD" "★from だけ（組の片方）は叩かない" change-histories --from=2026-12-01
+drop "数値で指定" "★subject_type だけ（組の片方）は叩かない" change-histories --subject_type=todo
+drop "time_entry" "subject_id だけは叩かない" change-histories --subject_id=5
+drop "time_entry" "知らない subject_type は叩かない" change-histories --subject_type=timer --subject_id=5
+drop "最大31日" "★32日の期間は叩かない" change-histories --from=2026-12-01 --to=2027-01-01
+drop "最大31日" "from が to より後は叩かない" change-histories --from=2026-12-03 --to=2026-12-01
+drop "最大31日" "実在しない日付は叩かない" change-histories --from=2026-02-30 --to=2026-03-01
+drop "知らない引数" "知らない引数は叩かない" change-histories --user_id=3 --from=2026-12-01 --to=2026-12-02
+run nosuchcommand
+want_in "戻せない" "$OUT" "★使い方に『timer-delete は戻せない』がある"
+want_in "持ち主の確認が無い" "$OUT" "★使い方に『持ち主の確認が無い＝id を確かめる』がある"
+
 echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"
 [ "$N" -eq 0 ] || exit 1

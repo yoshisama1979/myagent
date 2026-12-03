@@ -311,7 +311,10 @@ send_chatwork() {
 
 # ToDo編集（PUT /todos/{id}）
 # 引数: <todo_id> <JSON文字列>
-# 送信したフィールドのみ部分更新。work_id（案件移動）は変更不可。
+# 送信したフィールドのみ部分更新。work_id（案件の付け替え）も送れる（2026-12 追加・docs §7／変更履歴に残る）。
+# ⚠️ 定期タスクから作られた ToDo は別の案件へ付け替えられない＝全体が 422（ほかの項目も変わらない）。
+# ⚠️ 付け替え先が完了済みの案件だと warnings に work_completed が付く＝show_warnings で目立たせる。
+# ⚠️ 過去のタイマーは ToDo でなく案件に付いている＝ToDo を移しても元の案件のまま（必要なら timer-update）。
 # completed_at に日付で完了、null で未完了に戻す。
 # assignee_user_id を対象ToDoの作成者と同値 or 未指定なら null（=作成者が担当）に正規化される。
 update_todo() {
@@ -322,7 +325,10 @@ update_todo() {
     exit 1
   fi
   require_int "$id" "todo_id"
-  printf '%s' "$json" | api_send PUT "todos/$id" --data-binary
+  local out
+  out="$(printf '%s' "$json" | api_send PUT "todos/$id" --data-binary)"
+  printf '%s\n' "$out"
+  show_warnings "$out"
 }
 
 # プロジェクト一覧取得（GET /projects）
@@ -794,7 +800,303 @@ attr_key_cells() {
   attr_send PUT "attribute-keys/$kid/cells" "$body" "$ATTR_DRY"
 }
 
+# --- 見積もり（docs §24）・進捗%（docs §23）＝2026-11-30 社長合意で追加 -----------------
+# 依頼＝data/management/hana-tools-estimate-api-request-2026-11-27.md／progress-request-2026-11-25.md
+# 🚨 どちらも「送るたびに1行（1版）増える」。応答が返らなかったら**自動で送り直さない**＝
+#    まず estimates / progress（GET）で登録できていたかを確かめる（統括の案内 §4）。
+#    このラッパーは送り直しを一切しない。
+# 🚨 見積の二重登録の確認（requires_confirmation:true・HTTP 200）は**成功ではない**＝
+#    終了コード 3 で返す。社長に確かめてから本文に "confirm": true を足して呼び直す。
+
+# 本文の検証（手元で落とせるものだけ。最終的な権威はサーバ側）
+#   $1=種類（estimate|progress） $2=本文
+hana_body_check() {
+  HANA_BODY="$2" python3 - "$1" <<'PYEOF'
+import json, os, sys, datetime as dt
+kind = sys.argv[1]
+def ng(msg):
+    print(json.dumps({"success": False, "message": msg}, ensure_ascii=False), file=sys.stderr)
+    sys.exit(1)
+def no_dup(pairs):
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        ng("本文に同じキーが2つあります（後勝ちで別の値が書かれるため送りません）")
+    return dict(pairs)
+try:
+    b = json.loads(os.environ["HANA_BODY"], object_pairs_hook=no_dup)
+except ValueError:
+    ng("本文が JSON として読めません")
+if not isinstance(b, dict):
+    ng("本文は JSON オブジェクトにしてください")
+if kind == "estimate":
+    items = b.get("items")
+    if not isinstance(items, list) or not (1 <= len(items) <= 100):
+        ng("items（明細）は1〜100行の配列が必須です")
+    for it in items:
+        if not isinstance(it, dict) or not it.get("name"):
+            ng("明細の各行に name が要ります")
+        a = it.get("amount")
+        if a is not None and (not isinstance(a, int) or a < 0):
+            ng("amount は0以上の整数（円・税別）にしてください。値引きは値引き後の金額で行を作ります")
+    if b.get("tax", "excluded") != "excluded":
+        ng("税込（included）は受け付けられません。税別の金額で送ってください")
+elif kind == "progress":
+    d = b.get("date"); p = b.get("percent"); n = b.get("note", "")
+    try:
+        day = dt.date.fromisoformat(d)
+    except (TypeError, ValueError):
+        ng("date は YYYY-MM-DD（進捗の日・日本時間）が必須です")
+    today = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
+    if day > today:
+        ng("未来の日付は登録できません（日本時間の今日まで）")
+    if not isinstance(p, int) or isinstance(p, bool) or not (0 <= p <= 100):
+        ng("percent は0〜100の整数にしてください")
+    if n is not None and len(str(n)) > 255:
+        ng("note は255文字までです")
+PYEOF
+}
+
+get_estimates() {   # <work_id>
+  require_int "${1:-}" "work_id"
+  api_get "works/$1/estimates"
+}
+
+estimate_add() {    # [--dry-run] <work_id> <本文>
+  split_dry "$@"
+  attr_want_args 2 "使い方: estimate-add [--dry-run] <work_id> '{\\\"items\\\":[{\\\"name\\\":...,\\\"amount\\\":N}],\\\"notes\\\":...}'"
+  local id="${ATTR_ARGS[0]}" body
+  require_int "$id" "work_id"
+  body="$(read_body "${ATTR_ARGS[1]}")" || exit 1
+  hana_body_check estimate "$body" || exit 1
+  local out
+  out="$(attr_send POST "works/$id/estimates" "$body" "$ATTR_DRY")"
+  printf '%s\n' "$out"
+  case "$out" in *'"requires_confirmation":true'*|*'"requires_confirmation": true'*)
+    echo '{"success": false, "message": "同じ案件・今日・同じ合計の見積もりがあります＝登録していません。社長に確かめてから \"confirm\": true を足して呼び直してください"}' >&2
+    exit 3 ;;
+  esac
+}
+
+estimate_adopt() {  # [--dry-run] <estimate_id>
+  split_dry "$@"
+  attr_want_args 1 "使い方: estimate-adopt [--dry-run] <estimate_id>"
+  require_int "${ATTR_ARGS[0]}" "estimate_id"
+  attr_send PUT "estimates/${ATTR_ARGS[0]}" '{"state":"adopted"}' "$ATTR_DRY"
+}
+
+get_progress() {    # <work_id>
+  require_int "${1:-}" "work_id"
+  api_get "works/$1/progress"
+}
+
+progress_add() {    # [--dry-run] <work_id> <本文>
+  split_dry "$@"
+  attr_want_args 2 "使い方: progress-add [--dry-run] <work_id> '{\\\"date\\\":\\\"YYYY-MM-DD\\\",\\\"percent\\\":N,\\\"note\\\":...}'"
+  local id="${ATTR_ARGS[0]}" body
+  require_int "$id" "work_id"
+  body="$(read_body "${ATTR_ARGS[1]}")" || exit 1
+  hana_body_check progress "$body" || exit 1
+  attr_send POST "works/$id/progress" "$body" "$ATTR_DRY"
+}
+
+get_progress_range() {  # --from=YYYY-MM-DD --to=YYYY-MM-DD（両端含む・366日まで）
+  local from="" to="" a
+  for a in "$@"; do
+    case "$a" in
+      --from=*) from="${a#--from=}" ;;
+      --to=*)   to="${a#--to=}" ;;
+      *) echo "{\"success\": false, \"message\": \"知らない引数です: $a（--from= と --to= だけ）\"}" >&2; exit 1 ;;
+    esac
+  done
+  require_date "$from" "from"; require_date "$to" "to"
+  api_get "progress?from=$from&to=$to"
+}
+
 # --- メイン ---
+
+# --- タイマーの修正・削除、案件名の変更、変更履歴（docs §25）＝2026-12-03 社長ご依頼で追加 ----
+# 依頼＝data/management/hana-tools-timer-edit-api-request-2026-12-02.md
+# 🚨 タイマーは請求の根拠になる時間。**持ち主の確認が API に無い**（トークンがあれば誰のものでも
+#    直せる・消せる）＝id を取り違えると他の方の実績を書き換える。叩く前に work-logs / timers で
+#    id・持ち主・今の値を確かめ、まず --dry-run で中身を見る。
+# 🚨 timer-delete は**戻せない**（消す前の値は変更履歴に残るが、復元の API は無い）。
+# ⚠️ 応答の warnings（重なり・請求済み・完了済み案件）は**エラーではないが読み飛ばしてはいけない**
+#    ＝標準エラーへ目立つ形で出す（show_warnings）。標準出力の JSON はそのまま。
+
+# 応答の warnings を目立たせる。$1=応答の JSON。warnings が無い・空なら何も出さない。
+show_warnings() {
+  HANA_RESP="$1" python3 - <<'PYEOF' >&2 || true
+import json, os, sys
+try:
+    r = json.loads(os.environ["HANA_RESP"])
+except ValueError:
+    sys.exit(0)
+ws = r.get("warnings") if isinstance(r, dict) else None
+if not isinstance(ws, list) or not ws:
+    sys.exit(0)
+LABEL = {"overlapping_timers": "同じ人のほかのタイマーと時間が重なっています",
+         "billed_work": "請求済みの案件の作業時間が変わりました（請求状態は自動では変わりません）",
+         "work_completed": "完了済みの案件です"}
+print("")
+print("⚠️⚠️ 警告が %d 件あります（変更は反映済みです。社長にお伝えしてください） ⚠️⚠️" % len(ws))
+for w in ws:
+    if not isinstance(w, dict):
+        print("  ・%s" % (w,)); continue
+    t = w.get("type", "?")
+    print("  ・[%s] %s" % (t, LABEL.get(t) or w.get("message") or ""))
+    for tm in w.get("timers") or []:
+        print("      タイマー %s（案件 %s）%s 〜 %s" % (tm.get("id"), tm.get("work_id"),
+              tm.get("started_at"), tm.get("stopped_at") or "実行中"))
+    for wk in w.get("works") or []:
+        print("      案件 %s %s" % (wk.get("id"), wk.get("name") or ""))
+PYEOF
+}
+
+# 本文の検証（手元で落とせるものだけ。最終的な権威はサーバ側）
+#   $1=種類（timer|work-name） $2=本文
+hana_edit_check() {
+  HANA_BODY="$2" python3 - "$1" <<'PYEOF'
+import json, os, re, sys, datetime as dt
+kind = sys.argv[1]
+def ng(msg):
+    print(json.dumps({"success": False, "message": msg}, ensure_ascii=False), file=sys.stderr)
+    sys.exit(1)
+def no_dup(pairs):
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        ng("本文に同じキーが2つあります（後勝ちで別の値が書かれるため送りません）")
+    return dict(pairs)
+try:
+    b = json.loads(os.environ["HANA_BODY"], object_pairs_hook=no_dup)
+except ValueError:
+    ng("本文が JSON として読めません")
+if not isinstance(b, dict):
+    ng("本文は JSON オブジェクトにしてください")
+if kind == "timer":
+    allowed = ("started_at", "stopped_at", "work_id")
+    extra = [k for k in b if k not in allowed]
+    if extra:
+        ng("送れるのは started_at・stopped_at・work_id だけです（知らない項目: %s）。説明は管理画面で直します" % "・".join(extra))
+    if not b:
+        ng("started_at・stopped_at・work_id のどれか1つは要ります")
+    ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$")
+    now = dt.datetime.now(dt.timezone.utc)
+    t = {}
+    for k in ("started_at", "stopped_at"):
+        if k not in b:
+            continue
+        v = b[k]
+        if v is None:
+            ng("%s に null は送れません（動いている状態に戻す操作はありません）" % k)
+        if not isinstance(v, str) or not ISO.match(v):
+            ng("%s はタイムゾーン付きの ISO 8601 で送ってください（例 2026-12-02T15:00:00+09:00）。+09:00 が無い時刻は送りません" % k)
+        try:
+            t[k] = dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            ng("%s が実在しない日付・時刻です: %s" % (k, v))
+        if t[k] > now:
+            ng("%s が未来の時刻です（今より後は登録できません）" % k)
+    if len(t) == 2 and t["stopped_at"] <= t["started_at"]:
+        ng("終了（stopped_at）は開始（started_at）より後にしてください")
+    if "work_id" in b:
+        w = b["work_id"]
+        if not isinstance(w, int) or isinstance(w, bool) or w <= 0:
+            ng("work_id は正の整数にしてください")
+elif kind == "work-name":
+    if list(b.keys()) != ["name"]:
+        ng("送れるのは name だけです（状態・請求状態は work-status・work-billing、ほかは管理画面）")
+    n = b["name"]
+    if not isinstance(n, str) or not (1 <= len(n.strip()) <= 255):
+        ng("name は前後の空白を除いて1〜255文字にしてください")
+    if "\n" in n or "\r" in n:
+        ng("name に改行は入れられません")
+PYEOF
+}
+
+# 書き込み→応答を出す→warnings を目立たせる。$1=メソッド $2=パス $3=本文 $4=dry-run
+edit_send() {
+  local out
+  out="$(attr_send "$1" "$2" "$3" "$4")"
+  printf '%s\n' "$out"
+  [ "${4:-}" = "1" ] || show_warnings "$out"
+}
+
+timer_update() {    # [--dry-run] <timer_id> <本文>
+  split_dry "$@"
+  attr_want_args 2 "使い方: timer-update [--dry-run] <timer_id> '{\\\"started_at\\\":...,\\\"stopped_at\\\":...,\\\"work_id\\\":N}'"
+  local id="${ATTR_ARGS[0]}" body
+  require_int "$id" "timer_id"
+  body="$(read_body "${ATTR_ARGS[1]}")" || exit 1
+  hana_edit_check timer "$body" || exit 1
+  edit_send PUT "timers/$id" "$body" "$ATTR_DRY"
+}
+
+timer_delete() {    # [--dry-run] <timer_id>
+  split_dry "$@"
+  attr_want_args 1 "使い方: timer-delete [--dry-run] <timer_id>（消したタイマーは戻せません）"
+  require_int "${ATTR_ARGS[0]}" "timer_id"
+  if [ "$ATTR_DRY" = "1" ]; then
+    attr_send DELETE "timers/${ATTR_ARGS[0]}" "" 1
+    return 0
+  fi
+  local out
+  out="$(api_send DELETE "timers/${ATTR_ARGS[0]}" --data-binary </dev/null)"
+  printf '%s\n' "$out"
+  show_warnings "$out"
+}
+
+work_rename() {     # [--dry-run] <work_id> <本文>
+  split_dry "$@"
+  attr_want_args 2 "使い方: work-rename [--dry-run] <work_id> '{\\\"name\\\":\\\"新しい案件名\\\"}'"
+  local id="${ATTR_ARGS[0]}" body
+  require_int "$id" "work_id"
+  body="$(read_body "${ATTR_ARGS[1]}")" || exit 1
+  hana_edit_check work-name "$body" || exit 1
+  edit_send PUT "works/$id" "$body" "$ATTR_DRY"
+}
+
+# 変更履歴（GET /change-histories・読み取り専用）
+# 絞り込みは2組＝対象（--subject_type＋--subject_id）と期間（--from＋--to・最大31日）。
+# どちらか1組は必須・組は2つともそろえる（片方だけはサーバが 422＝手元で先に落とす）。
+get_change_histories() {
+  local st="" sid="" from="" to="" a
+  for a in "$@"; do
+    case "$a" in
+      --subject_type=*) st="${a#*=}" ;;
+      --subject_id=*)   sid="${a#*=}" ;;
+      --from=*)         from="${a#*=}" ;;
+      --to=*)           to="${a#*=}" ;;
+      *) echo "{\"success\": false, \"message\": \"知らない引数です: $a（--subject_type= --subject_id= --from= --to=）\"}" >&2; exit 1 ;;
+    esac
+  done
+  local q=""
+  if [ -n "$st" ] || [ -n "$sid" ]; then
+    case "$st" in
+      time_entry|todo|work) ;;
+      *) echo '{"success": false, "message": "--subject_type は time_entry（タイマー）・todo・work のどれかです（--subject_id とそろえて指定）"}' >&2; exit 1 ;;
+    esac
+    require_int "$sid" "subject_id"
+    q="subject_type=$st&subject_id=$sid"
+  fi
+  if [ -n "$from" ] || [ -n "$to" ]; then
+    require_date "$from" "from"; require_date "$to" "to"
+    if ! python3 -c '
+import sys, datetime as dt
+try:
+    a = dt.date.fromisoformat(sys.argv[1]); b = dt.date.fromisoformat(sys.argv[2])
+except ValueError:
+    sys.exit(1)
+sys.exit(0 if 0 <= (b - a).days <= 30 else 1)' "$from" "$to"; then
+      echo '{"success": false, "message": "期間は from ≦ to・最大31日（両端を含む）で指定してください"}' >&2; exit 1
+    fi
+    q="${q:+$q&}from=$from&to=$to"
+  fi
+  if [ -z "$q" ]; then
+    echo '{"success": false, "message": "使い方: change-histories [--subject_type=time_entry|todo|work --subject_id=N] [--from=YYYY-MM-DD --to=YYYY-MM-DD]（対象か期間のどちらか1組は必須）"}' >&2
+    exit 1
+  fi
+  api_get "change-histories?$q"
+}
 
 command="$1"
 shift
@@ -804,7 +1106,9 @@ shift
 if [ "${MYAGENT_UNATTENDED:-}" = "1" ]; then
   case "$command" in
     create-todo|update-todo|update-note|chatwork|work-billing|timer-start|timer-stop|\
-    attr-group-add|attr-column-add|attr-key-add|attr-key-assign|attr-cells|attr-key-cells)
+    timer-update|timer-delete|work-rename|\
+    attr-group-add|attr-column-add|attr-key-add|attr-key-assign|attr-cells|attr-key-cells|\
+    estimate-add|estimate-adopt|progress-add)
       echo "{\"success\": false, \"message\": \"無人実行では書き込み系コマンド($command)は実行できません。実行案を有人セッション/社長合意に回してください。\"}" >&2
       exit 2 ;;
   esac
@@ -829,6 +1133,10 @@ case "$command" in
   timers)       get_timers "$@" ;;
   timer-start)  timer_start "$@" ;;
   timer-stop)   timer_stop "$@" ;;
+  timer-update) timer_update "$@" ;;
+  timer-delete) timer_delete "$@" ;;
+  work-rename)  work_rename "$@" ;;
+  change-histories) get_change_histories "$@" ;;
   unbilled)     get_unbilled ;;
   attr-definitions) get_attr_definitions ;;
   attr-table)   get_attr_table "$@" ;;
@@ -840,6 +1148,12 @@ case "$command" in
   attr-key-cells)  attr_key_cells "$@" ;;
   work-billing) update_work_billing "$@" ;;
   chatwork)     send_chatwork "$@" ;;
+  estimates)    get_estimates "$@" ;;
+  estimate-add) estimate_add "$@" ;;
+  estimate-adopt) estimate_adopt "$@" ;;
+  progress)     get_progress "$@" ;;
+  progress-add) progress_add "$@" ;;
+  progress-range) get_progress_range "$@" ;;
   *)
     cat <<USAGE
 hana-tools APIラッパー
@@ -850,6 +1164,9 @@ hana-tools APIラッパー
 コマンド（取得＝読み取り）:
   docs                             API 仕様書を取得（★実装の前にまずこれを読む＝一次情報）
   clients                          クライアント一覧取得
+  change-histories [--subject_type=time_entry|todo|work --subject_id=N] [--from=YYYY-MM-DD --to=YYYY-MM-DD]
+                                   変更履歴（タイマーの修正・削除／ToDo の付け替え／案件名）＝docs §25-4
+                                   対象か期間のどちらか1組は必須・期間は最大31日
   work-logs --from=YYYY-MM-DD --to=YYYY-MM-DD [--user_id=N]
                                    作業タイマー明細（過去期間・読み取り専用）
   search "キーワード"              クライアント検索（部分一致、カンマ区切りでOR検索）
@@ -872,13 +1189,31 @@ hana-tools APIラッパー
                                    絞り込み無しは全プロジェクト。cells は列の id がキー。
                                    値・日付・コメントが全部空のセルは返らない（＝「空」と同じ扱い）
 
+  estimates <work_id>              見積もりの一覧（全版・明細・state・受注額）＝docs §24
+  progress <work_id>               進捗% の現在値と履歴＝docs §23
+  progress-range --from=YYYY-MM-DD --to=YYYY-MM-DD
+                                   期間の進捗と日ごとの出来高（earned をそのまま足す・366日まで）
+
 コマンド（登録・編集＝書き込み。共有システムへの書き込みは社長合意の上で）:
+  estimate-add [--dry-run] <work_id> '{"items":[{"name":"...","amount":N}],"notes":"宛先：..."}'
+                                   見積もりを新しい版で登録（税別・合計はサーバー計算・既定は未採用 past）
+                                   第2版からは change_reason 必須。"adopt": true で同時に採用
+                                   ⚠️ 二重の疑いは登録されず終了コード 3＝社長に確かめて "confirm": true
+                                   ⚠️ 社長が提出した日のうちに登録する（提出日の項目は無い）
+                                   ★登録したら案件シート（Google Sheets 案件リスト）の行も確かめる
+  estimate-adopt [--dry-run] <estimate_id>
+                                   採用版にする（前の採用版は自動で past）＝この合計が受注額
+  progress-add [--dry-run] <work_id> '{"date":"YYYY-MM-DD","percent":N,"note":"根拠"}'
+                                   進捗% を登録（日本時間の今日まで・同じ日は最後の値が正）
+                                   直すときは同じ日付で登録し直す（書き換え・削除は無い）
+  🚨 見積・進捗の登録は送るたびに増える＝応答が無くても**送り直さず、まず GET で確かめる**
   create-todo '{"work_id":N,...}'  ToDo登録（assignee_user_id 省略 or user_id と同値で「作成者が担当」）
   create-project '{...}'           プロジェクト登録（project_name・client_id が必須）
   create-work '{...}'              案件登録（name・project_id が必須。due_date は今日以降のみ）
                                    ※ どちらも類似名があると **登録せず** requires_confirmation を返す
                                      （200・成功ではない）。人に確認してから "confirm": true で呼び直す
-  update-todo <id> '{...}'         ToDo編集（部分更新。work_id変更不可。completed_at で完了/未完了）
+  update-todo <id> '{...}'         ToDo編集（部分更新。completed_at で完了/未完了）
+                                   "work_id": N で案件を付け替え（定期タスク由来は 422・履歴に残る）
   update-note <project_id> '{...}' プロジェクトメモ追加・更新（upsert。visibility=shared|private）
   timer-start --work_id=N [--user_id=N] [--description=メモ]
                                    作業タイマーを開始（案件 work 単位。同時は1人3本まで）
@@ -890,6 +1225,16 @@ hana-tools APIラッパー
                                      持ち主を確かめます。他の方のぶんは --user_id の明示が必要
   ⚠️ タイマーの時間は**そのまま実績（損益計算・見積の根拠）**に入ります。
      動作確認は timers（読み取り）で行い、本番でテスト起動しないこと
+  timer-update [--dry-run] <timer_id> '{"started_at":"2026-12-02T15:00:00+09:00","stopped_at":"...","work_id":N}'
+                                   タイマーの時刻・案件を直す（送った項目だけ・docs §25）
+                                   時刻は +09:00 付きの ISO 8601 だけ。未来・終了≦開始は送らない
+                                   動いているタイマーに stopped_at は送れない（止めるのは timer-stop）
+  timer-delete [--dry-run] <timer_id>
+                                   タイマーを消す（🚨戻せない・消す前の値は変更履歴に残る）
+  work-rename [--dry-run] <work_id> '{"name":"新しい案件名"}'
+                                   案件名を変える（name だけ・1〜255文字）
+  🚨 タイマーの修正・削除は**持ち主の確認が無い**＝id は work-logs / timers で確かめ、まず --dry-run
+  ⚠️ 応答の warnings（重なり・請求済み・完了済み案件）は標準エラーに目立つ形で出ます＝社長へ伝える
   work-billing <work_id> '{"billing_status":"billed"}'
                                    請求状態の更新（unbilled / billed / not_required）
                                    任意：billed_on（省略時は当日）・billing_note（255字・改行不可）
