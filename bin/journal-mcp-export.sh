@@ -8,6 +8,7 @@
 #   bash bin/journal-mcp-export.sh --seed          # 初回だけ：既存アップロード分を起点として写す
 #   bash bin/journal-mcp-export.sh                 # 日次：直近 WINDOW_DAYS 日の差分を取り込む
 #   bash bin/journal-mcp-export.sh --dry-run       # 取得と検算だけ（CSVは書き換えない）
+#   bash bin/journal-mcp-export.sh --full          # 年度の頭から取り直す（件数が MF と合わないとき・20〜30分）
 #   bash bin/journal-mcp-export.sh --fy 2025       # 年度を指定
 #
 # 設計の核（rules/automation.md）:
@@ -58,11 +59,12 @@ now() { TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S'; }
 log() { echo "$(now) $*"; }
 
 # --- 引数 -------------------------------------------------------------------
-SEED=0; DRY=0; FY=""
+SEED=0; DRY=0; FY=""; FULL="${JOURNAL_MCP_FULL:-0}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --seed)    SEED=1 ;;
     --dry-run) DRY=1 ;;
+    --full)    FULL=1 ;;
     --fy)      FY="${2:-}"; shift ;;
     *) echo "ERROR: 不明なオプション: $1" >&2; exit 1 ;;
   esac
@@ -92,14 +94,27 @@ try: print(json.load(open(sys.argv[1])).get('last_success') or '')
 except Exception: print('')" "$STATUS" 2>/dev/null)
   local success="$prev_success"
   [ "$state" = "ok" ] && success="$(now)"
+  # ★last_fetch＝MF から取り込めた最後の日時（件数が合わない warn の日も進める）★（2026-12-05・F-038）
+  #   last_success は「件数まで合った日」だけ進むので、件数のずれが続く間は取り込めていても
+  #   止まったままになる＝11/2〜12/4 の成功28回がすべて warn で、status.json だけを見た人が
+  #   「11/1 から1回も成功していない」と読んだ。取れたか（last_fetch）と、合っているか
+  #   （last_success）を別の欄にする。失敗（error）ではどちらも進めない。
+  local prev_fetch=""
+  [ -f "$STATUS" ] && prev_fetch=$(python3 -c "
+import json,sys
+try: print(json.load(open(sys.argv[1])).get('last_fetch') or '')
+except Exception: print('')" "$STATUS" 2>/dev/null)
+  local fetched="$prev_fetch"
+  { [ "$state" = "ok" ] || [ "$state" = "warn" ]; } && fetched="$(now)"
   STATE="$state" NOTE="$note" ROWS="$rows" JOURNALS="$journals" \
-  LAST_RUN="$(now)" LAST_SUCCESS="$success" FYV="$FY" \
+  LAST_RUN="$(now)" LAST_SUCCESS="$success" LAST_FETCH="$fetched" FYV="$FY" \
   python3 -c "
 import json,os
 p=os.environ
 json.dump({
   'state': p['STATE'], 'note': p['NOTE'], 'fy': int(p['FYV']),
   'last_run': p['LAST_RUN'], 'last_success': p['LAST_SUCCESS'] or None,
+  'last_fetch': p['LAST_FETCH'] or None,
   'rows': int(p['ROWS']) if p['ROWS'] else None,
   'journals': int(p['JOURNALS']) if p['JOURNALS'] else None,
 }, open(os.environ['STATUS_PATH'],'w'), ensure_ascii=False, indent=1)
@@ -149,6 +164,30 @@ FY_START="${FY}-04-01"
 FY_END="$((FY + 1))-03-31"
 WIN_END="$TODAY"
 WIN_START=$(TZ=Asia/Tokyo date -d "$TODAY -${WINDOW_DAYS} days" '+%Y-%m-%d')
+
+# ★件数が MF と合わない（DRIFT）まま放置しない★（2026-12-05・F-038）
+#   窓（直近 ${WINDOW_DAYS} 日）の外＝過去の日付で足された・直された仕訳は、日次では永久に拾えない。
+#   実測＝11/2 から 33日間、手元 706件のまま MF は 773件（新規67・差し替え14 を取りこぼしていた）。
+#   ログは「--full で作り直してください」と言い続けたが、その --full は実装されていなかった。
+#   ⇒ 前回が warn（件数不一致）なら、年度の頭から取り直す。ただし**7日に1回まで**＝
+#     取り直しても合わない原因（MF 側の事情など）のときに、毎晩20〜30分の重い実行を繰り返さない。
+FULL_MARK="$OUTDIR/.last-full"
+if [ "$FULL" != "1" ] && [ -f "$STATUS" ] && grep -q '"state": "warn"' "$STATUS" 2>/dev/null; then
+  last_full=$(cat "$FULL_MARK" 2>/dev/null || echo "")
+  if ! [[ "$last_full" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || \
+     [[ "$(TZ=Asia/Tokyo date -d "$last_full +7 days" '+%Y-%m-%d' 2>/dev/null || echo 0000-00-00)" < "$TODAY" || \
+        "$(TZ=Asia/Tokyo date -d "$last_full +7 days" '+%Y-%m-%d' 2>/dev/null || echo 0000-00-00)" == "$TODAY" ]]; then
+    FULL=1
+    log "[full] 前回の取り込みで件数が MF と合いませんでした＝年度の頭から取り直します（7日に1回まで）"
+  else
+    log "[note] 件数の不一致が続いていますが、取り直しは $last_full に実施済み＝今回は直近 ${WINDOW_DAYS} 日だけ取ります"
+  fi
+fi
+if [ "$FULL" = "1" ]; then
+  WIN_START="$FY_START"
+  # 年度全体は書き写す量が多い（実測 2026-12-05＝773件で23分）＝既定の制限時間では足りない
+  [ -n "${JOURNAL_MCP_TIMEOUT:-}" ] || TIMEOUT_SEC=2400
+fi
 # 年度をまたがない（またぐと MF は「その日を含む会計期間」で返すので窓の意味が壊れる）
 [[ "$WIN_START" < "$FY_START" ]] && WIN_START="$FY_START"
 [[ "$WIN_END" > "$FY_END" ]] && WIN_END="$FY_END"
@@ -184,11 +223,16 @@ MFクラウド会計の仕訳を MCP から取得して2つのファイルに書
 ・$REL_STAGING 以外へ書かない。
 ・要約・整形・省略をしない（省略すると仕訳帳が壊れます）。
 
+【MCP が使えないとき】
+・mcp__mfc-ca__mfc_ca_getJournals が見つからない・認可を求められる・エラーが返る場合は、
+  **ファイルを1つも作らず**、「mcp-unavailable <理由を1行>」とだけ出力して終わってください。
+  このとき「done」とは書かないでください（0件だったことと、取れなかったことは別です）。
+
 完了したら「done <index.jsonlの行数> <changed.jsonのjournals件数>」とだけ出力してください。
 EOP
 )
 
-log "[run] FY${FY} 窓 ${WIN_START}〜${WIN_END} を取得します（model=$MODEL timeout=${TIMEOUT_SEC}s）"
+log "[run] FY${FY} 窓 ${WIN_START}〜${WIN_END} を取得します（model=$MODEL timeout=${TIMEOUT_SEC}s$([ "$FULL" = "1" ] && echo '・年度の頭から'))"
 cd "$PROJ" || fail "プロジェクトルートへ移動できません"
 
 out=$(MYAGENT_UNATTENDED=1 MYAGENT_AGENT=finance \
@@ -199,7 +243,21 @@ rc=$?
 echo "$out" | sed 's/^/» /'
 [ "$rc" -eq 0 ] || fail "claude の取得が失敗しました（rc=$rc・timeout の可能性）"
 
-[ -s "$STAGING/index.jsonl" ] || fail "index.jsonl が作られませんでした（MCP認証切れの可能性）"
+# ★「取れなかった」を理由ごとに言い分ける★（2026-12-05・F-038）
+#   それまでは全部「MCP認証切れの可能性」の1文だった。実際の失敗（10/23〜12/5 に延べ24夜）は
+#   claude の返事が「MCP server outage」「認可待ち」「done 0 0」とばらばらで、文言だけでは
+#   「cron の環境が悪いのか・MF 側が落ちているのか・認可が切れたのか」を切り分けられなかった。
+#   claude の返事そのものは直前の「» 」行に全文が残る＝ここでは種類だけを言う。
+#   ⚠️ Slack へ出す文に claude の返事を混ぜない（外から来た文字列を通知に流さない）。
+if [ ! -s "$STAGING/index.jsonl" ]; then
+  if printf '%s' "$out" | grep -q 'mcp-unavailable'; then
+    fail "MF の MCP に接続できませんでした（claude が mcp-unavailable と申告。理由はログの » 行）"
+  elif printf '%s' "$out" | grep -qE '(^|[^0-9])done +0 +0'; then
+    fail "index.jsonl が作られませんでした（claude は「done 0 0」と返答＝MCP を呼べていない疑い。0件だったのではありません）"
+  else
+    fail "index.jsonl が作られませんでした（claude の返事はログの » 行。MCP の接続・認可を確認）"
+  fi
+fi
 [ -s "$STAGING/changed.json" ] || fail "changed.json が作られませんでした"
 
 # --- マージ・検算・書き出し -------------------------------------------------
@@ -213,7 +271,7 @@ echo "$merge_out" | sed 's/^/» /'
 
 case "$mrc" in
   0) ;;
-  3) log "[warn] 件数が MF と合いません（DRIFT）。--seed でやり直すか MF を確認してください" ;;
+  3) log "[warn] 件数が MF と合いません（DRIFT）。次の実行で年度の頭から取り直します（7日に1回まで・手動なら --full）" ;;
   *) fail "検算に失敗したため書き換えを中止しました（rc=$mrc）" ;;
 esac
 
@@ -225,10 +283,12 @@ fi
 rows=$(printf '%s' "$merge_out" | grep -oP 'OK: \K[0-9]+' | tail -1)
 jrn=$(printf '%s' "$merge_out" | grep -oP 'OK: [0-9]+行 / \K[0-9]+' | tail -1)
 if [ "$mrc" = "3" ]; then
-  write_status "warn" "取り込みは成功しましたが MF との件数が一致しません（--seed で作り直しを検討）" "$rows" "$jrn"
+  write_status "warn" "取り込みは成功しましたが MF との件数が一致しません（次の実行で年度の頭から取り直します）" "$rows" "$jrn"
 else
   write_status "ok" "MCP から取り込みました（窓 ${WIN_START}〜${WIN_END}）" "$rows" "$jrn"
 fi
 rm -rf "$STAGING"
+# 取り直しの印は**成功した後に**付ける（途中で落ちた日に付けると、次の取り直しが7日先になる）
+[ "$FULL" = "1" ] && printf '%s\n' "$TODAY" > "$FULL_MARK"
 log "[ok] $OUT を更新しました（${rows}行 / ${jrn}仕訳）"
 exit 0

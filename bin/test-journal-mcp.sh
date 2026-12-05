@@ -366,6 +366,70 @@ python3 -c "
 import json,sys; d=json.load(open('$GEN/FY2026.updates.json'))
 sys.exit(0 if d.get('2')=='v1' else 1)" && ok "サイドカーに版が記録される（次回の差分判定に効く）" || ng "サイドカーが更新されない"
 
+# 9) 取れたか（last_fetch）と、件数まで合っているか（last_success）は別の欄（2026-12-05・F-038）
+st() { python3 -c "import json,sys;print(json.load(open('$GEN/status.json')).get(sys.argv[1]) or '')" "$1"; }
+[ -n "$(st last_fetch)" ] && ok "成功したら last_fetch が入る" || ng "last_fetch が入らない"
+# 件数が合わない取得（MF は 5件と言うが手元は 2件）＝warn
+sed -i 's/"fy_total_count": 2/"fy_total_count": 5/' "$T/fake-claude"
+succ0=$(st last_success); sleep 1
+o=$(JOURNAL_MCP_TODAY=2026-05-11 run_exp); rc=$?
+grep -q '"state": "warn"' "$GEN/status.json" && ok "件数が合わない日は warn" || ng "warn にならない: $o"
+[ "$(st last_success)" = "$succ0" ] && ok "warn の日は last_success を進めない（件数まで合った日だけ）" || ng "warn で last_success が進んだ"
+[ "$(st last_fetch)" \> "$succ0" ] && ok "★warn の日も last_fetch は進む（取り込めているのに「1回も成功していない」と読ませない）" || ng "★warn で last_fetch が進まない" "$(st last_fetch) / $succ0"
+[ ! -e "$GEN/.last-full" ] && ok "日次の実行では取り直しの印を付けない" || ng "日次で .last-full が付いた"
+fetch_w=$(st last_fetch)
+
+# 10) 前回が warn なら、次の実行は年度の頭から取り直す（--full が実装されていなかった）
+cat > "$T/fake-claude" <<'C'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$FAKE_ARGS"
+d="$FAKE_STAGING"; mkdir -p "$d"
+printf '{"n":1,"u":"v1"}\n{"n":2,"u":"v1"}\n' > "$d/index.jsonl"
+printf '{"fy_total_count": %s, "journals": []}\n' "${FAKE_TOTAL:-2}" > "$d/changed.json"
+echo "done 2 0"
+C
+chmod +x "$T/fake-claude"; export FAKE_ARGS="$T/claude-args"
+o=$(FAKE_TOTAL=2 JOURNAL_MCP_TODAY=2026-05-12 run_exp); rc=$?
+grep -q 'start_date=2026-04-01 end_date=2026-05-12 per_page=100' "$FAKE_ARGS" && ok "★前回が warn なら窓を年度の頭（4/1）まで広げる" || ng "★warn の次も直近の窓のまま" "$(grep -o 'start_date=[0-9-]* end_date=[0-9-]* per_page=100' "$FAKE_ARGS")"
+printf '%s' "$o" | grep -q '年度の頭から取り直します' && ok "取り直すことをログに言う" || ng "取り直しをログに言わない"
+[ "$(cat "$GEN/.last-full" 2>/dev/null)" = "2026-05-12" ] && ok "取り直しが成功したら印を付ける" || ng "取り直しの印が無い"
+grep -q '"state": "ok"' "$GEN/status.json" && ok "件数が合えば ok に戻る" || ng "ok に戻らない"
+o=$(FAKE_TOTAL=2 JOURNAL_MCP_TODAY=2026-05-13 run_exp)
+grep -q 'start_date=2026-04-08 end_date=2026-05-13 per_page=100' "$FAKE_ARGS" && ok "ok に戻ったら直近の窓（35日）に戻る" || ng "ok の後も全期間のまま" "$(grep -o 'start_date=[0-9-]* end_date' "$FAKE_ARGS")"
+
+# 11) 取り直しても合わないとき、毎晩 重い実行を繰り返さない（7日に1回まで）
+o=$(FAKE_TOTAL=9 JOURNAL_MCP_TODAY=2026-05-14 run_exp)      # ここで warn になる（直近の窓）
+o=$(FAKE_TOTAL=9 JOURNAL_MCP_TODAY=2026-05-15 run_exp)      # 5/12 から3日＝まだ取り直さない
+grep -q 'start_date=2026-04-10 end_date=2026-05-15' "$FAKE_ARGS" && ok "★取り直しから7日たたないうちは直近の窓のまま（毎晩の重い実行にしない）" || ng "★7日以内に取り直しを繰り返した" "$(grep -o 'start_date=[0-9-]* end_date=[0-9-]*' "$FAKE_ARGS" | head -1)"
+printf '%s' "$o" | grep -q '取り直しは 2026-05-12 に実施済み' && ok "取り直さない理由をログに言う（黙らない）" || ng "取り直さない理由を言わない"
+o=$(FAKE_TOTAL=9 JOURNAL_MCP_TODAY=2026-05-19 run_exp)      # 5/12 + 7日
+grep -q 'start_date=2026-04-01 end_date=2026-05-19' "$FAKE_ARGS" && ok "7日たったらもう一度 取り直す" || ng "7日たっても取り直さない"
+[ "$(cat "$GEN/.last-full")" = "2026-05-19" ] && ok "warn で終わっても取り込めていれば印は進める（次は7日後）" || ng "印が進まない" "$(cat "$GEN/.last-full")"
+
+# 12) --full は手動でも使える・失敗した取り直しでは印を付けない
+echo 2026-05-01 > "$GEN/.last-full"
+o=$(FAKE_TOTAL=2 JOURNAL_MCP_TODAY=2026-05-20 run_exp --full); rc=$?
+grep -q 'start_date=2026-04-01 end_date=2026-05-20' "$FAKE_ARGS" && [ "$rc" -eq 0 ] && ok "--full で年度の頭から取り直せる" || ng "--full が効かない: $o"
+printf '#!/usr/bin/env bash\necho "mcp-unavailable 接続できません"\nexit 0\n' > "$T/fake-claude"; chmod +x "$T/fake-claude"
+echo 2026-05-01 > "$GEN/.last-full"; fetch_b=$(st last_fetch); sum_before=$(md5sum < "$GEN/FY2026.csv"); : > "$SLACK_REC"
+o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp --full); rc=$?
+[ "$rc" -ne 0 ] && [ "$(cat "$GEN/.last-full")" = "2026-05-01" ] && ok "★失敗した取り直しでは印を付けない（次の機会を7日先にしない）" || ng "★失敗したのに印が進んだ"
+[ "$(st last_fetch)" = "$fetch_b" ] && ok "失敗では last_fetch を進めない" || ng "失敗で last_fetch が進んだ"
+[ "$(md5sum < "$GEN/FY2026.csv")" = "$sum_before" ] && ok "失敗では前回CSVを守る" || ng "失敗でCSVが変わった"
+
+# 13) 取れなかった理由を言い分ける（全部「認証切れの可能性」にしない）
+printf '%s' "$o" | grep -q 'MF の MCP に接続できませんでした' && ok "★claude が mcp-unavailable と申告したら「接続できない」と言う" || ng "mcp-unavailable を言い分けない: $o"
+grep -q '接続できません$' "$SLACK_REC" 2>/dev/null && ng "★claude の返事を Slack に流している" "$(cat "$SLACK_REC")" || ok "★claude の返事そのものは Slack に流さない（外から来た文字列を通知に混ぜない）"
+printf '%s' "$o" | grep -q '» mcp-unavailable 接続できません' && ok "claude の返事の全文はログの » 行に残る（切り分けの材料）" || ng "claude の返事がログに残らない"
+printf '#!/usr/bin/env bash\necho "done 0 0"\nexit 0\n' > "$T/fake-claude"
+o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
+printf '%s' "$o" | grep -q '0件だったのではありません' && ok "★「done 0 0」でファイルが無いのは 0件ではない、と言う" || ng "done 0 0 を言い分けない: $o"
+printf '#!/usr/bin/env bash\necho "done 10 0"\nexit 0\n' > "$T/fake-claude"
+o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
+printf '%s' "$o" | grep -q '0件だったのではありません' && ng "done 10 0 を done 0 0 と取り違えた" || ok "done 10 0 は done 0 0 と取り違えない"
+grep -q 'mcp-unavailable' "$FP/bin/journal-mcp-export.sh" && grep -q '「done」とは書かないでください' "$FP/bin/journal-mcp-export.sh" \
+  && ok "指示文に「MCP が使えないときは done と書かない」がある" || ng "指示文に MCP 不通時の出し方が無い"
+
 # 8) 実データに触れていないこと（このテストは架空データだけで完結する）
 grep -rq "サンヒル\|HEROES" "$T" 2>/dev/null && ng "実在の取引先名がテスト作業先に混入した" || ok "実データ・実在名を1件も使っていない"
 
