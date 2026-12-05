@@ -434,7 +434,7 @@ _b6 = _io2.StringIO()
 with _ctx.redirect_stdout(_b6):
     ps.cmd_stats()
 out6 = _b6.getvalue()
-(ok if "🙋なし" in out6 else ng)("stats に 🙋なし の列が出る（黙って見えない箱に溜めない）", out6[:200])
+(ok if "🙋なし" in out6 and "AI仕分け待ち" in out6 else ng)("stats に AI仕分け待ち（🙋なし）の列が出る（黙って見えない箱に溜めない）", out6[:200])
 
 # ★🙋 は本文のどこにあっても拾う（狭く取って取りこぼす方が危ない）★
 #   実際の掲示板は行頭にも文中にも置いていて書き方が揺れている。取りこぼすと社長の山から
@@ -502,6 +502,77 @@ got4 = [g["id"] for g in ps.extract(K / "skill-kaizen.md", "kaizen_entry")]
 (ok if "K-NNN" not in got4 else ng)("コードブロック内の見本（K-NNN）は項目にしない", got4)
 src4 = (proj / "bin/pending-scan.py").read_text(encoding="utf-8")
 (ok if "kaizen.py" in src4 else ng)("skill-kaizen の見出し解釈は bin/kaizen.py に1本化（パーサを2つ持たない）")
+
+print("\n=== skill-kaizen も 2つの山に分ける＝社長の判断待ち（印つき）／AI仕分け待ち（2026-12-05 社長ご回答・便 834464／353ade）===")
+# ★説明文に判定対象の絵文字を書かない★（2026-11-23 の学び＝文面の字で「付けた」ことになってしまう）
+HM = ps.HAND_MARK
+def kz_write(*blocks):
+    (K / "skill-kaizen.md").write_text("# 台帳\n\n" + "\n\n".join(blocks) + "\n", encoding="utf-8")
+kz_write("### K-301 — 見出しに印 " + HM + "要・社長判断\n本文",
+         "### K-302 — 本文に印\n- 経緯\n- " + HM + "要・社長判断｜理由",
+         "### K-303 — 印なし\n本文だけ",
+         "### K-304 — 印つきだが採否済み " + HM + "\nステータス: ✅反映済み(2026-01-01)",
+         "### K-305 — 印なし（次の項目に印がある）\n本文だけ",
+         "### K-306 — 印あり\n" + HM + " 本文")
+gk = {g["id"]: g for g in ps.extract(K / "skill-kaizen.md", "kaizen_entry")}
+(ok if gk["K-301"]["hand"] is True else ng)("見出しに印があれば社長の判断待ち", gk["K-301"])
+(ok if gk["K-302"]["hand"] is True else ng)("★本文にしか印が無くても社長の判断待ち（見出しだけ見ると大半を落とす）", gk["K-302"])
+(ok if gk["K-303"]["hand"] is False else ng)("印が無ければ AI仕分け待ち", gk["K-303"])
+(ok if "K-304" not in gk else ng)("採否済みは印があっても判断待ちに数えない", list(gk))
+(ok if gk["K-305"]["hand"] is False else ng)("★次の項目の印を自分のものにしない（範囲は次の見出しの手前まで）", gk["K-305"])
+
+ps.sources = lambda: [("skill-kaizen", K / "skill-kaizen.md", "kaizen_entry")]
+_bk = _io2.StringIO()
+with _ctx.redirect_stdout(_bk):
+    ps.cmd_scan()
+outk = _bk.getvalue()
+rk = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if rk["skill-kaizen|K-301"]["status"] == "open" and rk["skill-kaizen|K-302"]["status"] == "open" else ng)(
+    "印つきは open（社長の山）", [rk["skill-kaizen|K-301"]["status"], rk["skill-kaizen|K-302"]["status"]])
+(ok if rk["skill-kaizen|K-303"]["status"] == "noted" else ng)(
+    "★印なしは noted で状態に残る（消さない＝triage が仕分ける）", rk["skill-kaizen|K-303"]["status"])
+(ok if "skill-kaizen 2件" in outk else ng)("★走査のたびに、積まなかった件数をレーン名つきで言う", outk[-300:])
+(ok if "消えていません" in outk else ng)("積まなかった分が残っていることを言う", outk[-300:])
+
+_bk2 = _io2.StringIO()
+with _ctx.redirect_stdout(_bk2):
+    ps.cmd_stats()
+outk2 = _bk2.getvalue()
+rowk = [l for l in outk2.split("\n") if l.strip().startswith("skill-kaizen")]
+(ok if rowk and rowk[0].split()[1] == "3" and rowk[0].split()[4] == "2" else ng)(
+    "★stats の skill-kaizen の行＝社長の判断待ち3・AI仕分け待ち2 を別々の列に出す", rowk)
+(ok if "AI仕分け待ち" in outk2 and "社長の判断待ち" in outk2 else ng)("stats が2つの山の名前を言う", outk2[:200])
+
+_bk3 = _io2.StringIO()
+with _ctx.redirect_stdout(_bk3):
+    ps.cmd_list(lane="skill-kaizen", status="noted")
+(ok if "K-303" in _bk3.getvalue() and "K-301" not in _bk3.getvalue() else ng)(
+    "★AI仕分け待ちは list --status noted で1件ずつ取り出せる", _bk3.getvalue()[:200])
+
+# 往復：印を足したら山へ戻る／外したら降りる（新規作成の経路ではなく、既にある記録を動かす）
+kz_write("### K-301 — 印を外した\n本文",
+         "### K-303 — 後から印が付いた\n" + HM + " 本文")
+ps.cmd_scan(quiet=True)
+rk2 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if rk2["skill-kaizen|K-303"]["status"] == "open" else ng)("★noted に後から印が付いたら open へ戻る", rk2["skill-kaizen|K-303"]["status"])
+(ok if rk2["skill-kaizen|K-301"]["status"] == "noted" else ng)("open から印が外れたら noted へ降りる", rk2["skill-kaizen|K-301"]["status"])
+(ok if rk2["skill-kaizen|K-302"]["status"] == "gone" else ng)("台帳から消えた項目は gone（従来どおり）", rk2["skill-kaizen|K-302"]["status"])
+
+# 提示済みは印の付け外しで動かさない
+kz_write("### K-310 — 提示する\n" + HM + " 本文")
+ps.cmd_scan(quiet=True); ps.cmd_ask(["skill-kaizen|K-310"])
+kz_write("### K-310 — 提示後に印が外れた\n本文")
+ps.cmd_scan(quiet=True)
+rk3 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if rk3["skill-kaizen|K-310"]["status"] == "asked" else ng)("★社長にお出しした件は印が外れても asked のまま", rk3["skill-kaizen|K-310"]["status"])
+
+# 同じ ID が2回＝どちらかに印があれば社長の山（後勝ちで静かに降ろさない）
+kz_write("### K-320 — 1回目\n" + HM + " 本文", "### K-320 — 2回目（同じ番号）\n本文だけ")
+g320 = ps.extract(K / "skill-kaizen.md", "kaizen_entry")
+(ok if len(g320) == 2 and all(g["hand"] for g in g320) else ng)("★同じ ID のどちらかに印があれば両方 社長の判断待ち", g320)
+ps.cmd_scan(quiet=True)
+rk4 = json.loads(ps.STATE_FILE.read_text(encoding="utf-8"))["items"]
+(ok if rk4["skill-kaizen|K-320"]["status"] == "open" else ng)("重複 ID でも open に残る", rk4["skill-kaizen|K-320"]["status"])
 
 print(f"\n合計: 合格 {P} ／ 不合格 {N}")
 sys.exit(1 if N else 0)

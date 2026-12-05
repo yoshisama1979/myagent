@@ -216,12 +216,29 @@ def extract(path, kind):
         # 見出しの解釈（## も ### も1項目・見本の K-NNN は数えない）は bin/kaizen.py が正。
         # 本文に「反映済み／却下」が無いものだけを判断待ちとする。
         # 本文は state.json に持たない（§6 秘密の扱い）＝表示用に見出しの先頭だけ返す。
+        # ★🙋 の有無で2つに分ける（2026-12-05 社長ご回答・triage 便 834464／訂正 353ade）★
+        #   🙋 付き＝社長の判断待ち（open）／🙋 なし＝AI（triage）の仕分け待ち（noted）。
+        #   実測 2026-12-05＝未採否 約300件のうち 🙋 は約47件。全部を社長の山に積むと、
+        #   社長にお出しする5件を選ぶ母数が6倍に水増しされる。
+        #   ★🙋 なしを消さない★＝カイゼンの消化は triage の担当（triage.md・2026-09-13）。
+        #   社長のご懸念「私が判断しないものは放置されるわけではないよね」＝noted として残し、
+        #   stats に「AI仕分け待ち」の件数を毎回出す。
+        #   ★🙋 は本文まで見る★＝見出しだけだと実測 147件中113件を落とす（kaizen.py index と同じ基準）。
+        #   ★同じ ID が2回使われていたら、どちらかに 🙋 があれば 🙋 付き★＝状態は ID で名寄せ
+        #   するので、後に出た方で上書きすると社長の山から静かに消える（安全な向きへ倒す）。
+        kz = _kaizen()
+        lines = text.split("\n")
         out = []
-        for e in _kaizen().parse(text)["entries"]:
+        for e in kz.parse(text)["entries"]:
             if e["decided"]:
                 continue                       # 採否が付いている＝判断待ちではない
+            start, end = kz._span(lines, e["line"])
             out.append({"id": e["id"], "line": e["line"],
-                        "head": e["head"].lstrip("# ").strip()[:80], "status": "未採否"})
+                        "head": e["head"].lstrip("# ").strip()[:80], "status": "未採否",
+                        "hand": HAND_MARK in "\n".join(lines[start:end])})
+        handed = {o["id"] for o in out if o["hand"]}
+        for o in out:
+            o["hand"] = o["id"] in handed
         return out
     if kind == "html_table":
         for m in re.finditer(r"<tr\b.*?</tr>", text, re.S):
@@ -364,9 +381,13 @@ def cmd_scan(quiet=False):
                 if items.get(key_of(h[0], h[1]), {}).get("status") == "noted"]
         if held:
             red = [h for h in held if h[2] == "🔴"]
+            by_lane = {}
+            for h in held:
+                by_lane[h[0]] = by_lane.get(h[0], 0) + 1
             print(f"  🙋 が無いので社長の山に積まないもの: {len(held)}件"
-                  f"（うち緊急度🔴 {len(red)}件）＝統括の 🔴🟡🟢 は緊急度で、社長判断の要否とは別の軸。"
-                  f"掲示板には残っています（`pending-scan.py list --status noted` で出ます）")
+                  f"（{'・'.join(f'{l} {n}件' for l, n in sorted(by_lane.items()))}／うち緊急度🔴 {len(red)}件）"
+                  f"＝AI の仕分け待ち。消えていません（`pending-scan.py list --status noted` で出ます）。"
+                  f"統括の 🔴🟡🟢 は緊急度で、社長判断の要否とは別の軸。")
             if red:
                 print("    🔴 なのに 🙋 が無いもの: "
                       + " ".join(h[1] for h in red)
@@ -438,7 +459,10 @@ def cmd_stats():
             continue
         d = per.setdefault(r["lane"], {"open": 0, "asked": 0, "decided": 0, "noted": 0})
         d[r["status"]] = d.get(r["status"], 0) + 1
-    print(f"  {'レーン':18} {'未提示':>6} {'提示済':>6} {'決定済':>6} {'🙋なし':>6}")
+    # ★2つの山を別々に出す（2026-12-05）★＝左3列は「社長の判断待ち」（🙋 付き・または 🙋 を使わないレーン）、
+    #   右端は「AI仕分け待ち」（🙋 なし＝triage が採否を付ける分）。右端を消すと誰も見なくなる。
+    print("  社長の判断待ち＝未提示・提示済／AI仕分け待ち＝🙋 の無い未採否（triage が仕分ける・社長には出さない）")
+    print(f"  {'レーン':18} {'未提示':>6} {'提示済':>6} {'決定済':>6} {'AI仕分け待ち(🙋なし)':>8}")
     tot = {"open": 0, "asked": 0, "decided": 0, "noted": 0}
     for lane in sorted(per):
         d = per[lane]
