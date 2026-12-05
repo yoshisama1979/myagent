@@ -17,6 +17,8 @@ description: 経営会議 — 会社の向かう先を社長と決め、決定�
 
 ## 起動時にやること（この順に）
 
+> **先に共通の初動**：登録済みの窓口は [CLAUDE.md](../../CLAUDE.md)「窓口＝セッション」の共通の初動（`whoami` → 受信箱を1通ごとに判定）を終えてから以下へ進む。手順の正は CLAUDE.md と [rules/modes/mailbox.md](../../rules/modes/mailbox.md)＝ここには写さない（2026-12-06 社長ご承認・K-927）。
+
 0. `bash bin/office-beacon.sh start board "経営会議" "" cmd-board` — 机を点灯
 1. **`python3 bin/board-brief.py`** — 決定台帳の現在地。
    **exit 1 なら見直し期日が来た決定がある＝会議の冒頭で必ず扱う**

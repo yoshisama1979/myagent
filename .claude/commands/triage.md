@@ -18,6 +18,8 @@ description: 社長との窓口 — システム全体から人間の判断が�
 
 ## 起動時にやること（この順に）
 
+> **先に共通の初動**：登録済みの窓口は [CLAUDE.md](../../CLAUDE.md)「窓口＝セッション」の共通の初動（`whoami` → 受信箱を1通ごとに判定）を終えてから以下へ進む。手順の正は CLAUDE.md と [rules/modes/mailbox.md](../../rules/modes/mailbox.md)＝ここには写さない（2026-12-06 社長ご承認・K-927）。
+
 0. `bash bin/office-beacon.sh start triage "社長との窓口" "" cmd-triage` — 3Dオフィスの机を点灯
    （見た目専用＝失敗しても本作業は続ける。TTL=10分なので長丁場は区切りごとに同じコマンドで延長）
 1. `python3 bin/pending-scan.py verify` — **前回決めたのに閉じていないものを先に洗う**（書き戻しの実測）
