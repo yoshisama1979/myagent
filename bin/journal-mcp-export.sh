@@ -213,10 +213,15 @@ MFクラウド会計の仕訳を MCP から取得して2つのファイルに書
 4. $REL_STAGING/index.jsonl を Write で作る。2で取れた**全仕訳**について1行1件、
    {"n": <number>, "u": "<update_time>"} の JSON を並べる（他の情報は書かない）。
 5. $REL_STAGING/changed.json を Write で作る。形は
-   {"fy_total_count": <3の値>, "journals": [ ... ]}
+   {"fy_total_count": <3の値>, "window_total_count": <2の page=1 の metadata.total_count>, "journals": [ ... ]}
    journals には、2で取れた仕訳のうち **1のファイルに number が無い、または update_time が異なるものだけ**を、
    **getJournals が返した JSON オブジェクトのまま一字一句変えずに**入れる（キーを省略しない・値を丸めない・
    金額を計算しない・順序を変えない）。該当が無ければ空配列にする。
+
+【2の結果が0件のとき（metadata.total_count が 0）】
+・これは失敗ではありません（記帳がまだ窓の期間まで進んでいないだけです）。3は必ず行ってください。
+・index.jsonl は**作らず**、changed.json だけを
+  {"fy_total_count": <3の値>, "window_total_count": 0, "journals": []} で作り、「done 0 0」と出力してください。
 
 【禁止】
 ・仕訳の作成・更新（書き込み系ツール）は使わない。
@@ -268,11 +273,32 @@ echo "$out" | sed 's/^/» /'
 #   「cron の環境が悪いのか・MF 側が落ちているのか・認可が切れたのか」を切り分けられなかった。
 #   claude の返事そのものは直前の「» 」行に全文が残る＝ここでは種類だけを言う。
 #   ⚠️ Slack へ出す文に claude の返事を混ぜない（外から来た文字列を通知に流さない）。
-if [ ! -s "$STAGING/index.jsonl" ]; then
+# ★窓の中が本当に0件の日は失敗にしない★（2026-12-06・F-038 の真因）
+#   12/5・12/6 の「done 0 0」は MCP の不調ではなく、**MF の応答どおりの0件**だった＝記帳が 10/30 で
+#   止まっており、直近35日の窓（10/31〜）が最後の仕訳を通り過ぎた。接続は正常（[pre] 接続OK）で、
+#   同じ問い合わせを対話セッションから直接投げても total_count=0。12/5 に足した文言
+#   「0件だったのではありません」は誤りだった。
+#   見分け方＝claude が changed.json に **window_total_count: 0 と年度全体の件数**を書いている
+#   （＝MCP を2回呼べている）。何も書かずに「done 0 0」とだけ言った場合は従来どおり失敗。
+#   0件を受け入れても、年度全体の件数の照合（DRIFT）はマージがそのまま行う。
+if [ ! -s "$STAGING/index.jsonl" ] && [ -s "$STAGING/changed.json" ] && python3 - "$STAGING/changed.json" <<'PY' 2>/dev/null
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+ok = (d.get("window_total_count") == 0 and d.get("journals") == []
+      and isinstance(d.get("fy_total_count"), int) and not isinstance(d.get("fy_total_count"), bool))
+sys.exit(0 if ok else 1)
+PY
+then
+  : > "$STAGING/index.jsonl"
+  ZERO_WINDOW=1
+  log "[info] 窓 ${WIN_START}〜${WIN_END} の仕訳は0件でした（MF の応答どおり＝記帳がまだこの期間まで進んでいません）"
+fi
+
+if [ "${ZERO_WINDOW:-0}" != "1" ] && [ ! -s "$STAGING/index.jsonl" ]; then
   if printf '%s' "$out" | grep -q 'mcp-unavailable'; then
     fail "MF の MCP に接続できませんでした（claude が mcp-unavailable と申告。理由はログの » 行）"
   elif printf '%s' "$out" | grep -qE '(^|[^0-9])done +0 +0'; then
-    fail "index.jsonl が作られませんでした（claude は「done 0 0」と返答＝MCP を呼べていない疑い。0件だったのではありません）"
+    fail "index.jsonl が作られませんでした（claude は「done 0 0」と返答したが、0件の申告に要る changed.json が無い＝0件だったとは確かめられていません）"
   else
     fail "index.jsonl が作られませんでした（claude の返事はログの » 行。MCP の接続・認可を確認）"
   fi
@@ -304,7 +330,7 @@ jrn=$(printf '%s' "$merge_out" | grep -oP 'OK: [0-9]+行 / \K[0-9]+' | tail -1)
 if [ "$mrc" = "3" ]; then
   write_status "warn" "取り込みは成功しましたが MF との件数が一致しません（次の実行で年度の頭から取り直します）" "$rows" "$jrn"
 else
-  write_status "ok" "MCP から取り込みました（窓 ${WIN_START}〜${WIN_END}）" "$rows" "$jrn"
+  write_status "ok" "MCP から取り込みました（窓 ${WIN_START}〜${WIN_END}$([ "${ZERO_WINDOW:-0}" = "1" ] && echo '・窓の中は0件＝記帳がこの期間まで進んでいません')）" "$rows" "$jrn"
 fi
 rm -rf "$STAGING"
 # 取り直しの印は**成功した後に**付ける（途中で落ちた日に付けると、次の取り直しが7日先になる）

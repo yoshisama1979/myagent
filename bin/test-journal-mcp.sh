@@ -423,10 +423,10 @@ grep -q '接続できません$' "$SLACK_REC" 2>/dev/null && ng "★claude の�
 printf '%s' "$o" | grep -q '» mcp-unavailable 接続できません' && ok "claude の返事の全文はログの » 行に残る（切り分けの材料）" || ng "claude の返事がログに残らない"
 printf '#!/usr/bin/env bash\necho "done 0 0"\nexit 0\n' > "$T/fake-claude"
 o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
-printf '%s' "$o" | grep -q '0件だったのではありません' && ok "★「done 0 0」でファイルが無いのは 0件ではない、と言う" || ng "done 0 0 を言い分けない: $o"
+printf '%s' "$o" | grep -q '0件だったとは確かめられていません' && ok "★「done 0 0」でファイルが無いのは 0件ではない、と言う" || ng "done 0 0 を言い分けない: $o"
 printf '#!/usr/bin/env bash\necho "done 10 0"\nexit 0\n' > "$T/fake-claude"
 o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
-printf '%s' "$o" | grep -q '0件だったのではありません' && ng "done 10 0 を done 0 0 と取り違えた" || ok "done 10 0 は done 0 0 と取り違えない"
+printf '%s' "$o" | grep -q '0件だったとは確かめられていません' && ng "done 10 0 を done 0 0 と取り違えた" || ok "done 10 0 は done 0 0 と取り違えない"
 grep -q 'mcp-unavailable' "$FP/bin/journal-mcp-export.sh" && grep -q '「done」とは書かないでください' "$FP/bin/journal-mcp-export.sh" \
   && ok "指示文に「MCP が使えないときは done と書かない」がある" || ng "指示文に MCP 不通時の出し方が無い"
 
@@ -444,11 +444,59 @@ printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 接続OK' && ok "★取得の直
 printf '%s' "$o" | grep -q 'example.invalid' && ng "ログに MCP の URL が出ている" || ok "状態の語だけ出す（URL は出さない）"
 mk_pre "✘ Failed to connect"; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
 printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 未接続' && ok "★つながっていないときは「未接続」と残す" || ng "未接続が残らない: $o"
-printf '%s' "$o" | grep -q '0件だったのではありません' && ok "★未接続でも取得は試みる（見張りの結果で本体を止めない）" || ng "未接続で取得を試みていない: $o"
+printf '%s' "$o" | grep -q '0件だったとは確かめられていません' && ok "★未接続でも取得は試みる（見張りの結果で本体を止めない）" || ng "未接続で取得を試みていない: $o"
 mk_pre "! Needs authentication"; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
 printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 認可が必要' && ok "認可待ちは「認可が必要」と残す" || ng "認可が必要が残らない: $o"
 mk_pre ""; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
 printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 確認できず' && ok "一覧に mfc-ca が無いときは「確認できず」（他の行の Connected を拾わない）" || ng "確認できずが残らない: $o"
+
+# 15) 窓の中が本当に0件の日は失敗にしない（記帳が窓の期間まで進んでいないだけ）
+#     実例＝2026-12-05・12-06。記帳が 10/30 で止まり、直近35日の窓が最後の仕訳を通り過ぎた。
+jcount() { python3 - "$GEN/FY2026.csv" <<'PY'
+import csv, sys
+r = list(csv.reader(open(sys.argv[1], encoding="cp932")))
+i = r[0].index("取引No"); print(len({x[i] for x in r[1:] if x[i]}))
+PY
+}
+mk_zero() {  # $1 = changed.json の中身（空なら何も書かない）
+  cat > "$T/fake-claude" <<C
+#!/usr/bin/env bash
+[ "\$1" = "mcp" ] && { echo "mfc-ca: x - ✔ Connected"; exit 0; }
+mkdir -p "\$FAKE_STAGING"
+[ -n '$1' ] && printf '%s' '$1' > "\$FAKE_STAGING/changed.json"
+echo "done 0 0"
+C
+  chmod +x "$T/fake-claude"
+}
+N0=$(jcount); sum_before=$(md5sum < "$GEN/FY2026.csv"); : > "$SLACK_REC"
+mk_zero "{\"fy_total_count\": $N0, \"window_total_count\": 0, \"journals\": []}"
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$rc" -eq 0 ] && [ "$(st state)" = "ok" ] && ok "★窓の中が0件（MF の応答どおり）なら失敗にしない" || ng "★0件の窓を失敗にした: rc=$rc $o"
+printf '%s' "$o" | grep -q '\[info\] 窓 .* の仕訳は0件でした' && ok "0件だったことをログに1行残す" || ng "0件のログが無い: $o"
+[ "$(md5sum < "$GEN/FY2026.csv")" = "$sum_before" ] && ok "0件の日は CSV の中身が変わらない" || ng "0件の日に CSV が変わった"
+[ "$(st journals)" = "$N0" ] && ok "0件の日も status に手元の件数を書く" || ng "件数が違う: $(st journals)"
+[ -n "$(st last_fetch)" ] && [ "$(st last_fetch)" = "$(st last_success)" ] && ok "0件の日も last_fetch・last_success は進む（MF に聞けている）" || ng "日時が進まない"
+[ -s "$SLACK_REC" ] && ng "0件の日に Slack へ失敗を出した" "$(cat "$SLACK_REC")" || ok "0件の日は Slack を鳴らさない"
+mk_zero "{\"fy_total_count\": $((N0 + 3)), \"window_total_count\": 0, \"journals\": []}"
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$(st state)" = "warn" ] && ok "★0件の日でも年度全体の件数は照合する（合わなければ DRIFT）" || ng "★0件の日に DRIFT を見ていない: $(st state) $o"
+mk_zero ""
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$rc" -ne 0 ] && printf '%s' "$o" | grep -q '0件だったとは確かめられていません' && ok "★何も書かずに「done 0 0」とだけ言った場合は失敗のまま" || ng "★根拠の無い done 0 0 を通した: $o"
+mk_zero "{\"fy_total_count\": $N0, \"journals\": []}"
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$rc" -ne 0 ] && ok "window_total_count が無い changed.json は0件の申告として受け取らない" || ng "window_total_count 無しを通した"
+mk_zero "{\"fy_total_count\": $N0, \"window_total_count\": 4, \"journals\": []}"
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$rc" -ne 0 ] && ok "★窓に4件あると言いながら index が無いものは通さない（取りこぼし）" || ng "★window_total_count=4 を0件として通した"
+mk_zero "{\"fy_total_count\": $N0, \"window_total_count\": 0, \"journals\": [{\"number\": 99}]}"
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$rc" -ne 0 ] && ok "0件と言いながら journals に中身があるものは通さない" || ng "journals 入りを0件として通した"
+mk_zero "{\"fy_total_count\": \"$N0\", \"window_total_count\": 0, \"journals\": []}"
+o=$(JOURNAL_MCP_TODAY=2026-09-30 run_exp); rc=$?
+[ "$rc" -ne 0 ] && ok "年度全体の件数が数でないものは通さない" || ng "文字列の件数を通した"
+grep -q 'window_total_count' "$FP/bin/journal-mcp-export.sh" && grep -q 'これは失敗ではありません' "$FP/bin/journal-mcp-export.sh" \
+  && ok "指示文に「0件のときは changed.json だけ作る」がある" || ng "指示文に0件のときの出し方が無い"
 
 # 8) 実データに触れていないこと（このテストは架空データだけで完結する）
 grep -rq "サンヒル\|HEROES" "$T" 2>/dev/null && ng "実在の取引先名がテスト作業先に混入した" || ok "実データ・実在名を1件も使っていない"
