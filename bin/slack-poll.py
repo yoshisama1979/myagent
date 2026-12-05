@@ -254,6 +254,9 @@ def save_channel_seen(channel, ts):
         _write_json(LAST_SEEN, data)
 
 
+TS_RE = re.compile(r"^\d{10}\.\d{6}$")   # Slack の ts の形（cmd_reply の入口で確かめる）
+
+
 def register_thread(thread_ts, agent, last_seen, channel=None):
     """スレッドを追跡対象に登録（既存があれば agent/channel は保持、last_seen は据え置き）。
 
@@ -414,6 +417,7 @@ def cmd_fetch(args):
     reply_calls = 0
     scanned_ok = set()           # replies 走査が成功したスレッド（期限候補の削除判定に使う）
     gone = {}                    # 親が存在しないスレッド {ts: エラーコード}＝走査不能なので untrack
+    seen_at_scan = {}            # 走査した時点の last_seen {ts: 値}（K-976＝compare-and-delete）
     # 新しい順に走査：呼び出し上限で切れる場合も「返信が来やすい新しいスレッド」を優先する
     ordered = sorted(threads.items(), key=lambda kv: _activity(kv[0], kv[1])[1], reverse=True)
     for thread_ts, info in ordered:
@@ -430,6 +434,7 @@ def cmd_fetch(args):
             skipped_budget += 1    # 上限超過分は次tickへ（期限候補も削除されず持ち越し＝安全側）
             continue
         t_seen = info.get("last_seen", thread_ts)
+        seen_at_scan[thread_ts] = info.get("last_seen")   # 掃除の確定で「走査後に動いていないか」を見る
         agent = info.get("agent", DEFAULT_AGENT)
         t_channel = info.get("channel", main_ch)   # 旧データ（channel無し）は既定チャンネル
         reply_calls += 1
@@ -482,10 +487,26 @@ def cmd_fetch(args):
     if to_remove:
         with state_lock():
             threads = _read_json(THREADS, {})  # 走査中の set_thread_seen を上書きしないよう読み直す
+            # ★読み直すだけでは足りない＝削除の是非をここで判定し直す（K-976・Codex🔴 2026-10-11）★
+            #   並行する fetch（統括は手順で直接叩ける）が、こちらの走査の後に届いた返信を投函して
+            #   last_seen を進めていたら、そのスレッドは**活動を再開している**。無条件に pop すると
+            #   その返信は届くが、以降の返信が黙って取り込まれなくなる。
+            #   期限切れの候補だけが対象＝壊れた ts と親が無いものは、そもそも走査できないので消す。
+            revived = set()
             for ts_ in to_remove:
+                cur = threads.get(ts_)
+                if (ts_ not in broken_ts and ts_ not in gone and isinstance(cur, dict)
+                        and cur.get("last_seen") != seen_at_scan.get(ts_)):
+                    revived.add(ts_)
+                    continue
                 threads.pop(ts_, None)
             _write_json(THREADS, threads)
-        print(f"追跡期限切れ {len(to_remove)} 件を untrack（保持 {retention_days:g}日・残り {len(threads)} 件）")
+        removed = len(to_remove) - len(revived)
+        if removed:
+            print(f"追跡期限切れ {removed} 件を untrack（保持 {retention_days:g}日・残り {len(threads)} 件）")
+        if revived:
+            print(f"期限切れ候補 {len(revived)} 件は走査の後に返信が届いていたので残しました"
+                  f"（{' '.join(sorted(revived))}）")
 
     if skipped_rotation or skipped_budget:
         print(f"（輪番走査：古いスレッド {skipped_rotation} 件スキップ／呼び出し上限 {MAX_REPLY_CALLS_PER_FETCH} 超過 {skipped_budget} 件＝次tick以降で走査）")
@@ -632,6 +653,13 @@ def cmd_reply(args):
     if not args:
         sys.exit("ERROR: reply <thread_ts> [本文] が必要です")
     thread_ts = args[0]
+    # ★ts の形を入口で確かめる（K-974・O-078 の引き金）★
+    #   Slack の ts は `1785431353.846299`（10桁.6桁）。エージェントが小数部を落とした
+    #   `1785431353` を渡すと親が見つからず、**返信したつもりで1文字も届かない**。
+    #   掃除（GONE_ERRORS）は追跡を外すだけで、届かなかった返信は直らない＝送る前に止める。
+    if not TS_RE.match(thread_ts):
+        sys.exit(f"ERROR: thread_ts の形が違います: {thread_ts}"
+                 "（Slack の ts は 1785431353.846299 のように 10桁.6桁。小数部を落とさず渡してください）")
     text = _body_from(args[1:]).strip()
     if not text:
         sys.exit("ERROR: 返信本文が空です")

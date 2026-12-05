@@ -693,6 +693,43 @@ write_env(SLACK_MEMO_CHANNEL_ID=MEMO)
 (ok if caught(sp.cmd_fetch, []) else ng)(
     "SLACK_CHANNEL_ID 未設定なら fetch は止まる（旧threadが空chへフォールバックするのを防ぐ）")
 
+print("\n--- 期限掃除は「走査の後に動いていないこと」を確かめてから消す（K-976・並行 fetch）---")
+_mk_ts = ts
+class FakeRace(Fake):
+    """走査の直後に、並行する別の fetch が返信を投函して last_seen を進めた状況を作る。"""
+    def __init__(self, bump, **kw):
+        super().__init__(**kw); self.bump = set(bump)
+    def conversations_replies(self, channel, ts, oldest, inclusive, limit):
+        r = super().conversations_replies(channel, ts, oldest, inclusive, limit)
+        if ts in self.bump:
+            sp.set_thread_seen(ts, _mk_ts(-5))     # 走査は「新着なし」で返り、その後に動く
+        return r
+reset()
+sp.save_channel_seen(MAIN, ts(-10))
+old = ts(-20 * DAY); old2 = ts(-21 * DAY)
+sp.register_thread(old, "hp-loop", old, MAIN)
+sp.register_thread(old2, "hp-loop", old2, MAIN)
+out = fetch(FakeRace(bump=[old], replies={old: [], old2: []}))
+left = json.loads(Path(sp.THREADS).read_text(encoding="utf-8"))
+(ok if old in left else ng)("★走査の後に last_seen が進んだ期限候補は消さない（生きた追跡を消すと以降の返信が黙って落ちる）", list(left))
+(ok if old2 not in left else ng)("動いていない期限候補は従来どおり消す（直しすぎない）", list(left))
+(ok if "残しました" in out and old in out else ng)("残したことを ts の名指しで言う", out.strip()[-200:])
+(ok if "1 件を untrack" in out else ng)("消した件数は実際に消した数（候補の数ではない）", out.strip()[-200:])
+
+# 親が無いものは、並行して何が起きていても消す（走査が永久に成功しない）
+reset()
+sp.save_channel_seen(MAIN, ts(-10))
+dead = ts(-72 * DAY)
+sp.register_thread(dead, "hp-loop", dead, MAIN)
+class FakeCodedRace(FakeCoded):
+    def conversations_replies(self, channel, ts, oldest, inclusive, limit):
+        sp.set_thread_seen(ts, _mk_ts(-5))
+        return super().conversations_replies(channel, ts, oldest, inclusive, limit)
+fetch(FakeCodedRace(fail={dead: "thread_not_found"}))
+(ok if dead not in json.loads(Path(sp.THREADS).read_text(encoding="utf-8")) else ng)(
+    "thread_not_found は last_seen が動いていても外す（compare の対象は期限候補だけ）")
+reset()
+
 print("\n=== 未知の --xxx を本文として社長チャンネルへ投稿しない（K-778・2026-09-10 実害）===")
 # 存在しないオプションを渡すと、残りの引数がそのまま本文になり投稿されていた（mailbox の O-081 と同型）。
 (ok if caught(sp._reject_unknown_flags, ["本文", "--thread-ts", "1.2"], "post") else ng)("未知の --xxx はエラーで止める")
@@ -709,6 +746,23 @@ write_env(SLACK_CHANNEL_ID=MAIN)
 (ok if not _sent else ng)("★止まったとき社長チャンネルへ1文字も送っていない", _sent)
 (ok if caught(sp.cmd_reply, ["1.1", "本文", "--bogus"]) else ng)("reply も同じく止まる")
 (ok if not _sent else ng)("★reply でも送っていない", _sent)
+
+print("\n=== reply は ts の形を入口で確かめる（K-974・O-078 の引き金）===")
+GOOD = "1785431353.846299"
+def _tracked():
+    return json.loads(Path(sp.THREADS).read_text(encoding="utf-8")) if Path(sp.THREADS).exists() else {}
+for bad, why in (("1785431353", "小数部なし（実害の形）"), ("1785431353.84", "小数部が短い"),
+                 ("178543135.846299", "整数部が9桁"), ("1785431353.846299 ", "末尾に空白"),
+                 ("abc", "数字でない"), ("1785431353,846299", "区切りが違う")):
+    _sent.clear()
+    e = caught(sp.cmd_reply, [bad, "本文"])
+    (ok if e and "thread_ts の形" in str(e) else ng)(f"★形の違う ts は止める：{why}", e)
+    (ok if not _sent else ng)(f"★止めたとき Slack へ送っていない：{why}", _sent)
+    (ok if bad not in _tracked() else ng)(f"止めた ts を追跡に登録しない：{why}")
+_sent.clear()
+e = caught(sp.cmd_reply, [GOOD, "本文"])
+(ok if e is None and len(_sent) == 1 and _sent[0].get("thread_ts") == GOOD else ng)(
+    "正しい形の ts はそのまま送る（止めすぎない）", [e, _sent])
 sp.client = _orig_client
 
 print(f"\n合計: 合格 {P} ／ 不合格 {N}")
