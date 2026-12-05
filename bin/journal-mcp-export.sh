@@ -235,6 +235,25 @@ EOP
 log "[run] FY${FY} 窓 ${WIN_START}〜${WIN_END} を取得します（model=$MODEL timeout=${TIMEOUT_SEC}s$([ "$FULL" = "1" ] && echo '・年度の頭から'))"
 cd "$PROJ" || fail "プロジェクトルートへ移動できません"
 
+# ★取得の直前に MF の MCP の状態を1行残す★（2026-12-06・F-038 の続き）
+#   失敗は数日続く塊で起きる（11/25〜12/1・12/5・12/6）が、朝に `claude mcp list` で見ると
+#   毎回 Connected＝**失敗した時刻の状態**が残っておらず、認可切れなのか・起動直後に MCP が
+#   間に合っていないだけなのかを切り分けられなかった。ここは記録だけ＝結果がどうでも取得は試みる
+#   （見張りが落ちたせいで本体が止まる形にしない）。URL は出さない（状態の語だけ）。
+mcp_preflight() {
+  local o line st
+  o=$(timeout --kill-after=10s 60s "$CLAUDE" mcp list </dev/null 2>&1) || true
+  line=$(printf '%s\n' "$o" | grep -m1 '^mfc-ca:' || true)
+  case "$line" in
+    "")                       st="確認できず（claude mcp list の一覧に mfc-ca が無い／応答なし）" ;;
+    *"Connected"*)            st="接続OK" ;;
+    *[Aa]"uthenticat"*)       st="認可が必要" ;;
+    *)                        st="未接続" ;;
+  esac
+  log "[pre] MF の MCP: $st"
+}
+mcp_preflight
+
 out=$(MYAGENT_UNATTENDED=1 MYAGENT_AGENT=finance \
   timeout --kill-after=30s "${TIMEOUT_SEC}s" "${CHOOM[@]}" \
   "$CLAUDE" -p "$PROMPT" --model "$MODEL" --permission-mode acceptEdits \

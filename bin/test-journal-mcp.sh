@@ -430,6 +430,26 @@ printf '%s' "$o" | grep -q '0件だったのではありません' && ng "done 1
 grep -q 'mcp-unavailable' "$FP/bin/journal-mcp-export.sh" && grep -q '「done」とは書かないでください' "$FP/bin/journal-mcp-export.sh" \
   && ok "指示文に「MCP が使えないときは done と書かない」がある" || ng "指示文に MCP 不通時の出し方が無い"
 
+# 14) 取得の直前に MF の MCP の状態を1行残す（失敗した時刻の状態を後から読めるように）
+mk_pre() {  # $1 = claude mcp list が返す mfc-ca の行（空なら行なし）
+  cat > "$T/fake-claude" <<C
+#!/usr/bin/env bash
+if [ "\$1" = "mcp" ]; then echo "other: x - ✔ Connected"; [ -n "$1" ] && echo "mfc-ca: https://example.invalid/mcp (HTTP) - $1"; exit 0; fi
+echo "done 0 0"
+C
+  chmod +x "$T/fake-claude"
+}
+mk_pre "✔ Connected"; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
+printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 接続OK' && ok "★取得の直前に MCP の状態をログに残す（接続OK）" || ng "接続OK が残らない: $o"
+printf '%s' "$o" | grep -q 'example.invalid' && ng "ログに MCP の URL が出ている" || ok "状態の語だけ出す（URL は出さない）"
+mk_pre "✘ Failed to connect"; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
+printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 未接続' && ok "★つながっていないときは「未接続」と残す" || ng "未接続が残らない: $o"
+printf '%s' "$o" | grep -q '0件だったのではありません' && ok "★未接続でも取得は試みる（見張りの結果で本体を止めない）" || ng "未接続で取得を試みていない: $o"
+mk_pre "! Needs authentication"; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
+printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 認可が必要' && ok "認可待ちは「認可が必要」と残す" || ng "認可が必要が残らない: $o"
+mk_pre ""; o=$(JOURNAL_MCP_TODAY=2026-05-21 run_exp)
+printf '%s' "$o" | grep -q '\[pre\] MF の MCP: 確認できず' && ok "一覧に mfc-ca が無いときは「確認できず」（他の行の Connected を拾わない）" || ng "確認できずが残らない: $o"
+
 # 8) 実データに触れていないこと（このテストは架空データだけで完結する）
 grep -rq "サンヒル\|HEROES" "$T" 2>/dev/null && ng "実在の取引先名がテスト作業先に混入した" || ok "実データ・実在名を1件も使っていない"
 
