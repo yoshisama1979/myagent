@@ -198,6 +198,19 @@ if flock -n 7; then
 fi
 exec 7>&-
 
+# daily がロックを待ち切れずに諦めたときの記録（K-977・2026-12-05）。
+# ★なぜ要るか★＝それまでは tick.log に1行出して exit 0 するだけだった。tick.log は約1.5日ぶんしか
+#   残らないので、**その日の解析が丸ごと消えたことを誰も知らないまま**次の解析日（5日後）まで空く。
+#   flock は同時実行と重複を防ぐが、取りこぼしは防がない。
+#   failures.jsonl に残す＝system-health の毎日の診断（7日集計）に必ず出る。
+#   Slack の警報は足していない（新しい自動送信は社長合意の後＝automation.md）。
+DAILY_LOCK_WAIT=3600     # 反応tickの最悪保持時間（複数エージェント×各~930s）を上回る余裕
+daily_lock_missed() {    # $1=対象（daily の第2引数。無ければ空）
+  local who="${1//[^a-zA-Z0-9_-]/_}"
+  echo "$(now) [skip] daily: $((DAILY_LOCK_WAIT / 60))分待ってもロックを取得できずスキップ${who:+（$who）}＝今日の分は走っていません" >>"$LOG"
+  fail "daily-lock-timeout${who:+($who)}"
+}
+
 # --- 多重起動防止 ---
 # normal（反応ティック）は前回が走っていれば静かにスキップ（取りこぼしても次の */N で拾える）。
 # daily（強制起動）は取りこぼすと「毎日忘れず解析」の規律が崩れるので、ロックを最大15分待つ。
@@ -205,8 +218,8 @@ exec 7>&-
 exec 9>"$LOCK"
 if [ "$MODE" = "daily" ]; then
   # 待ち時間は「反応tickの最悪保持時間（複数エージェント×各~930s）」を上回る余裕を取る。
-  if ! flock -w 3600 9; then
-    echo "$(now) [skip] daily: 60分待ってもロックを取得できずスキップ" >>"$LOG"
+  if ! flock -w "$DAILY_LOCK_WAIT" 9; then
+    daily_lock_missed "$FORCE_AGENT"
     exit 0
   fi
 else

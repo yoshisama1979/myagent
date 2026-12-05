@@ -294,5 +294,36 @@ for kind in nocredit noauth; do
 done
 
 echo
+echo "=== daily がロックを待ち切れなかった日を記録に残す（K-977・2026-12-05）==="
+# 実ソースの関数を読み込んで実際に呼ぶ（文字列の grep で合格にしない）。
+TL="$(mktemp -d)"; LOG="$TL/tick.log"; FAILLOG="$TL/failures.jsonl"; FAILURES=()
+now() { echo "2026-12-05 01:45:00 JST"; }
+eval "$(sed -n '/^fail()/,/^}/p' "$SRC")"
+eval "$(grep -E '^DAILY_LOCK_WAIT=' "$SRC" | sed 's/ *#.*//')"
+eval "$(sed -n '/^daily_lock_missed()/,/^}/p' "$SRC")"
+[ "${DAILY_LOCK_WAIT:-0}" -ge 3600 ] && ok "待ち時間は60分以上（反応tickの最悪保持時間を上回る）" || ng "待ち時間が短い" "$DAILY_LOCK_WAIT"
+daily_lock_missed "hp-loop-shigatoyota"
+grep -q '"fail":"daily-lock-timeout(hp-loop-shigatoyota)"' "$FAILLOG" 2>/dev/null \
+  && ok "★failures.jsonl に対象つきで残る（tick.log は1.5日で消える＝毎日の診断に出る場所へ）" \
+  || ng "★failures.jsonl に残らない＝その日の解析が消えたことを誰も知らない" "$(cat "$FAILLOG" 2>/dev/null)"
+python3 -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$FAILLOG" 2>/dev/null \
+  && ok "failures.jsonl は JSON として読める" || ng "failures.jsonl が JSON として壊れる"
+grep -q '走っていません' "$LOG" && grep -q 'hp-loop-shigatoyota' "$LOG" \
+  && ok "tick.log にも対象つきで「今日の分は走っていません」と書く" || ng "tick.log の行" "$(cat "$LOG")"
+[ "${#FAILURES[@]}" -eq 1 ] && ok "FAILURES に積む（status 行に現れる）" || ng "FAILURES に積まれない"
+: > "$FAILLOG"; daily_lock_missed 'x"y}\n; rm'
+python3 -c 'import json,sys; d=[json.loads(l) for l in open(sys.argv[1])]; sys.exit(0 if len(d)==1 and "\"" not in d[0]["fail"].replace("daily-lock-timeout","") else 1)' "$FAILLOG" 2>/dev/null \
+  && ok "★対象名に引用符・改行が混じっても JSON を壊さない" || ng "★対象名で JSON が壊れる" "$(cat "$FAILLOG")"
+: > "$FAILLOG"; daily_lock_missed ""
+grep -q '"fail":"daily-lock-timeout"' "$FAILLOG" && ok "対象が空でも記録する" || ng "対象が空だと記録しない" "$(cat "$FAILLOG")"
+blk=$(sed -n '/^if \[ "\$MODE" = "daily" \]; then/,/^fi/p' "$SRC")
+printf '%s' "$blk" | grep -q 'daily_lock_missed "\$FORCE_AGENT"' \
+  && ok "★ロックを取れなかった分岐が daily_lock_missed を呼ぶ（関数だけ作って呼ばない、を防ぐ）" \
+  || ng "★分岐が daily_lock_missed を呼んでいない"
+printf '%s' "$blk" | grep -q 'flock -w "\$DAILY_LOCK_WAIT" 9' \
+  && ok "待ち時間は定数を使う（文言の「N分」とずれない）" || ng "flock の待ち時間が定数でない"
+rm -rf "${TL:?}"
+
+echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"
 [ "$N" -eq 0 ] || exit 1
