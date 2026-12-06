@@ -79,7 +79,7 @@
 - 対象記事の **post id** を確定（GSC/掲示板の URL `…?p=NNNN` の NNNN ＝ post id）。
 
 ### Step 2: 元記事を読む（公開ページを外から・読み取りだけ）
-- 公開ページを保存する：`bash bin/hp-audit.sh "<公開URL>" --save-html=site/drafts/blog/<client>/improve/<元記事post id>_page.html`（HTTP 200 で取れたときだけ保存される。**これが「今の文」の土台**）。構造・画像・リンクは `bin/hp-audit.sh` で読む。WP の原文は読めない＝タグ・alt・埋め込みの指定が要る改善は、推測で書かず「原文の確認が要る」と一覧の場所の説明に書く。必要なら GSC（`gsc-fetch.py`）で当該記事の順位・CTR・獲得クエリを確認し、「何を直すと効くか」を事実で裏取り（惜しい順位/低CTR/鮮度落ち）。
+- 公開ページを保存する：`bash bin/hp-audit.sh "<公開URL>" --save-html=site/drafts/blog/<client>/improve/<元記事post id>_page.html.txt`（HTTP 200 で取れたときだけ保存される。**これが「今の文」の土台**。拡張子が `.txt`・権限 600 なのは、外部のページを社内のプレビューサーバーから HTML として配らせないため）。構造・画像・リンクは `bin/hp-audit.sh` で読む。WP の原文は読めない＝タグ・alt・埋め込みの指定が要る改善は、推測で書かず「原文の確認が要る」と一覧の場所の説明に書く。必要なら GSC（`gsc-fetch.py`）で当該記事の順位・CTR・獲得クエリを確認し、「何を直すと効くか」を事実で裏取り（惜しい順位/低CTR/鮮度落ち）。
 
 ### Step 3: 改善版を作る（本文まで・表組みで読みやすく）
 - B-NNN の改善内容を適用：title/meta の改善・検索意図に不足した見出しの追記・内部リンク（受け皿ページへ）・鮮度更新・**表組みで読みやすく**（[blog-write.md](blog-write.md)「読みやすさの作り込み」を流用＝箇条書き羅列にしない）。
@@ -91,7 +91,7 @@
   - `【要・社長確認】` が残る箇所は渡せない＝事実が埋まるまで、その箇所は一覧から外すか、次の回へ回す。
 
 ### Step 4: 引き渡し一式を作って開発へ渡す
-- `python3 bin/blog-handoff.py pack-update --client <client> --b <B-NNN> --post-id <元記事post id> --link "<公開URL>" --page improve/<id>_page.html --body improve/<id>_body.html --changes improve/<id>_changes.json`（題を変えるときだけ `--new-title`）。
+- `python3 bin/blog-handoff.py pack-update --client <client> --b <B-NNN> --post-id <元記事post id> --link "<公開URL>" --page improve/<id>_page.html.txt --body improve/<id>_body.html --changes improve/<id>_changes.json`（題を変えるときだけ `--new-title`）。
   - **止まったら直す（無理に通さない）**＝「今の文が公開ページに無い」は土台が古いか写し間違い、「直した後の文が全文に無い」は一覧と全文の食い違い。どちらも、そのまま渡せば開発が誤った箇所を直す。
 - できた `mail.txt` を**書き換えずに**送る：`bash bin/mailbox.sh local-send --from blog-improve-<client> --to web-hanasaka --type request --subject "<出力の subject>" < <出力の mail>`。
 - 送れなければ「保留」と明示（捏造・空振りしない）。**WP には何も作らない**。

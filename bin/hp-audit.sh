@@ -8,7 +8,7 @@
 #   bash bin/hp-audit.sh <URL> --plumbing # 「配管」点検（解析タグ/混在コンテンツ/バージョン露出/JS棚卸し）
 #   bash bin/hp-audit.sh <URL> --links [--match=<部分文字列>]
 #                                         # a href の棚卸し（内部リンク構造の実査。--match で絞り込み）
-#   bash bin/hp-audit.sh <URL> --save-html=site/drafts/blog/<client>/improve/<名前>_page.html
+#   bash bin/hp-audit.sh <URL> --save-html=site/drafts/blog/<client>/improve/<名前>_page.html.txt
 #                                         # 取得した HTML をそのまま保存する（ブログ記事の引き渡し bin/blog-handoff.py の土台用）
 #
 # 取得する信号: HTTPステータス / title / meta description・keywords / canonical / robots /
@@ -17,7 +17,7 @@
 #
 # 注意: HTTP GET のみ。外部送信・破壊的操作はしない（rules/automation.md 準拠）。
 #   ファイルに書くのは --save-html のときだけ＝置き場は site/drafts/blog/<client>/improve/ の
-#   *_page.html に限る（それ以外のパスは取得する前に弾く）。HTTP 200 で取れたときだけ保存する
+#   *_page.html.txt に限る（.txt＝社内のプレビューサーバーが外部のページを HTML として配らないため）（それ以外のパスは取得する前に弾く）。HTTP 200 で取れたときだけ保存する
 #   ＝エラーページを「今の公開ページ」として土台にしない（2026-12-06）。
 #       これは /hp-loop の Step 2「現状把握」の一次情報を、手作業 curl/grep の代わりに決定論的に取るためのツール。
 set -euo pipefail
@@ -57,8 +57,8 @@ case "$URL" in
 esac
 
 if [ -n "$SAVE" ]; then
-  if ! [[ "$SAVE" =~ ^site/drafts/blog/[a-z0-9][a-z0-9-]*/improve/[A-Za-z0-9_-]+_page\.html$ ]]; then
-    echo "ERROR: --save-html の置き場は site/drafts/blog/<client>/improve/<名前>_page.html だけです: $SAVE" >&2; exit 1
+  if ! [[ "$SAVE" =~ ^site/drafts/blog/[a-z0-9][a-z0-9-]*/improve/[A-Za-z0-9_-]+_page\.html\.txt$ ]]; then
+    echo "ERROR: --save-html の置き場は site/drafts/blog/<client>/improve/<名前>_page.html.txt だけです: $SAVE" >&2; exit 1
   fi
   if [ "$JSON$TEXT$PLUMB$IMGS$LINKS" != "00000" ]; then
     echo "ERROR: --save-html はほかの出力オプションと併用できません" >&2; exit 1
@@ -83,7 +83,9 @@ if [ -n "$SAVE" ]; then
     echo "ERROR: 取得できなかったので保存しません（HTTP ${code:-なし}・curl=$curl_exit）: $URL" >&2; exit 1
   fi
   dest="${HP_AUDIT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}/$SAVE"   # HP_AUDIT_ROOT はテスト用
-  mkdir -p "$(dirname "$dest")" && cp "$tmp" "$dest.tmp" && mv "$dest.tmp" "$dest" || { echo "ERROR: 保存できません: $SAVE" >&2; exit 1; }
+  # 外部のページをそのまま置く＝社内のプレビューサーバーから HTML として配らせない（保存型 XSS の足場にしない）。
+  #   ①拡張子は .txt（text/plain で配られる）②権限は 600（そもそも配られない。読むのは手元の道具だけ）。
+  mkdir -p "$(dirname "$dest")" && cp "$tmp" "$dest.tmp" && chmod 600 "$dest.tmp" && mv "$dest.tmp" "$dest" || { echo "ERROR: 保存できません: $SAVE" >&2; exit 1; }
   echo "保存しました: $SAVE（HTTP 200・$(wc -c < "$dest") バイト）"
   exit 0
 fi
