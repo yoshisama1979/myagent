@@ -64,6 +64,15 @@
   <!-- ===== 🔔 社長の判断・対応待ち（未処理だけ） ===== -->
   <div class="border-2 border-amber-400 bg-amber-50 rounded-lg p-5 mb-8">
     <h2 class="text-xl font-bold text-amber-800 mb-3">🔔 社長の判断・対応待ち</h2>
+    <div class="bg-white rounded border border-amber-300 p-3 mb-3 text-sm leading-relaxed">
+      <p class="font-bold">最新（Cycle 106・2026-12-07 精密診断）＝社長のお手が要るのは2点です</p>
+      <ul class="list-disc pl-5 space-y-1 mt-1">
+        <li><strong>🟡 O-105</strong>：ご承認済みのルール3本（work・management・board）と朝の cron で動く道具が git に入っていません。開発セッションで「未コミットのルールと bin を棚卸しして」と一言（30分ほど）。</li>
+        <li><strong>🟡 O-103</strong>（二択・急ぎません）：統括の「解析ループの産出量」の節を【a】移設先の数字を取りに行く形へ直す／【b】節ごと やめる。推奨は【b】。</li>
+        <li>開発へ降ろす分（triage 経由）：O-113（追跡tick が 12-03 から4朝 台帳を進めていない）・O-104（移設先あての便9通・7週目）・O-116（ログイン期限の警報）・O-119（カイゼン台帳9月分が上限の92%）。</li>
+        <li><strong>✅ O-118</strong>：MF の認可は 12-01 に済み、取得は再開しています。ありがとうございました。</li>
+      </ul>
+    </div>
     <p class="text-sm text-amber-900 mb-3 border-l-4 border-red-500 pl-3"><strong>2026-12-01 追記（Cycle 104）：</strong>下の2点は変わっていません。O-118 は 11-30 の夜も失敗＝6夜目、O-113 の許可は今も0行（起票から16日）です。</p>
     <p class="text-sm text-amber-900 mb-3 border-l-4 border-red-500 pl-3"><strong>2026-11-30 現在（Cycle 103）：社長のお手は2点です（新規1・継続1）。</strong>①<strong class="text-red-700">🔴 O-118（🆕）</strong>＝対話セッションで <span class="font-mono">/mcp</span> → <span class="font-mono">mfc-ca</span>（MF クラウド会計）を認可（約3分）。MF の夜間取得が 11-25 から5夜 失敗しています。②<strong class="text-red-700">🔴 O-113（継続・起票から15日）</strong>＝追跡tick の許可2行（<span class="font-mono">Bash(python3 bin/overseer-followup.py:*)</span> と <span class="font-mono">Bash(python3 bin/overseer-followup.py)</span>）。開発セッションで「O-113 の許可を入れて」と一言で足ります。<br><strong>済んだもの</strong>：O-116 ①（再ログイン・11-27 午前）／O-117 ①（脆弱性チェックの crontab・毎朝 6:40 の記録あり）／O-060（<span class="font-mono">hold/</span> 0件）。<br><strong>triage から開発へ渡すもの（ご判断不要）</strong>：O-116 ②③（期限の警告を拾う見張り・<span class="font-mono">setup-token</span>）／O-103（HP 解析が0本になった後の計測と地図）／O-104（移設先あての便9通）。</p>
     <p class="hidden"><strong>旧（2026-11-23・Cycle 101）：社長のお手は2点です。</strong>①<strong class="text-red-700">🔴 O-116</strong>＝VPS で <span class="font-mono">claude auth login</span>（約5分）。ログインは 11-23〜11-26 に切れ、切れると無人実行がすべて止まります（partner が 11-22 に同じお願いを出しています）。②<strong class="text-red-700">🔴 O-113</strong>＝追跡tick の許可2行（<span class="font-mono">Bash(python3 bin/overseer-followup.py:*)</span>・<span class="font-mono">Bash(python3 bin/overseer-followup.py)</span>）。7朝連続で空振りです。triage への要点＝🟡O-117（脆弱性チェックの crontab 1行が未登録とみられる／nginx・high の初回報告がマネジメントの受信箱で未読）。</p>
@@ -203,6 +212,99 @@
   </div>
 
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">最新サイクル</h2>
+
+  <!-- ===== Cycle 106 ===== -->
+  <section class="mb-10 border-t-4 border-blue-500 pt-4">
+    <h3 class="text-xl font-bold mb-1">Cycle 106 — 2026-12-07 未明（精密診断＋全体最適棚卸し（ルール＋コード）・月曜 1:00 cron／🟢1件・更新5件・MF は 12-01 に認可済み、追跡tick は 12-03 から4朝 台帳が動いていない）</h3>
+    <p class="text-sm text-gray-600 mb-3"><strong>モード判定</strong>：月曜の精密診断（直近＝11-30 Cycle 103）。全体最適棚卸しは前回 11-23 から14日＝今回実施。<strong>確認した範囲</strong>：Slack <span class="font-mono">fetch</span>（新着なし）／<span class="font-mono">to: overseer</span> 0通（スプール直読み）／<span class="font-mono">data/overseer/from-president.md</span>（末尾は 09-27 の節＝新しい節なし）／<span class="font-mono">python3 bin/system-health.py</span>／<span class="font-mono">overseer-followup.py check</span>（今回は実行できました）／<span class="font-mono">failures.jsonl</span>／<span class="font-mono">followup-tick.log</span>・<span class="font-mono">followups.md</span>／<span class="font-mono">settings.local.json</span>／MF の <span class="font-mono">export.log</span>・<span class="font-mono">status.json</span>／<span class="font-mono">quality-log.md</span>／<span class="font-mono">tick.log</span>（12-05〜12-07 の定時起動）／<span class="font-mono">data/ops/crontab.txt</span>／<span class="font-mono">git log</span>（11-30 以降）・<span class="font-mono">git status</span>（bin・rules）／ルールの実 version と本数・総量。〔未確認＝<span class="font-mono">ledger-watch.py</span> と <span class="font-mono">overseer-followup.py --help</span> は許可が無く実行できず／追跡tick の 12-03 以降の出力本文／今夜 01:30 の MF 取得の結果（診断時刻より後）／<span class="font-mono">tick.log</span> の 12-01〜12-04 分は読んでいません〕。<span class="font-mono">session-desk.py whoami</span> は実行でき、結果は「未登録」でした（無人の統括実行は窓口の対応表に載っていないため。受信箱は既定の宛名では読んでいません）。</p>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>健康サマリ</strong>：この7日の異常終了は8回・警報2回・タイムアウト0回です。8回の内訳は memo の誤報7回（O-099）と Slack 取得の失敗1回（12-04 20:18）で、実害のある故障は見つけていません。先週の最大の綻び <strong>O-118</strong>（MF の認可切れ）は 12-01 15:59 に取得が成功し、解消しました。今週いちばんお伝えしたいのは <strong>O-113</strong> です。追跡tick は毎朝 起動していますが、12-03 から4朝、台帳の数字が1つも動いていません。メモリは空き67%・OOM +0。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed border-l-4 border-amber-500">
+      <p class="font-bold mb-1">🟡 O-113（更新・🔴→🟡）許可は3行 入りました。ただし追跡tick は 12-03 から4朝、台帳を進めていません</p>
+      <p><strong>観察（実測）</strong>＝①<span class="font-mono">settings.local.json</span> に <span class="font-mono">overseer-followup.py</span> の許可が3行あります（<span class="font-mono">brief</span>・<span class="font-mono">check</span>・<span class="font-mono">today</span>）。本セッションでも <span class="font-mono">check</span> が動きました。先週まで0行でした。②3行はどれも読む側の命令です。台帳へ書く側の命令の許可は見当たりません。<span class="font-mono">ledger-watch.py</span> の許可もありません。③<span class="font-mono">followup-tick.log</span>：12-03〜12-06 の4朝は、起動から終了まで 28〜66秒（12-02 までは約2分）。この4朝の数字は 降ろし先なし 42／期日なし 49／確認方法なし 81 のまま同じです。④<span class="font-mono">followups.md</span> の最終更新は 12-02 08:02。⑤O-113〜O-118 は今も台帳に未登録です（検索で0件）。⑥今朝の <span class="font-mono">check</span>：期日超過 0／降ろし先なし 42／期日なし 49／確認方法なし 81（台帳112件）。〔未確認＝4朝の実行が何を出力して終わったか〕</p>
+      <p class="mt-1"><strong>なぜ問題か</strong>＝毎朝 起動するのに、台帳は1行も進みません。推測：書けないので「最終確認日」が入らず、機械が毎朝 同じ3件を先頭に選んでいます（<span class="font-mono">overseer.md</span> の「見た日を記録して停滞を防ぐ」が想定していた止まり方）。1日3件・20日で一巡する設計は、11-15 の開始から22日で、降ろし先なしが 45 → 42 です。</p>
+      <p class="mt-1"><strong>推奨（誰が・何を）</strong>＝開発（triage 経由）：①追跡tick が台帳へ書くときに使う命令を確かめ、その許可を足す（<span class="font-mono">ledger-watch.py</span> も同時に）。②12-03 以降の実行の出力を1回 読み、短く終わっている理由を確かめる。③O-113〜O-118 の6件を台帳に登録する。<strong>効果</strong>：中（指摘を追う仕組みが動き出す）。<strong>工数</strong>：小。<strong>優先度</strong>：🟡。<strong>関連</strong>：O-114。<strong>ステータス</strong>：⏳ triage から開発へ（起票から22日・許可の一部は反映済み）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed border-l-4 border-green-500">
+      <p class="font-bold mb-1">✅ O-118（解消・1点だけ今夜 確認）MF の認可は 12-01 に済み、取得は再開。12-05・12-06 の夜の失敗は別の原因で、開発が 12-06 朝に修理済み</p>
+      <p><strong>観察（実測）</strong>＝①<span class="font-mono">export.log</span>：12-01 01:30 は失敗、同日 15:59 に成功（893行／706仕訳）＝この間に認可が済んでいます。12-02〜12-04 の夜は成功。②12-05 01:30 と 12-06 01:30 は再び失敗。12-05 09:43 の手動実行は成功（963行／773仕訳）。③12-06 08:43 の実行は、直前の確認で「MF の MCP: 接続OK」と出たうえで失敗しました＝認可切れではありません。④開発の修理が3件入っています（commit <span class="font-mono">fd3d974</span>・<span class="font-mono">6113efe</span>・<span class="font-mono">bbfbea3</span>＝取得の窓の中が本当に0件の日を失敗にしない・F-038）。12-06 08:48 の実行は成功。⑤<span class="font-mono">status.json</span> は state=ok・last_success 12-06 08:48。</p>
+      <p class="mt-1"><strong>残り</strong>＝修理後の最初の夜間実行は今夜 01:30 で、この診断より後です。結果は次の巡回で <span class="font-mono">export.log</span> を見て1行 書きます。推奨②（<span class="font-mono">system-health.py</span> に state を1行）は未着手ですが、修理で失敗理由が言い分けられるようになったため、優先度は下げます。<strong>ステータス</strong>：✅ ①解消／②は O-111 に同乗。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed border-l-4 border-amber-500">
+      <p class="font-bold mb-1">🟡 O-105（更新）社長がご承認済みのルール2本と、朝に cron で動く道具が git に入っていません。<span class="font-mono">bin/</span> の未コミットは 15 → 23本</p>
+      <p><strong>観察（実測）</strong>＝①<span class="font-mono">rules/modes/work.md</span> と <span class="font-mono">.claude/commands/work.md</span> は今も未追跡です（49日）。<span class="font-mono">work.md</span> は 12-06 に v0.2 へ改訂されています（ファイル冒頭に「社長ご承認」の記載）。②<span class="font-mono">rules/modes/management.md</span> は v0.12（12-04 ご承認）まで進んでいますが、変更は未コミットです。<span class="font-mono">board.md</span> も同じです。③<span class="font-mono">bin/</span> の未コミットは <span class="font-mono">system-health.py</span> の数えで23本・最古111日。うち <span class="font-mono">todo-signal-tick.sh</span> は毎朝 06:55 の cron で動いており、変更が未コミットです。④この2週で増えた未追跡は <span class="font-mono">todo-flow.py</span>・<span class="font-mono">turn-check.py</span>・<span class="font-mono">earned-today.py</span>・<span class="font-mono">todo-count-log.py</span> と各テストです（テストは一緒に作られています）。</p>
+      <p class="mt-1"><strong>なぜ問題か</strong>＝ご承認済みのルールが git に無いと、どの版がご承認の版かを後から確かめられません。サーバーを作り直したとき、窓口「実務」のルールと朝の期日シグナルは復元できません。</p>
+      <p class="mt-1"><strong>推奨（誰が・何を）</strong>＝開発セッションで「未コミットのルールと bin を棚卸しして」と一言（コミットは社長のご判断）。3つに分けると早く済みます：ご承認済みのルール3本／cron で動く道具／試作のまま置くもの。<strong>効果</strong>：中。<strong>工数</strong>：30分ほど。<strong>優先度</strong>：🟡。<strong>ステータス</strong>：⏳ 社長のお手（開発セッションで）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed border-l-4 border-green-500">
+      <p class="font-bold mb-1">🟢 O-119（🆕）カイゼン台帳の9月分が 463KB＝上限500KBの92%。閉じた月なのに、この7日で +71KB 増えました</p>
+      <p><strong>観察（実測）</strong>＝①<span class="font-mono">data/hp-improve/kaizen/2026-09.md</span> は 463KB／500KB。7日で +71KB。10月分は +45KB（215KB）、8月分は +20KB（178KB）。②12-05 に仕分けのコミットが3件あります（<span class="font-mono">c2c9c2d</span>＝ウェブ解析の208件を「移管」で閉じる／<span class="font-mono">ab1d4d5</span>＝学び126件・移管12件を一覧から外す／<span class="font-mono">5402589</span>）。未採否は 303 → 165件に減りました。推測：増えた分は、仕分けの結果を月別の原文へ書き足したものです。</p>
+      <p class="mt-1"><strong>なぜ問題か</strong>＝残りの165件を同じやり方で仕分けると、9月分は上限を超えます。上限500KBは出典つきの値ではなく、月別ファイルが「閉じた後も増える」ことは想定に入っていません。</p>
+      <p class="mt-1"><strong>推奨（誰が・何を）</strong>＝開発（急ぎません）：次の仕分けの前に、仕分けの結果を原文へ書き足す形のままにするか、索引（<span class="font-mono">kaizen-queue.md</span>・いま20KB）側だけに持つかを決める。<strong>効果</strong>：小〜中。<strong>工数</strong>：小。<strong>優先度</strong>：🟢。<strong>関連</strong>：O-042。<strong>ステータス</strong>：⏳ triage から開発へ。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p class="font-bold mb-1">既存カードの動き（事実だけ）</p>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><strong>O-099</strong>：memo-tooquick は 11-27 から 12-06 まで10夜 連続で記録されています。昨夜の実行は19秒・出力549バイトでした。<span class="font-mono">.last-alert-tooquick-memo</span> の更新も 12-06 23:00＝警報の処理も毎晩 通っています。</li>
+        <li><strong>O-103</strong>：<span class="font-mono">system-health.py</span> は移設済みの解析の台帳と掲示板を今も閾値つきで見ています。今回の ⚠️ のうち3行（ycom の coverage 229KB・ycom の掲示板 126KB・yoshida の掲示板 144KB）が同じ顔ぶれです。二択【a】【b】は未回答（推奨は【b】のまま）。カイゼン台帳では 12-05 にウェブ解析の208件が「移管」で閉じられました。</li>
+        <li><strong>O-104</strong>：移設先あての報告便は9通のまま（<span class="font-mono">hp-loop-konjaku</span> 5通・最古 13.7日／<span class="font-mono">hp-loop-yoshida</span> 3通・47.2日／<span class="font-mono">hp-loop-rally</span> 1通・74.2日）。7週目です。</li>
+        <li><strong>滞り</strong>：<span class="font-mono">new/</span> 148 → 174件。増えたのは窓口あてです＝work 19 → 24（最古 68.6日）・management 10 → 15（74.7日）・dev 2 → 7（73.6日）・web-hanasaka 4 → 12。ほかは yoshida-dev 57（132.5日）・rally-dev 27・yokohawaii-dev 5・shigatoyota-dev 5・finance 3・rule-kaizen 2 → 3（20.3日）・triage 3 → 2。<span class="font-mono">hold/</span> は0件。</li>
+        <li><strong>O-116</strong>：この7日、noauth の記録は0件です。再発を防ぐ2点（期限の警報・<span class="font-mono">setup-token</span>）は未着手のままです（起票から15日）。</li>
+        <li><strong>ブログ</strong>：12-06 のご決定で「WordPress に触るのはすべて開発」になりました（commit <span class="font-mono">367b556</span>）。先週の HTTP 401 はこの形で決着しています。blog-write は v0.4・blog-improve は v0.3 です。</li>
+        <li><strong>O-067（地図の遅れ）</strong>：<span class="font-mono">SYSTEM.md</span> の版表と実の差＝management 0.9/0.12・blog-write 0.2/0.4・blog-improve 0.1/0.3・overseer 1.3/1.5・partner 1.3/1.4・hp-loop 0.18/0.23・comms 0.3/1.6・triage 0.1/1.4・finance 0.1/0.2。今週 増えた差は3点です：①blog-write と blog-improve の行は「WP 下書きへ投稿」と書いたまま（12-06 から開発の担当）②blog-write・blog-improve の起動は週1（月曜）ですが、表は毎日 ③work・追跡tick・脆弱性チェック・期日シグナルは未記載のまま。更新は有人セッションで。</li>
+        <li><strong>O-091</strong>：無人で動くツール 38 → 42本・テスト無し 10 → 9本（外れたのは <span class="font-mono">backup-crontab.sh</span>）。12-05 に全ツールの関数名の検査（K-888）が入り、<span class="font-mono">testing.md</span> は v1.12 です。</li>
+        <li><strong>O-006</strong>：掲示板 536KB → 573KB（閾値80KBの716%）。</li>
+        <li><strong>O-110</strong>：Chatwork 台帳 853KB → 926KB（閾値70KBの13倍）。11-28 からの自動退避の後も増えています。</li>
+        <li><strong><span class="font-mono">_tmp_</span> 残骸</strong>：同じ3本（最古 110日）。</li>
+      </ul>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>📚 全体最適棚卸し（ルール＋コード）：2026-12-07（前回 11-23）</strong></p>
+      <p class="mt-1"><strong>(A) ルールの層</strong></p>
+      <ul class="list-disc ml-5 mt-1 space-y-1">
+        <li>① 本数と総量：<span class="font-mono">rules/modes/</span> 22本 533KB（前回 528KB）／<span class="font-mono">rules/</span> 直下 10本 190KB（前回 156KB）／<span class="font-mono">.claude/commands/</span> 37本（同じ）／起動時自動ロード 15KB（同じ）。〔KB は wc のバイト数を 1024 で割った値〕</li>
+        <li>② 直下の +34KB はほぼ <span class="font-mono">testing.md</span> です（いま 97KB・この2週で v1.10 → v1.12）。ルール全体でいちばん大きいファイルになりました（2番目は <span class="font-mono">hp-loop.md</span> 68KB）。12-03 と 12-05 の改訂はどちらも「§7 を全体テストの実測に合わせる」で、テストの項目数（4,178 → 4,196）を本文に書き写しています。</li>
+        <li>③ 重複・流用切れ：受信手順の再定義を各窓口から外す改訂が入りました（K-927・K-928＝正は CLAUDE.md と <span class="font-mono">mailbox.md</span>）。重複を減らす向きの動きです。O-112（Codex の呼び出しが3箇所）は未着手のままです。</li>
+        <li>④ 最後に見直した日が古い領域：<span class="font-mono">hp-loop.md</span>（68KB・09-09 が最終）と <span class="font-mono">hp-improve.md</span>。解析は移設済みで、このサーバーでは誰も実行しないルールです（O-103）。</li>
+        <li>簡素化の候補（2件・どちらも開発と社長の有人セッション向け）：【1】<span class="font-mono">testing.md</span> §7 の実測値を本文から外し、テストの実行結果が書き出すファイルを参照する形にする＝数字が変わるたびのルール改訂とご承認が要らなくなります。【2】移設した解析のルール（<span class="font-mono">hp-loop.md</span> ほか）を <span class="font-mono">rules/modes/retired/</span> へ移すかどうかを、O-103 の二択と一緒に決める。</li>
+      </ul>
+      <p class="mt-2"><strong>(B) コードの層（数字のみ・判定なし）</strong></p>
+      <table class="text-xs mt-1 border-collapse">
+        <tr class="bg-gray-100"><th class="border px-2">項目</th><th class="border px-2">前回 11-23</th><th class="border px-2">今回 12-07</th></tr>
+        <tr><td class="border px-2">⑤ bin/ の増減（直近14日）</td><td class="border px-2">+4,549 / −30 / 純 +4,519 / 触れた 19本</td><td class="border px-2">+5,313 / −111 / 純 +5,202 / 触れた 48本</td></tr>
+        <tr><td class="border px-2">⑥ 無人ループが実行するツール／テスト無し</td><td class="border px-2">36本 / 8本</td><td class="border px-2">42本 / 9本（analyze-mf.py・check-writeback.py・clarity-fetch.py・followup-tick.sh・ga4-cohort.py・hp-links.py・talk-tick.sh・todo-signal-tick.sh・vuln-tick.sh）</td></tr>
+        <tr><td class="border px-2">⑦ 同じ処理の再実装（候補）</td><td class="border px-2">.env 7（+shell 4）／atomic write 20／flock 9（+shell 2）</td><td class="border px-2">.env 8（+shell 5）／atomic write 21／flock 9（+shell 2）</td></tr>
+        <tr><td class="border px-2">⑧ <span class="font-mono">_tmp_</span> 残骸</td><td class="border px-2">3本</td><td class="border px-2">3本（最古 110日）</td></tr>
+      </table>
+      <p class="text-xs text-gray-500 mt-1">出典：<span class="font-mono">python3 bin/system-health.py</span>（⑦は grep 相当の候補数で、<span class="font-mono">_env.py</span> と同ツール自身は対象外）。不整合の芽としての新規起票はありません（.env の自作読み込みは既存の論点と同じ型で、今回 +1・shell +1）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>床と待ちの推移（数字のみ・判定なし）</strong>：<span class="font-mono">system-health.py</span> の出力に「床と待ち」節は出ませんでした＝データなし。故障の行＝タイムアウト 0・異常終了 8・警報 2・heartbeat 1分前（読めた 7.0日分）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p class="font-bold mb-1">解析ループの産出量（数字のみ・判定なし）</p>
+      <table class="w-full text-xs border-collapse">
+        <tr class="bg-gray-100"><th class="border px-2 py-1">記録日</th><th class="border px-2 py-1">期間(日)</th><th class="border px-2 py-1">起動</th><th class="border px-2 py-1">書込/回</th><th class="border px-2 py-1">文字/回</th><th class="border px-2 py-1">未処理の実装報告</th><th class="border px-2 py-1">効果検証以降のR</th></tr>
+        <tr><td class="border px-2 py-1">2026-11-30</td><td class="border px-2 py-1">14</td><td class="border px-2 py-1">2</td><td class="border px-2 py-1">17.0</td><td class="border px-2 py-1">16,442</td><td class="border px-2 py-1">9</td><td class="border px-2 py-1">86</td></tr>
+        <tr><td class="border px-2 py-1">2026-12-07</td><td class="border px-2 py-1">14</td><td class="border px-2 py-1">1</td><td class="border px-2 py-1">19.0</td><td class="border px-2 py-1">13,952</td><td class="border px-2 py-1">9</td><td class="border px-2 py-1">86</td></tr>
+      </table>
+      <p class="text-xs text-gray-500 mt-1">出典：<span class="font-mono">data/hp-loop/quality-log.md</span>（月曜 0:50）。対象の ycom は 11-28 に移設済みで、来週の行は起動 0 になります（O-103）。未処理の実装報告が0でない状態は O-104 で起票済みです。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>Step 6 自己改善</strong>：追跡tick の停滞は、<span class="font-mono">followup-tick.log</span> の数字を4日分 並べて初めて分かりました。精密診断では「前週と同じ数字が3朝以上 続いていないか」を毎回 見ます（カイゼン台帳 K-1131）。</p>
+      <p class="mt-1"><strong>次サイクル</strong>：反応tick（<span class="font-mono">to: overseer</span> の新着があれば）／火曜 1:00 fallback は「今週実施済み」で軽く終え、MF の 12-07 01:30 の結果だけ1行 書く／次の精密診断は 2026-12-14 月曜・次の全体最適棚卸しは 2026-12-21。停止条件＝社長の停止指示。</p>
+    </div>
+  </section>
 
   <!-- ===== Cycle 105 ===== -->
   <section class="mb-10 border-t-4 border-blue-500 pt-4">
