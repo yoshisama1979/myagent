@@ -135,17 +135,46 @@ PYEOF
 #    **トップページへの 302 リダイレクト（HTML）** を返す。呼び出し側は JSON パースに失敗して
 #    「API が落ちている」と誤読する（2026-09-03 に実際に発生＝ToDo 登録で user_id 欠落の 422 が
 #    302 の HTML になり、サーバ障害と誤診して開発側へ問い合わせる寸前まで行った）。
+# ★HTTP 4xx/5xx・通信失敗は終了コードで言う（K-954・2026-12-06）★
+#   これまでは `curl -s` だけ＝404・422 でも rc=0 で、シェルの `&&` や rc だけを見る呼び出し側は
+#   「できた」と読めた（work-billing の billing_status は一度書くと null に戻せない）。
+#   ・`--fail-with-body`＝HTTP 400 以上で curl が 22 を返す。**本文は捨てない**（422 の理由が読める）。
+#   ・★curl の rc を関数の戻り値だけに頼らない★＝update-todo・timer-delete などは応答を
+#     `out="$(… | api_send …)"` で受けてから出すので、rc は後ろの printf／show_warnings に上書きされる。
+#     `$(…)` の中はサブシェルなので変数でも持ち帰れない。→ **控えのファイルに書き、EXIT で拾う**。
+#   ・手元で弾いた 1（引数の誤りなど）はそのまま 1。控えを見るのは「0 で終わろうとしたとき」だけ。
+#   ⚠️ rc=0 でも「全部うまくいった」ではない＝類似名があると **200 で** 登録せずに返る
+#      `requires_confirmation` は HTTP エラーではない。書き込みの成否は応答の success まで読む。
+HANA_RC_FILE="$(mktemp "${TMPDIR:-/tmp}/hana-api-rc.XXXXXX" 2>/dev/null || true)"
+finish() {
+  local rc=$?
+  if [ -n "$HANA_RC_FILE" ]; then
+    if [ "$rc" -eq 0 ] && [ -s "$HANA_RC_FILE" ]; then
+      rc="$(head -n 1 "$HANA_RC_FILE")"
+      case "$rc" in ''|*[!0-9]*) rc=22 ;; esac
+    fi
+    rm -f "$HANA_RC_FILE"
+  fi
+  exit "$rc"
+}
+trap finish EXIT
+note_rc() {   # $1=curl の終了コード。0 以外なら控えに残し、同じ値を返す
+  if [ "$1" -ne 0 ] && [ -n "$HANA_RC_FILE" ]; then echo "$1" >> "$HANA_RC_FILE"; fi
+  return "$1"
+}
 api_get() {   # $1=/api/external/ 以降のパス（クエリ込み可）
-  curl -s -X GET "$BASE_URL/api/external/$1" \
+  curl -s --fail-with-body -X GET "$BASE_URL/api/external/$1" \
     -H "X-API-TOKEN: $HANA_TOOLS_API_TOKEN" \
     -H "Accept: application/json"
+  note_rc $?
 }
 api_send() {  # $1=メソッド $2=パス $3=本文の渡し方（標準入力から読む）／本文は呼び出し側がパイプで渡す
-  curl -s -X "$1" "$BASE_URL/api/external/$2" \
+  curl -s --fail-with-body -X "$1" "$BASE_URL/api/external/$2" \
     -H "X-API-TOKEN: $HANA_TOOLS_API_TOKEN" \
     -H "Content-Type: application/json" \
     -H "Accept: application/json" \
     "$3" @-
+  note_rc $?
 }
 # ⚠️ $3 は今のところ `-d`（create-todo・chatwork）と `--data-binary`（update-todo・update-note）が
 #    混在している。**挙動を変えないため、ここでは揃えずそのまま引き継いだ**（本コミットはリファクタ）。

@@ -738,8 +738,9 @@ def send_todo(findings, today, dry_run=False):
             continue
         r = subprocess.run(["bash", HANA, "create-todo", body],
                            capture_output=True, text=True)
-        # ★終了コードだけ見ては足りない★＝hana-api.sh は curl の出力をそのまま流すので、
-        #   422（項目名違い・必須漏れ）でも rc=0 で返る。応答の中身まで見ないと
+        # ★終了コードだけ見ては足りない★＝2026-12-06（K-954）から hana-api.sh は HTTP 4xx/5xx を
+        #   非0（22）で返すが、**200 で登録せずに返る応答**（requires_confirmation 等）は rc=0 のまま。
+        #   当時は 422（項目名違い・必須漏れ）でも rc=0 だった。応答の中身まで見ないと
         #   「起こしました」と言いながら1件も作られていない形になる（2026-11-23 実発生）。
         res = {}
         try:

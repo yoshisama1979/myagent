@@ -1066,6 +1066,87 @@ run nosuchcommand
 want_in "戻せない" "$OUT" "★使い方に『timer-delete は戻せない』がある"
 want_in "持ち主の確認が無い" "$OUT" "★使い方に『持ち主の確認が無い＝id を確かめる』がある"
 
+# ---------------------------------------------------------------------------
+# K-954：HTTP 4xx/5xx・通信失敗を終了コードで言う（本文は捨てない）
+#   これまで `curl -s` だけだったので、404・422 でも rc=0＝シェルの `&&` や rc だけを見る
+#   呼び出し側は「できた」と読めた（work-billing は一度書くと戻せない項目）。
+#   ★出口で直接返る経路だけ確かめても足りない★＝update-todo・timer-delete は応答を変数に
+#     受けてから出すので、curl の終了コードは関数の最後のコマンド（printf／show_warnings）に
+#     上書きされる。3つの型（そのまま返す／パイプで送る／変数に受ける）を全部見る。
+# ---------------------------------------------------------------------------
+echo
+echo "== K-954 HTTP エラーを終了コードで言う =="
+cat > "$T/fakebin/curl" <<'C4'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$REC/argv"
+printf '%s\n' "$*" >> "$REC/calls"
+case " $* " in *" @- "*|*"--data-binary"*|*" -d "*) cat > "$REC/stdin" ;; esac
+# 本物の curl と同じ約束：--fail-with-body が付いているときだけ、HTTP エラーで本文を出して 22。
+#   付いていなければ本文を出して 0（＝直す前の挙動）。FAKE_CURL_RC は通信失敗（本文なし）。
+if [ -n "${FAKE_CURL_RC:-}" ]; then exit "$FAKE_CURL_RC"; fi
+if [ -n "${FAKE_HTTP_ERR:-}" ]; then
+  printf '%s' '{"success":false,"message":"見つかりません"}'
+  case " $* " in *" --fail-with-body "*) exit 22 ;; esac
+  exit 0
+fi
+case " $* " in
+  *timers/active*) cat "$ACTIVE_FILE" ;;
+  *) echo '{"success":true}' ;;
+esac
+C4
+chmod +x "$T/fakebin/curl"
+
+export TMPDIR="$T/tmp"; mkdir -p "$TMPDIR"
+k954() {  # $1=ラベル 以降=コマンド。HTTP エラーで非0・本文は出る
+  local label="$1"; shift
+  FAKE_HTTP_ERR=1 run "$@"
+  if [ "$RC" -eq 22 ]; then say_ok "★$label：HTTP エラーは終了コード 22"; else say_ng "★$label：HTTP エラーは終了コード 22" "rc=$RC"; fi
+  want_in "見つかりません" "$OUT" "$label：エラーの本文は捨てずに出す"
+}
+k954 "そのまま返す（project）"        project 999999
+k954 "そのまま返す（todos）"          todos
+k954 "パイプで送る（work-billing）"   work-billing 999999 '{"billing_status":"billed"}'
+k954 "パイプで送る（create-todo）"    create-todo '{"work_id":1,"content":"x"}'
+k954 "変数に受ける（update-todo）"    update-todo 999999 '{"content":"x"}'
+k954 "変数に受ける（timer-delete）"   timer-delete 999999
+k954 "設定項目（attr-table）"         attr-table --client_id=999999
+
+# 成功は 0 のまま（全コマンドの終了コードの意味を変える修正＝成功側を壊していないこと）
+ok0() {  # 以降=コマンド。成功は 0
+  run "$@"
+  if [ "$RC" -eq 0 ]; then say_ok "成功は終了コード 0 のまま（$1）"; else say_ng "成功は終了コード 0 のまま（$1）" "rc=$RC out=$OUT"; fi
+}
+ok0 project 5
+ok0 todos
+ok0 update-todo 5 '{"content":"x"}'
+ok0 timer-delete 5
+ok0 work-billing 5 '{"billing_status":"billed"}'
+
+# 通信失敗（本文なし・curl が 7）も、変数に受ける経路で消えない
+FAKE_CURL_RC=7 run update-todo 5 '{"content":"x"}'
+if [ "$RC" -eq 7 ]; then say_ok "★通信失敗（curl 7）は変数に受ける経路でも非0"; else say_ng "★通信失敗（curl 7）は変数に受ける経路でも非0" "rc=$RC"; fi
+FAKE_CURL_RC=28 run projects
+if [ "$RC" -eq 28 ]; then say_ok "通信失敗（curl 28）はそのまま返す"; else say_ng "通信失敗（curl 28）はそのまま返す" "rc=$RC"; fi
+
+# 手元で弾いた（API を叩いていない）ときの 1 は 1 のまま＝22 に化けない
+FAKE_HTTP_ERR=1 run project abc
+if [ "$RC" -eq 1 ]; then say_ok "手元で弾いたときは 1 のまま"; else say_ng "手元で弾いたときは 1 のまま" "rc=$RC"; fi
+
+# 道具が自分の言葉で止めた 1 は、控えの 22 に上書きされない（timer-stop＝実行中一覧が取れず停止しない）
+FAKE_HTTP_ERR=1 run timer-stop 5
+if [ "$RC" -eq 1 ]; then say_ok "★道具が自分で止めた 1 は 22 に上書きされない（timer-stop）"; else say_ng "★道具が自分で止めた 1 は 22 に上書きされない（timer-stop）" "rc=$RC"; fi
+want_in "停止しません" "$OUT" "timer-stop：一覧が取れないときは理由を言って止まる"
+if grep -q "timers/[0-9]*/stop\|timers/stop" "$REC/calls" 2>/dev/null; then say_ng "timer-stop：一覧が取れないときは停止を叩かない"; else say_ok "timer-stop：一覧が取れないときは停止を叩かない"; fi
+
+# --dry-run は叩かないので、エラーにもならない
+FAKE_HTTP_ERR=1 run work-rename --dry-run 5 '{"name":"x"}'
+if [ "$RC" -eq 0 ] && [ ! -e "$REC/argv" ]; then say_ok "--dry-run は叩かず 0"; else say_ng "--dry-run は叩かず 0" "rc=$RC"; fi
+
+# 終了コードの控えを残さない（毎回 1 ファイルずつ溜まると /tmp が埋まる）
+left="$(find "$TMPDIR" -type f | wc -l)"
+if [ "$left" -eq 0 ]; then say_ok "★終了コードの控え（一時ファイル）を残さない"; else say_ng "★終了コードの控え（一時ファイル）を残さない" "残り $left 個"; fi
+unset TMPDIR
+
 echo
 printf '合計: 合格 %s ／ 不合格 %s\n' "$P" "$N"
 [ "$N" -eq 0 ] || exit 1
