@@ -166,6 +166,27 @@ audit page.html HP_FINAL=https://example.test/ja/
 want_eq "$(jq_ final_url)" "https://example.test/ja/" "リダイレクト後のURLを記録する"
 
 echo
+echo "=== hp-audit: --save-html（ブログ記事の引き渡しの土台を保存）==="
+SV="site/drafts/blog/acme/improve/4242_page.html"
+save(){ OUT="$(HP_AUDIT_ROOT="$T/root" HP_FIXTURE="${FX:-$T/page.html}" PATH="$T/fakebin:$PATH" env "${ENVV[@]:-X=1}" bash "$PROJ/bin/hp-audit.sh" "$@" 2>&1 </dev/null)"; RC=$?; }
+ENVV=(X=1); save https://example.test/ "--save-html=$SV"
+want_eq "$RC" "0" "保存できる"
+if cmp -s "$T/root/$SV" "$T/page.html"; then say_ok "★保存した HTML は取得したものと1バイトも違わない"; else say_ng "★保存した HTML は取得したものと1バイトも違わない"; fi
+want_in "保存しました" "$OUT" "保存したと言う"
+rm -rf "$T/root"
+ENVV=(HP_CODE=404); save https://example.test/ "--save-html=$SV"
+if [ "$RC" -ne 0 ] && [ ! -e "$T/root/$SV" ]; then say_ok "★HTTP 404 のページは保存しない（エラーページを土台にしない）"; else say_ng "★HTTP 404 のページは保存しない（エラーページを土台にしない）" "rc=$RC"; fi
+ENVV=(HP_CURL_EXIT=28); save https://example.test/ "--save-html=$SV"
+if [ "$RC" -ne 0 ] && [ ! -e "$T/root/$SV" ]; then say_ok "★取得に失敗したら保存しない"; else say_ng "★取得に失敗したら保存しない" "rc=$RC"; fi
+ENVV=(X=1); FX="$T/empty.html" save https://example.test/ "--save-html=$SV"
+if [ "$RC" -ne 0 ] && [ ! -e "$T/root/$SV" ]; then say_ok "空の応答は保存しない"; else say_ng "空の応答は保存しない" "rc=$RC"; fi
+for bad in "/tmp/x_page.html" "site/drafts/blog/acme/improve/../../../../x_page.html" "site/drafts/blog/acme/improve/x.html" "site/index_page.html" "site/drafts/blog/acme/improve/sub/x_page.html" "bin/x_page.html"; do
+  rm -f "$REC"/*; ENVV=(X=1); save https://example.test/ "--save-html=$bad"
+  if [ "$RC" -ne 0 ] && [ ! -e "$T/root" ]; then say_ok "★決まった置き場の外には書かない（$bad）"; else say_ng "★決まった置き場の外には書かない（$bad）" "rc=$RC"; fi
+done
+save https://example.test/ "--save-html=$SV" --text
+if [ "$RC" -ne 0 ] && [ ! -e "$T/root" ]; then say_ok "ほかの出力オプションとは併用できない"; else say_ng "ほかの出力オプションとは併用できない" "rc=$RC"; fi
+
 echo "=== hp-compete: 比較とギャップ抽出 ==="
 py_out="$(python3 - "$PROJ" "$T" <<'PYEOF'
 import contextlib, importlib.util, io, json, os, stat, sys

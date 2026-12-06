@@ -261,6 +261,10 @@ SENDERS    = {"overseer", "hanasaka-main", "triage", "management", "board", "dev
               "hp-loop-ycom", "hp-loop-yoshida", "hp-loop-fujisaka", "hp-loop-yokohawaii",
               "hp-loop-rally", "hp-loop-konjaku", "hp-loop-shigatoyota",
               "blog-loop-ycom",
+              # ブログの執筆・既存記事改善（2026-12-06 社長ご決定）。WP に触るのは開発だけになったので、
+              # 原稿・変更の一覧を web-hanasaka へ渡す便の送り手にする（bin/blog-handoff.py が作った便）。
+              # 受け取りは blog-loop-<client> の箱＝宛先には足さない（消費する dispatch が無い名を宛先にしない）。
+              "blog-write-ycom", "blog-improve-ycom",
               # 相談役（軽い会話・2026-08-19）。深掘りが要る話を partner へ渡す唯一の経路。
               "talk",
               # 経理（2026-09-23 追加・board D-005）。**送信側にも入れる**＝2026-09-06 に経理が

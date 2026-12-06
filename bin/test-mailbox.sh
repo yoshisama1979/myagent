@@ -200,6 +200,14 @@ want_eq "$RC" "0" "blog-loop-<client> も送信者になれる"
 run_mb local-send --from talk --to partner --subject "深掘り依頼" "本文"
 want_eq "$RC" "0" "★talk → partner の申し送りが通る（相談役が深掘りを渡す唯一の経路）"
 
+# ── ブログの執筆・既存記事改善は開発へ渡せる（2026-12-06）──────────
+for who in blog-write-ycom blog-improve-ycom; do
+  MYAGENT_AGENT=$who run_mb local-send --from $who --to web-hanasaka --type request --subject "【記事の更新のお願い】" "本文"
+  want_eq "$RC" "0" "★無人の $who は開発（web-hanasaka）へ引き渡しの便を送れる"
+done
+MYAGENT_AGENT=blog-improve-ycom run_mb local-send --from blog-loop-ycom --to web-hanasaka --subject s "本文"
+if [ "$RC" -ne 0 ]; then say_ok "無人の blog-improve は blog-loop を名乗れない"; else say_ng "無人の blog-improve は blog-loop を名乗れない"; fi
+
 # ── partner は返せる（K-926・2026-12-06）───────────────────────
 # ★受け取れるのに返せない片道配管だった＝board の便（D-027②）の受領を返そうとして弾かれた。
 #   partner.md の制約表は当初から「local-send --from partner ＝ ✅可」＝ルールと実装の食い違い。
