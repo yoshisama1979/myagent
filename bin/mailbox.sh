@@ -276,7 +276,11 @@ SENDERS    = {"overseer", "hanasaka-main", "triage", "management", "board", "dev
               # ルール改善（2026-10-30 に対応表へ登録したが、ここへの追加が漏れていた＝
               # `local-send --to rule-kaizen` が弾かれ、窓口同士で降ろせなかった）。
               # 目安箱（案件からの一方向の投函先）と同じ名前だが、こちらは窓口としての便。
-              "rule-kaizen"}
+              "rule-kaizen",
+              # 経営パートナー（2026-12-06 追加・K-926・triage 判断）。受け取れるのに返せない片道配管だった
+              # ＝board の便の受領を返そうとして弾かれた（10/4）。partner.md の制約表は当初から「✅可」。
+              # 社内の便だけ＝外部送信ではない。無人では下の規律どおり自分の名しか名乗れない。
+              "partner"}
 RECIPIENTS = {"overseer", "hanasaka-main", "triage", "management", "board", "dev", "web-hanasaka", "yoshida-dev", "fujisaka-dev", "yokohawaii-dev",
               "rally-dev", "konjaku-dev", "shigatoyota-dev",
               "hp-loop-ycom", "hp-loop-yoshida", "hp-loop-fujisaka", "hp-loop-yokohawaii",

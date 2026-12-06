@@ -200,6 +200,16 @@ want_eq "$RC" "0" "blog-loop-<client> も送信者になれる"
 run_mb local-send --from talk --to partner --subject "深掘り依頼" "本文"
 want_eq "$RC" "0" "★talk → partner の申し送りが通る（相談役が深掘りを渡す唯一の経路）"
 
+# ── partner は返せる（K-926・2026-12-06）───────────────────────
+# ★受け取れるのに返せない片道配管だった＝board の便（D-027②）の受領を返そうとして弾かれた。
+#   partner.md の制約表は当初から「local-send --from partner ＝ ✅可」＝ルールと実装の食い違い。
+run_mb local-send --from partner --to board --type ack --subject "受領" "本文"
+want_eq "$RC" "0" "★partner → board の返事が通る（受け取れるのに返せない、を作らない）"
+MYAGENT_AGENT=partner run_mb local-send --from partner --to management --subject s "本文"
+want_eq "$RC" "0" "無人の partner は自分の名で送れる"
+MYAGENT_AGENT=partner run_mb local-send --from triage --to management --subject s "本文"
+if [ "$RC" -ne 0 ]; then say_ok "★無人の partner は他の窓口を名乗れない"; else say_ng "★無人の partner は他の窓口を名乗れない"; fi
+
 # ── 後勝ちによる偽装の封じ（2026-08-19 Codexレビュー）────────────
 # 呼び出し側のガードは最初の値を見て許可する。実装が最後の値を採ると、
 # 検査時と実行時で送信者・宛先が変わる＝talk が overseer を名乗って任意の宛先へ投函できた。
