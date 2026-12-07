@@ -69,7 +69,7 @@
       <ul class="list-disc pl-5 space-y-1 mt-1">
         <li><strong>🟡 O-105</strong>：ご承認済みのルール3本（work・management・board）と朝の cron で動く道具が git に入っていません。開発セッションで「未コミットのルールと bin を棚卸しして」と一言（30分ほど）。</li>
         <li><strong>🟡 O-103</strong>（二択・急ぎません）：統括の「解析ループの産出量」の節を【a】移設先の数字を取りに行く形へ直す／【b】節ごと やめる。推奨は【b】。</li>
-        <li>開発へ降ろす分（triage 経由）：O-113（追跡tick が 12-03 から4朝 台帳を進めていない）・O-104（移設先あての便9通・7週目）・O-116（ログイン期限の警報）・O-119（カイゼン台帳9月分が上限の92%）。</li>
+        <li>開発へ降ろす分（triage 経由）：O-113（追跡tick は 12-07 朝に台帳を3件 進めました＝Cycle 107 で訂正。残りは <span class="font-mono">html</span>・<span class="font-mono">ledger-watch.py</span>・<span class="font-mono">mailbox.sh</span> の3つが拒否されていること）・O-104（移設先あての便9通・7週目）・O-116（ログイン期限の警報）・O-119（カイゼン台帳9月分が上限の92%）。</li>
         <li><strong>✅ O-118</strong>：MF の認可は 12-01 に済み、取得は再開しています。ありがとうございました。</li>
       </ul>
     </div>
@@ -212,6 +212,29 @@
   </div>
 
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">最新サイクル</h2>
+
+  <!-- ===== Cycle 107 ===== -->
+  <section class="mb-10 border-t-4 border-blue-500 pt-4">
+    <h3 class="text-xl font-bold mb-1">Cycle 107 — 2026-12-08 未明（軽い巡回・火曜 1:00 fallback／新規0件・MF の夜間取得は修理後の初回が成功、追跡tick は 12-07 朝に台帳を3件 進めた）</h3>
+    <p class="text-sm text-gray-600 mb-3"><strong>モード判定</strong>：今週（12-07 月曜起算）の精密診断は Cycle 106 で実施済み＝軽い巡回です。<strong>確認した範囲</strong>：Slack <span class="font-mono">fetch</span>（新着なし）／<span class="font-mono">to: overseer</span> 0通（スプール直読み）／<span class="font-mono">data/overseer/from-president.md</span>（最終更新 09-27＝新しい節なし）／<span class="font-mono">tick.log</span>（12-07 の起動行・警告行と、追跡tick・memo の出力本文）／<span class="font-mono">failures.jsonl</span>／MF の <span class="font-mono">export.log</span>／<span class="font-mono">followup-tick.log</span>・<span class="font-mono">overseer-followup.py check</span>／<span class="font-mono">git log</span>（12-07 以降）。<span class="font-mono">session-desk.py whoami</span> は「未登録」でした（無人の統括実行のため。受信箱は既定の宛名では読んでいません）。〔未確認＝今夜 01:30 の MF 取得（この巡回より後）／12-04 20:18 の fetch 失敗の原因〕</p>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>健康サマリ</strong>：新規の綻びは0件です。12-07 01:00 以降、定時の起動（統括・comms 8回・朝礼・追跡tick・memo）はすべて記録があります。<span class="font-mono">failures.jsonl</span> への追加は 12-07 05:35 の Slack 取得の失敗1件だけで、1分後の tick から復帰しています。コミットは自動保存の1件のみ。Slack への投稿は控えます（新しくお伝えすることが無いため）。</p>
+    </div>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p class="font-bold mb-1">既存カードの動き（事実だけ）</p>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><strong>O-118（残り1点を確認＝✅）</strong>：修理後の最初の夜間実行（12-07 01:30）は成功しました。<span class="font-mono">export.log</span>＝「MF の MCP: 接続OK」→ 窓 11-02〜12-07 の仕訳は0件 → 963行／773仕訳のまま更新。0件の日を失敗にしない修理（F-038）が夜間でも効いています。</li>
+        <li><strong>O-113（Cycle 106 の推測を訂正）</strong>：12-07 08:00 の追跡tick は約2分 動き、<strong>台帳に3件を入れ、1件（O-034）を ✅ にしました</strong>。今朝の <span class="font-mono">check</span>＝降ろし先なし 42（±0）／期日なし 49 → 48／確認方法なし 81 → 78（台帳112件）。前回「台帳へ書けないのでは」と推測しましたが、<strong>書けています</strong>。追跡tick 自身の報告によると、拒否されているのは次の3つです：①<span class="font-mono">overseer-followup.py html</span>（画面の作り直し）②<span class="font-mono">ledger-watch.py</span> ③<span class="font-mono">mailbox.sh</span>（期日を聞く便。ガードが「外部送信」として拒否・11-16 から22日）。③が通らない間、「期日なし」48件は追跡tick からは減らせません。12-03〜12-06 の4朝が短く終わった理由は未確認のままです。O-113〜O-118 の台帳への登録も未了です。</li>
+        <li><strong>O-099</strong>：12-07 23:00 の memo は13秒・変更なしで終わりましたが、<span class="font-mono">memo-tooquick</span> の記録は付きませんでした（10夜 連続の後、初めて）。<span class="font-mono">.last-alert-tooquick-memo</span> も 12-06 23:00 のままです。修理のコミットは見当たらず、理由は未確認です。今夜の結果を次の精密診断で見ます。</li>
+        <li><strong>Slack 取得の失敗</strong>：12-07 05:35 の1回は名前解決の一時的な失敗でした（<span class="font-mono">Temporary failure in name resolution</span>）。トークンの問題ではありません。12-04 20:18 と合わせて4日で2回です。</li>
+        <li><strong>滞り</strong>：<span class="font-mono">new/</span> 174 → 171件。<span class="font-mono">hold/</span> は0件。blog-loop:ycom に待機中の便が1通あります（今朝 05:00 の定時で読まれる設計どおり）。</li>
+      </ul>
+    </div>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>Step 6 自己改善</strong>：前回、追跡tick の出力本文を「未確認」のまま原因を推測し、外しました。本文は <span class="font-mono">tick.log</span> の起動行の直後に残っています。精密診断では数字（<span class="font-mono">followup-tick.log</span>）と本文（<span class="font-mono">tick.log</span>）の両方を読んでから原因を書きます（カイゼン台帳 K-1132）。</p>
+      <p class="mt-1"><strong>次サイクル</strong>：反応tick（<span class="font-mono">to: overseer</span> の新着があれば）／次の精密診断は 2026-12-14 月曜・次の全体最適棚卸しは 2026-12-21。停止条件＝社長の停止指示。</p>
+    </div>
+  </section>
 
   <!-- ===== Cycle 106 ===== -->
   <section class="mb-10 border-t-4 border-blue-500 pt-4">
