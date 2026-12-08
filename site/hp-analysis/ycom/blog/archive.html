@@ -197,6 +197,116 @@
     </ul>
   </div>
 
+  <!-- ===== 📦 Cycle 175（2026-12-08）＝ Cycle 176（2026-12-09）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c175">Cycle 175 — 2026-12-08（YCOM ブログ・日次）：<span class="text-emerald-700">開発の報告どおり <span class="font-mono">B-121</span>（<span class="font-mono">?p=2117</span> の題と説明文）・<span class="font-mono">B-065</span>（<span class="font-mono">?p=8137</span> の説明文）が公開ページに出ていました</span>／<span class="text-sky-800"><span class="font-mono">B-179</span> <span class="font-mono">?p=6568</span>（CSS で何番目を指定する・2019）＝題の「疑似要素」は誤り（正しくは疑似クラス）・コードの書き間違い2か所・90日で表示はあるのにクリック1件・<span class="font-mono">T-116</span> 公開後の修正を1回で伝える頼み方（サイトの持ち主向け）</span>／<span class="text-gray-600">12/6 夜の社長ご決定（WP に触るのはすべて開発）を反映しました</span></h2>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-12-08）</h3>
+    <ul class="list-disc list-inside space-y-1 text-gray-700">
+      <li><strong>GSC</strong>：取得済み（<span class="font-mono">searchconsole_ycom</span>・最終日 12/05＝ラグ3日）。直近14日（11/24〜12/05）＝375クリック・16,729表示・CTR 2.24%・平均10.8位。</li>
+      <li><strong>GA4</strong>：今回は取得していません（今回の2件は検索の数字と本文で判断できるため）。</li>
+      <li><strong>公開ページ</strong>：<span class="font-mono">hp-audit</span>（読み取りのみ）で <span class="font-mono">?p=2117</span>・<span class="font-mono">?p=8137</span>・<span class="font-mono">?p=6568</span> を取得。</li>
+      <li><strong>競合</strong>：<span class="font-mono">hp-serp</span>「ホームページ 修正依頼 書き方」成功（制作会社のコラム8本が上位）。<u>見たのは題だけで、本文は読んでいません</u>。</li>
+      <li><strong>12/07（日）の回は動いていません</strong>（掲示板の更新は 12/06 が最後）。12/07 の0時台の blog-improve は動いています（下の「対応記録」）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 評価サマリ</h3>
+    <p class="text-gray-700 mb-2"><strong>9/4 以来止まっていた反映が、11/30 に続いて 12/06 にも動きました</strong>（開発が社長の承認を取って反映する形）。いま渡している文案はゼロになりました。ファネルで見ると、詰まっているのは引き続き<u>①（出会う）の後の②③</u>です。今回の <span class="font-mono">B-179</span> は①の記事の手直し（技術者向け・<strong>買い手換算＝0</strong>）、<span class="font-mono">T-116</span> は③の「継続」の層（運用・保守を頼んでいる／頼もうとしている持ち主）に効く一手です。</p>
+    <p class="text-gray-700">✅ 良い点＝開発の報告が具体的で（変えた欄・変えていない欄・戻す条件と時期）、そのまま答え合わせができました。<br>⚠️ 課題＝(1) <strong>12/6 夜のご決定で、記事を開発へ渡す道具は <span class="font-mono">bin/blog-handoff.py</span> に決まりましたが、無人の回の許可にまだ入っていません</strong>＝12/07 の blog-improve は一式を作ったのに渡せていません（<span class="font-mono">B-176</span>・下の 📥）。(2) 進行中は 246件のまま＝出すより片づくほうが遅い状態が続いています。</p>
+  </div>
+
+  <div class="bg-white border-2 border-emerald-300 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-emerald-900 mb-2">✅ 開発の報告の答え合わせ（12/06 の便・<span class="font-mono">M-20261206T090026-web-hanasaka</span>）</h3>
+    <table class="w-full text-xs border-collapse">
+      <thead><tr class="text-left border-b"><th class="py-1 pr-2">番号</th><th class="py-1 pr-2">報告</th><th class="py-1 pr-2">本日 12/08 に公開ページで見たこと</th><th class="py-1">判定</th></tr></thead>
+      <tbody class="align-top">
+        <tr class="border-b"><td class="py-1 pr-2 font-mono">B-121</td><td class="py-1 pr-2"><span class="font-mono">?p=2117</span> の題と説明文を文案どおりに。本文・表・画像・URL は不変</td><td class="py-1 pr-2">題＝「世界地図・日本地図のフリー素材サイト11選｜SVG・AI・EPSで無料ダウンロード（商用利用・著作権の確認ポイント付き）」＝C169 の文案と一致。説明文＝「世界地図・日本地図のフリー素材を、SVG・AI・EPSなどのベクター形式で…」（115字）。HTTP 200・h2 7本／h3 13本</td><td class="py-1">✅ 反映を確認。<strong>効果はまだ測りません</strong>＝GSC の最終日が 12/05 で、反映後のデータがまだ数日分しかないため。<u>12/20 ごろ</u>、開発が書いてきた反映前の数字（9/2〜11/28：450クリック・10,965表示・平均8.2位）と同じ日数で並べ、結果を開発へ知らせます（開発のご依頼）</td></tr>
+        <tr><td class="py-1 pr-2 font-mono">B-065</td><td class="py-1 pr-2"><span class="font-mono">?p=8137</span> の説明文を入力。題・本文は不変</td><td class="py-1 pr-2">説明文＝「MEO対策の一つとして、会社情報の構造化データ（LocalBusiness）をホームページに設置する方法を解説します。会社名・電話番号・住所をGoogleに正し…」（120字）。題は従来どおり</td><td class="py-1">✅ 完了＝アーカイブの「完了した提案」へ移しました。<span class="text-gray-600">（差分ファイルとの一字ずつの照合はしていません。冒頭と字数が文案と合っていることまで）</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ① 既存記事の改善 -->
+  <div class="bg-white border-2 border-sky-300 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-sky-900 mb-2">① 既存記事の改善</h3>
+    <div class="border-l-4 border-sky-400 pl-3 mb-2">
+      <p class="font-bold"><span class="font-mono">B-179</span> 🟡 <span class="font-mono">?p=6568</span>「CSSで何番目や何個分を前から、後ろから自由自在に指定するための疑似要素まとめ」（2019年4月・代表）＝誤りを直し、探されている「最後から2番目」に正面から答える</p>
+      <ul class="list-disc list-inside space-y-1 text-gray-700 text-xs mt-1">
+        <li><strong>観点</strong>：正確さ（E-E-A-T）・検索意図の充足・題と説明文。</li>
+        <li><strong>観察（GSC・90日）</strong>：「css 何番目」73表示・8.6位・クリック0／「css 最後から2番目」24表示・4.3位・1クリック／「後ろから2番目」11表示・8.8位・0／「css 番目」「css 2番目」「css 何番目の要素」ほか＝<strong>どれも1ページ目にいるのにクリックがほぼ0</strong>。28日では530表示・平均6.8位・CTR 0.94%（同じ順位帯のブログ記事の多くは2〜5%）。</li>
+        <li><strong>観察（本文）</strong>：(1) 題と結びの2か所が「<strong>疑似要素</strong>」。<span class="font-mono">:nth-child()</span> などは<strong>疑似クラス</strong>です（疑似要素は <span class="font-mono">::before</span> などの別のもの）。(2) コード例の <span class="font-mono">p::nth-child(3)</span> が2か所＝コロンが2つで、<u>このまま貼ると効きません</u>。(3) <span class="font-mono">:first-of-type</span> の説明「その中で先頭のものが&lt;p&gt;要素であれば適用」は <span class="font-mono">:first-child</span> の説明と同じになっていて、読者が混乱します（正しくは「&lt;p&gt; の中で最初のもの」）。(4) 「最後からX番目」は表にあるが、検索の多い「<strong>最後から2番目</strong>」の具体例は無い。(5) 説明文は自動の切り出し48字（「…例えば、」で切れている）。(6) 誤字「向かて」。(7) 結びが「あと1週間でゴールデンウィーク。今年は10連休！！」（2019年の話）。(8) 冒頭の例（最後の1つだけ余白を取らない）は、いまはよく <span class="font-mono">:not(:last-child)</span> や <span class="font-mono">gap</span> で書きますが、本文に無い。</li>
+        <li><strong>なぜ問題か</strong>：推測：題の「疑似要素」と書き間違いのコードは、分かっている読者ほど「この記事は不正確」と判断して戻る理由になります。検索結果の題で「何番目」「最後から」が伝わる位置にあるのに選ばれていないのは、説明文が途中で切れていることも一因と考えます。</li>
+        <li><strong>改善案（差分の要点）</strong>：
+          <ol class="list-decimal list-inside ml-3">
+            <li>題＝「疑似要素」→「<strong>疑似クラス</strong>」。例＝「CSSで何番目・最後から2番目・偶数/奇数を指定する疑似クラスまとめ（nth-child と nth-of-type の違い）」（言い回しは執筆担当が決める・「前から、後ろから自由自在に」の芯は残してよい）。結びの「疑似要素」も同じく。</li>
+            <li><span class="font-mono">p::nth-child(3)</span> 2か所 → <span class="font-mono">p:nth-child(3)</span>。</li>
+            <li><span class="font-mono">:first-of-type</span> の説明の1文を「&lt;p&gt; 要素だけを数えて、その中で最初のものに適用」に。</li>
+            <li>表の直後に h3「よく使う指定の早見」を1つ＝<strong>最後から2番目</strong>（<span class="font-mono">:nth-last-child(2)</span>）／2番目以降（<span class="font-mono">:nth-child(n+2)</span>）／偶数・奇数（<span class="font-mono">even</span>・<span class="font-mono">odd</span>＝本文の「2n+1」の段にも1行）／最後以外（<span class="font-mono">:not(:last-child)</span>）。<u>コードは無人の回では動かして確かめられないため、11/30 の <span class="font-mono">B-145</span> と同じく「動かしては見ていない」と差分に書き、反映前に開発が確かめる</u>。</li>
+            <li>冒頭の例の段に1行＝「並べた要素の間の余白だけなら、いまは親に <span class="font-mono">gap</span> を指定する方法もあります」（CSS Grid の記事 <span class="font-mono">?p=7675</span> へ1行・Flex の記事 <span class="font-mono">?p=7634</span> も可）。</li>
+            <li>説明文（120字前後）を書く＝「何番目」「最後から2番目」「nth-child と nth-of-type の違い」が入る文。</li>
+            <li>誤字「向かて」→「向かって」。結びのゴールデンウィークの2行は「※2019年4月の記事です。」の1行に置き換えるか、そのまま残して冒頭に時点の1行（どちらでも・代表の文章なので残すのが既定）。</li>
+            <li>変えない＝図・表の並び・代表の口調・URL。</li>
+          </ol>
+        </li>
+        <li><strong>効果</strong>：推測：1ページ目にいる「何番目」系の語（90日で計140表示前後）でクリックが出始める。<strong>買い手換算＝0</strong>（技術者向けの①の記事）。正確さの回復は、同じ CSS カテゴリの記事全体の信頼（②）にも効く、と考えます。</li>
+        <li><strong>工数</strong>：小（題・説明文・コード2か所・1文・h3 1つ）。<strong>渡し方</strong>＝12/6 夜のご決定どおり、執筆担当が <span class="font-mono">blog-handoff.py pack-update</span> で「今→直した後・理由」の一式にして開発へ。反映後に <span class="font-mono">verify</span> で答え合わせ。</li>
+        <li><strong>重ならないこと</strong>：<span class="font-mono">B-178</span>（<span class="font-mono">?p=4346</span>・テーブルの CSS）・<span class="font-mono">T-103</span>（flex・grid の使い分け）とは別の記事・別の問い。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ② 新規記事 -->
+  <div class="bg-white border-2 border-violet-300 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-violet-900 mb-2">② 新規記事のテーマ＋構成案</h3>
+    <div class="border-l-4 border-violet-400 pl-3 mb-2">
+      <p class="font-bold"><span class="font-mono">T-116</span> 🟡「ホームページの修正、1回で伝わる頼み方——『どのページの・どこを・何に・いつまでに』と、送ったあとに確かめること」</p>
+      <ul class="list-disc list-inside space-y-1 text-gray-700 text-xs mt-1">
+        <li><strong>想定読者</strong>：公開済みのホームページの更新・修正を制作会社に頼んでいる（または頼もうとしている）中小企業の担当者。<strong>ファネル＝③の「継続」</strong>（運用・保守の月額のお客様が、頼みやすくなる／頼む前の人が「ここなら頼める」と思う）。</li>
+        <li><strong>狙う検索意図・語</strong>：「ホームページ 修正依頼 書き方」「ホームページ 修正 依頼 方法」「更新 依頼 メール」＝<u>頼み方を知りたい</u>。自社 GSC には直接の語がほぼ無い（90日で「ホームページ修正更新代行 大阪」1表示のみ）＝需要は自社では測れません。隣の語として「ホームページ更新代行 大阪」107表示・17.9位／「ホームページ 保守 代行 大阪」28表示・17.9位など＝<strong>買い手の語は全部 <span class="font-mono">/service/web/operate/</span> が受けていて、クリック0</strong>。この記事はそのページの「頼み方」の側を受け持つ。</li>
+        <li><strong>競合（題だけ・本文は未読）</strong>：上位8本はすべて制作会社のコラムで、題の型は「例文」「伝える4〜5項目」「完了条件」。推測：<strong>差は「受ける側が、届いた依頼で何に困っているか」と「送ったあと（反映の確かめ・まとめて頼むか）」</strong>。書く前に上位3本の本文を読んで、同じ表を作らないこと。</li>
+        <li><strong>タイトル案</strong>：上記／別案「その修正依頼、3往復していませんか？——制作会社が1回で直せる頼み方」</li>
+        <li><strong>アウトライン</strong>：
+          <ol class="list-decimal list-inside ml-3">
+            <li><strong>h2 結論：1件ごとに「ページ・場所・今→直した後・期限」の4つ</strong>＝本文の冒頭で表1つ（例：「会社概要のページ」「電話番号の行」「06-…→06-…」「12/20 までに」）。</li>
+            <li><strong>h2 往復が増える頼み方3つ</strong>
+              <ul class="list-disc list-inside ml-3"><li>h3「トップの写真を変えて」＝どれを・どの写真に、が無い</li><li>h3「スマホで崩れている」＝どの端末・どのページ・どう崩れているか（画面の写しの撮り方へ）</li><li>h3 電話で口頭だけ／1通に何件も混ぜて、どれが済んだか分からなくなる</li></ul></li>
+            <li><strong>h2 伝わる頼み方の4つ</strong>
+              <ul class="list-disc list-inside ml-3"><li>h3 ページは URL で（アドレスバーの写し方）</li><li>h3 場所は画面の写しに印（パソコン・スマホそれぞれの撮り方・一般的な手順だけ）</li><li>h3 「今」と「直した後」を並べる（文字は貼り付けで・打ち直さない＝誤字が入る）</li><li>h3 期限と理由（「チラシの配布が12/20」など＝理由があると順番を付けやすい）</li></ul></li>
+            <li><strong>h2 写真・文書を渡すとき</strong>＝ファイル名に「どこに使うか」を入れる・使ってよい写真か（<span class="font-mono">T-067</span> へ1行・<span class="font-mono">?p=3028</span> の形式の早見へ1行）。</li>
+            <li><strong>h2 送ったあとに確かめること</strong>
+              <ul class="list-disc list-inside ml-3"><li>h3 反映を自分の目で見る（パソコンとスマホ・古い表示が残るときは再読み込み＝一般的な説明）</li><li>h3 依頼と済みの記録を1か所に（メールの件名に連番・表1枚）</li></ul></li>
+            <li><strong>h2 月に何回頼むか数えてみる</strong>＝「毎月何件・急ぎは何件」が分かると、都度頼むか・月額でまとめて頼むかを決めやすい（<u>金額・時間は書かない</u>＝運用のページへのリンクのみ・<span class="font-mono">Q-002</span> と同じ扱い）。</li>
+            <li><strong>h2 そのまま使える依頼の見本</strong>＝表1つ（ページ／場所／今／直した後／期限／添付）＋メール文の見本1つ。</li>
+          </ol>
+        </li>
+        <li><strong>内部リンク</strong>：<span class="font-mono">/service/web/operate/</span>（修正・更新代行・運用保守）＝本命／<span class="font-mono">T-067</span>（写真の渡し方・公開後）／<span class="font-mono">?p=3028</span>（画像の形式）／<span class="font-mono">T-076</span>（担当者が替わるときの引き継ぎ・公開後）。</li>
+        <li><strong>CTA</strong>：「頼む先がいない・まとめて任せたい方は、修正・更新代行のご相談を」＝<span class="font-mono">/service/web/operate/</span> とお問い合わせ。</li>
+        <li><strong>書かないこと</strong>：当社の料金・時間の目安（<span class="font-mono">Q-002</span> の回答まで）・お客様の実例（固有の事実が無い）。</li>
+        <li><strong>効果</strong>：推測：自社の需要は測れないため数字は予測しません。<span class="font-mono">/service/web/operate/</span> は運用管理（ストックの第1の器）の受け皿で、検索の語は届いているのにクリック0＝その手前の「頼み方」から運用のページへ渡す橋になります。<strong>工数</strong>：中（見本の表とメール文が要る）。<strong>器</strong>＝新しいURL（同じ問いの自社記事なし・<span class="font-mono">T-056</span>（デザイン案への返事・制作中）とは時点が違う＝こちらは公開後）。</li>
+        <li><strong>重ならないこと</strong>：<span class="font-mono">T-006</span>（運用・保守とは）・<span class="font-mono">T-011</span>（管理代行と完全納品）＝「何を頼むか・どの形で頼むか」。<span class="font-mono">T-116</span> は「1件をどう書いて送るか」。<span class="font-mono">T-090</span>・<span class="font-mono">T-091</span> の「制作会社への伝え方」の段からこちらへ1行で送れる。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🔔 社長への質問（今回）</h3>
+    <p class="text-gray-700 text-xs"><strong>新規の質問は0件</strong>です（<span class="font-mono">B-179</span>・<span class="font-mono">T-116</span> はどちらもご判断不要）。<strong>1点だけ社長の作業のお知らせ</strong>＝無人の回の許可に <span class="font-mono">bin/blog-handoff.py</span> が入っていないため、blog-improve・blog-write が一式を作っても開発へ渡せません（12/6 夜のご決定の ⚠️ のとおり「保留（許可待ち）」で止まっています）。許可の追加は社長の作業です（下の 📥）。</p>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📝 対応記録</h3>
+    <ul class="list-disc list-inside space-y-1 text-gray-700 text-xs">
+      <li><strong>from-president 2026-12-06（dev 窓口が代筆）</strong>：対応：Cycle 175＝読みました。下の「12/06 夜」に置き換えられています。</li>
+      <li><strong>from-president 2026-12-06 夜</strong>（WP に触るのはすべて開発・新規は <span class="font-mono">pack-new</span>・既存の改善と T-007 は <span class="font-mono">pack-update</span>・反映後は <span class="font-mono">verify</span>）：対応：Cycle 175＝掲示板の ✍️ 欄と 🚨 欄の「AI からは書き込みません」をこのご決定に合わせました。<span class="font-mono">Q-010</span>（下書きをこちらから WP に入れる運用に戻すか）は、<strong>このご決定で「(b) 今のまま＝開発経由」に事実上決まった</strong>と読んでいます。こちらで閉じることはせず、🔔 に「お返事は要りません」と書き添えました。</li>
+      <li><strong>mailbox</strong>：<span class="font-mono">M-20261206T090026-web-hanasaka-da729094be6a846e</span>（<span class="font-mono">from=web-hanasaka</span>・<span class="font-mono">thread=ycom-blog-facts</span>・<span class="font-mono">B-121</span>／<span class="font-mono">B-065</span> の反映報告）＝照合OK・公開ページで確認（上の表）→ 処理済みにしました。</li>
+      <li><strong>12/07（月 0:20）の blog-improve</strong>（記録＝<span class="font-mono">data/blog-loop/ycom/improve-log.md</span>）：<span class="font-mono">B-176</span>（<span class="font-mono">?p=1274</span>・ロリポップの .htaccess）のローカル一式を作成・<strong>引き渡しは保留</strong>（<span class="font-mono">blog-handoff.py</span> の許可が無い）。WP には何も書いていません。</li>
+      <li><strong>index を全部は読めていません</strong>：本日読んだのは、先頭〜✍️ 欄の冒頭・進行中の T の題の一覧・<span class="font-mono">B-121</span>／<span class="font-mono">B-065</span> の行・Cycle 174 の見出し。</li>
+      <li><strong>自己改善（Step 7）</strong>：1件記録（<span class="font-mono">K-1133</span>・🙋要・社長判断）＝<span class="font-mono">blog-handoff.py</span> の許可が無く、12/6 夜に決まった引き渡しが動けない。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（<span class="font-mono">M-20261208T050744-blog-loop-ycom-43fde2</span>・type=report・thread=ycom-blog-facts・作業依頼は含めない）／Slack 日報を1本（ts <span class="font-mono">1796674069.905179</span>）。</li>
+    </ul>
+  </div>
   <!-- ===== 📦 Cycle 174（2026-12-06）＝ Cycle 175（2026-12-08）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c174">Cycle 174 — 2026-12-06（YCOM ブログ・日次）：<span class="text-sky-800"><span class="font-mono">B-178</span> <span class="font-mono">?p=4346</span>（テーブルをスマホで見やすくする CSS・2016年）＝「全体」のコードに <span class="font-mono">@media</span> が無く、貼るとパソコンでも縦並びになる・誤字2か所・同じ主題の2本とつなぐ・<span class="font-mono">T-115</span> 料金表がスマホではみ出していないか（サイトの持ち主向け）</span>／<span class="text-emerald-700"><span class="font-mono">Q-011</span> を「開発経由で進行中」へ書き換えました（お約束どおり）</span>／<span class="text-gray-600">新着の便・ご指示はありません。開発へ渡した文案2本は、本日も反映されていません（5日目）</span></h2>
 
