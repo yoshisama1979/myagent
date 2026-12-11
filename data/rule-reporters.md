@@ -38,3 +38,7 @@
 | RR-021 | スタープライド（starpride.co.jp） | website | `rr-starpride` | 2026-11-12 | 2027-11-12 | 有効 | — |  |  |
 | RR-022 | marukoma（marukoma.com） | website | `rr-marukoma` | 2026-11-13 | 2027-11-13 | 有効 | — |  |  |
 | RR-023 | hana-chat（hana-chat.jp） | websystem | `rr-hana-chat` | 2026-11-16 | 2027-11-16 | 有効 | — |  |  |
+| RR-024 | 姿勢チェックアプリ（梅木様） | websystem | `rr-posture-check` | 2026-11-20 | 2027-11-20 | 有効 | — |  |  |
+| RR-025 | y-com.info | website | `rr-ycom` | 2026-11-28 | 2027-11-28 | 有効 | — |  |  |
+| RR-026 | 横浜 今昔まち歩きキャンペーン | websystem | `rr-konjaku-machiaruki` | 2026-11-29 | 2027-11-29 | 有効 | — |  |  |
+| RR-027 | marukoma-tool | websystem | `rr-marukoma-tool` | 2026-12-07 | 2027-12-07 | 有効 | — |  |  |
