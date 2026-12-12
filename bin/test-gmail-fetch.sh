@@ -386,6 +386,81 @@ _p1 = pend.get("new1@unknown.jp") or {}
     f"件数の内訳（件名で入った数を別に数える）（{counts}）")
 (ok if "件名で許可" in gf.SENDERS_TEMPLATE and "許可" in gf.SENDERS_TEMPLATE else ng)(
     "雛形に「件名で許可」の節がある")
+
+print("\n=== 細工した1通で取り込み全体を止めない（2026-12-12 セキュリティ指摘）===")
+# メールは文字コードを自分で名乗れる。unicode_escape を名乗ると、UTF-8 で書き出せない文字
+# （相手のいないサロゲート）を作れる＝保存で落ち、カーソルが進まず、毎回同じ1通で落ち続ける。
+BAD = "\\ud800"                      # メールの上ではただの6文字（バックスラッシュ u d 8 0 0）
+(ok if gf.mail_charset("Shift_JIS") and gf.mail_charset("ISO-2022-JP") and gf.mail_charset("utf-8")
+       and gf.mail_charset("windows-31j") and gf.mail_charset("us-ascii") else ng)(
+    "ふつうのメールの文字コードは従来どおり通す")
+(ok if not any(gf.mail_charset(c) for c in ("unicode_escape", "raw_unicode_escape", "utf-7", "rot13",
+                                            "punycode", "idna", "hex", "", "存在しない")) else ng)(
+    "Python 専用の変換・知らない名前は、名乗っていない扱いにする")
+_txt, _used, _ = gf._decode_bytes(("本文" + BAD).encode("utf-8"), "unicode_escape")
+(ok if _txt == "本文" + BAD and _used == "utf-8" else ng)(
+    f"unicode_escape を名乗った本文を、その変換で読まない（{_used}）")
+(ok if gf.hdec("=?unicode-escape?Q?=5Cud800abc?=").encode("utf-8") is not None else ng)(
+    "unicode_escape を名乗った件名も保存できる文字列になる")
+(ok if gf.hdec("=?ISO-2022-JP?B?GyRCRnxLXDhsGyhC?=") == "日本語" else ng)(
+    f"ふつうの件名のデコードは変わらない（{gf.hdec('=?ISO-2022-JP?B?GyRCRnxLXDhsGyhC?=')}）")
+_s = gf.scrub({"a\ud800": ["x\udfffy", {"k": "正常"}], "n": 3})
+(ok if json.dumps(_s, ensure_ascii=False).encode("utf-8") and _s["n"] == 3
+       and _s["a\ufffd"][0] == "x\ufffdy" and _s["a\ufffd"][1]["k"] == "正常" else ng)(
+    "保存できない文字だけを � に置き換える（中まで見る・ほかの文字と数値は変えない）")
+
+MSGS = {
+    "p1": ("evil@unknown.jp", "=?unicode-escape?Q?=5Cud800?= 細工した件名", 3_000_000, "INBOX"),
+    "p2": ("ok@allow.jp",     "許可の人・本文が細工",                     2_000_000, "INBOX"),
+    "p3": ("ok@allow.jp",     "許可の人・本文を読むと落ちる",             1_000_000, "INBOX"),
+}
+class PoisonMessages(SubjMessages):
+    def get(self, userId=None, id=None, format=None, metadataHeaders=None):
+        r = super().get(userId=userId, id=id, format=format, metadataHeaders=metadataHeaders).execute()
+        if format == "full" and id == "p2":
+            r["payload"]["headers"].append({"name": "Content-Type", "value": "text/plain; charset=unicode_escape"})
+            r["payload"]["body"] = {"data": b64u(("本文" + BAD).encode("utf-8"))}
+        return fake_resp(r)
+_orig_extract = gf.extract_body
+def _boom(payload, fetch_part=None):
+    if any(hh["value"] == "許可の人・本文を読むと落ちる" for hh in payload.get("headers", [])):
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "テスト用の失敗")
+    return _orig_extract(payload, fetch_part)
+gf.extract_body = _boom
+try:
+    _cur, recs, pend, counts = gf._poll_account(
+        fake_svc(PoisonMessages()), "me@self.jp", {"cursor_ms": 0, "recent_ids": []},
+        lists, {}, {"me@self.jp"})
+    _err2 = None
+except Exception as e:
+    _err2, recs, pend, _cur = e, [], {}, {"cursor_ms": 0}
+finally:
+    gf.extract_body = _orig_extract
+(ok if _err2 is None else ng)(f"細工した1通があっても、その回の取り込みは最後まで進む（{_err2!r}）")
+try:
+    json.dumps(pend, ensure_ascii=False).encode("utf-8")
+    "\n".join(json.dumps(r, ensure_ascii=False) for r in recs).encode("utf-8")
+    ok("承認待ちも raw も、そのまま UTF-8 で書き出せる")
+except UnicodeEncodeError as e:
+    ng("承認待ちか raw に書き出せない文字が残っている", str(e))
+by_id = {r["message_id"]: r for r in recs}
+(ok if by_id.get("p2", {}).get("body") == "本文" + BAD else ng)(
+    "偽の文字コードを名乗った本文は、書かれた文字のまま読む（変換しない）")
+(ok if by_id.get("p3", {}).get("body") == "" and "body-error" in by_id.get("p3", {}).get("decode_detail", "") else ng)(
+    f"本文が読めない1通は「本文なし・失敗の印つき」で残す（{by_id.get('p3', {}).get('decode_detail')}）")
+(ok if _cur["cursor_ms"] == 3_000_000 * 1000 else ng)(
+    "カーソルが最後まで進む＝次の回に同じ1通で止まらない")
+class DownMessages(PoisonMessages):
+    def get(self, userId=None, id=None, format=None, metadataHeaders=None):
+        if format == "full":
+            raise ConnectionError("通信が切れた")
+        return super().get(userId=userId, id=id, format=format, metadataHeaders=metadataHeaders)
+try:
+    gf._poll_account(fake_svc(DownMessages()), "me@self.jp", {"cursor_ms": 0, "recent_ids": []},
+                     lists, {}, {"me@self.jp"})
+    ng("通信の失敗まで飲み込んでいる＝取れなかったメールが黙って消える")
+except ConnectionError:
+    ok("通信の失敗は従来どおり上へ投げる（カーソルを進めず次回やり直す）")
 MSGS = _MSGS_KEEP
 
 print("\n=== 件名の後埋め backfill（受/送を取り違えない・変な文字列で検索しない）===")

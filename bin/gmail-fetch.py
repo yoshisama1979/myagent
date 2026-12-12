@@ -32,6 +32,7 @@
                           # 件名記録より前から溜まっている承認待ちに件名を後から埋める
 """
 import base64
+import codecs
 import fcntl
 import json
 import os
@@ -238,12 +239,55 @@ def classify(addr: str, lists) -> str:
     return "pending"
 
 
+def scrub(o):
+    """保存できない文字（相手のいないサロゲート）を � に置き換える。dict・list は中まで見る。
+
+    ★1通で取り込み全体が止まるのを防ぐ（2026-12-12 セキュリティ指摘）：メールは文字コードを自分で
+      名乗れる。`unicode_escape` を名乗って `\\ud800` と書けば、Python の文字列としては作れるのに
+      UTF-8 では書き出せない文字になる。件名は許可していない相手のものも承認待ちに残すので、
+      誰でも送れる1通で pending.json／raw の書き込みが落ち、カーソルが進まず毎回同じ所で落ち続ける。
+    """
+    if isinstance(o, str):
+        try:
+            o.encode("utf-8")
+            return o
+        except UnicodeEncodeError:
+            return "".join("\ufffd" if 0xD800 <= ord(c) <= 0xDFFF else c for c in o)
+    if isinstance(o, dict):
+        return {scrub(k): scrub(v) for k, v in o.items()}
+    if isinstance(o, list):
+        return [scrub(v) for v in o]
+    return o
+
+
+# メールが名乗ってよい文字コード（codecs.lookup().name の形）。ここに無い名前は「名乗っていない」扱いにして
+# 既定の候補から選ぶ。Python 専用の変換（unicode_escape・rot13・utf-7・punycode など）を相手に選ばせない。
+MAIL_CHARSETS = frozenset({
+    "utf-8", "utf-8-sig", "ascii", "latin-1", "iso8859-1", "iso8859-15",
+    "iso2022_jp", "iso2022_jp_1", "iso2022_jp_2", "iso2022_jp_2004", "iso2022_jp_3", "iso2022_jp_ext",
+    "cp932", "shift_jis", "shift_jis_2004", "shift_jisx0213", "euc_jp", "euc_jis_2004", "euc_jisx0213",
+    "cp1250", "cp1251", "cp1252", "utf-16", "utf-16-le", "utf-16-be",
+    "gb2312", "gbk", "gb18030", "big5", "euc_kr", "cp949", "koi8-r",
+})
+
+
+def mail_charset(name):
+    """名乗られた文字コードが、メールで使われる本物のものならその名前を、違えば None を返す"""
+    try:
+        return name if codecs.lookup(name or "").name in MAIL_CHARSETS else None
+    except LookupError:
+        return None
+
+
 def hdec(s: str) -> str:
     """RFC2047（=?UTF-8?B?...?=）ヘッダのデコード"""
     try:
-        return str(make_header(decode_header(s)))
+        parts = decode_header(s)
+        # ヘッダも文字コードを自分で名乗る＝本物でない名前は「名乗っていない」に落とす
+        parts = [(b, cs if (cs is None or mail_charset(cs)) else None) for b, cs in parts]
+        return scrub(str(make_header(parts)))
     except Exception:
-        return s
+        return scrub(s)
 
 
 def _part_charset(part) -> str:
@@ -313,6 +357,7 @@ def _decode_bytes(raw: bytes, declared: str):
       （805字中705字が � など）。厳格にデコードできた候補を集め、日本語らしさで選ぶ。
       全滅したときだけ置換に落とすが、そのときは必ず記録して鳴らす（黙って壊さない）。
     """
+    declared = mail_charset(declared)   # メールの文字コードでない名前は相手に選ばせない
     # ① 自己識別できるもの（BOM・エスケープシーケンス）を先に確定させる＝推測に頼らない
     for bom, enc in ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")):
         if raw.startswith(bom):
@@ -707,7 +752,7 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
         seen_pairs.append((mid, internal))
         if internal > new_cursor:
             new_cursor = internal
-        h = _headers_map(meta)
+        h = scrub(_headers_map(meta))   # アドレスは承認待ちのキーになる＝ここで保存できる形にする
         from_name, from_addr = parseaddr(h.get("from", ""))
         from_addr = from_addr.lower()
         to_pairs = [(hdec(n), a.lower()) for n, a in
@@ -744,7 +789,7 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
                     p["name"] = n
                 p["subs"] = merge_subjects(p.get("subs"), [
                     {"t": ts, "s": subj, "d": "out" if outgoing else "in", "m": mid}])
-                pend_local[a] = p
+                pend_local[a] = scrub(p)
         if any(v == "allow" for _, _, v in verdicts):
             full = svc.users().messages().get(userId="me", id=mid, format="full").execute()
             # From は偽装可能な非認証ヘッダ＝受信時は SPF/DKIM 判定を記録し蒸留側の警戒材料にする
@@ -756,9 +801,15 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
             else:
                 auth = "fail" if auth_res else "unknown"
             # 抽出は【上限をかける前】の本文に対して行う（長い引用で本文が消えないように）
-            body_txt = extract_body(full.get("payload", {}), attachment_fetcher(svc, mid))
-            decode_issues = list(DECODE_FAILURES)
-            body_new, strip_method = strip_body(body_txt)
+            # 1通の本文が読めないだけで取り込み全体を止めない：文字まわりの失敗はその1通を
+            # 「本文なし・失敗の印つき」で保存して先へ進む（通信の失敗は従来どおり上へ投げて次回やり直す）
+            try:
+                body_txt = extract_body(full.get("payload", {}), attachment_fetcher(svc, mid))
+                decode_issues = list(DECODE_FAILURES)
+                body_new, strip_method = strip_body(body_txt)
+            except (UnicodeError, LookupError, ValueError, RecursionError) as e:
+                body_txt, body_new, strip_method = "", "", "none"
+                decode_issues = [{"charset": f"body-error({type(e).__name__})", "b64": ""}]
             rec = {
                 "ts": ts,
                 "account": acct,
@@ -784,7 +835,7 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
                 rec["via"] = "subject"
                 rec["via_pattern"] = via_pattern
                 counts["by_subject"] += 1
-            recs.append(with_decode_note(rec, decode_issues))
+            recs.append(scrub(with_decode_note(rec, decode_issues)))
             counts["saved"] += 1
         elif all(v == "ignore" for _, _, v in verdicts):
             counts["ignored"] += 1
