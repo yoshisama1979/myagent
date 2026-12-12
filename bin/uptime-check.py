@@ -38,17 +38,15 @@
 
 import argparse
 import datetime as dt
+import fcntl
 import ipaddress
 import json
 import os
 import re
 import socket
-import ssl
 import subprocess
 import sys
 import tempfile
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -194,38 +192,55 @@ def load_targets(state_dir, now, all_with_url=False, fetch=None):
 
 # ── 叩く ───────────────────────────────────────────────────────────────────
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
-        return None          # 転送は追わない＝転送を返せた時点でサーバーは生きている
-
-
-def public_host(host, resolve=socket.getaddrinfo):
-    """名前を引いた先がすべて外のアドレスなら True。内側（このサーバー自身・社内・Tailscale）を
-    1つでも指していたら False＝叩かない。設定項目に書かれた名前で内側を探らせないため。"""
+def resolve_public(host, resolve=socket.getaddrinfo):
+    """(叩いてよいアドレスの一覧, 叩かない理由)。名前を1回だけ引き、**全部が外のアドレス**のときだけ返す。
+    内側（このサーバー自身・社内・Tailscale）を1つでも指していたら叩かない。引けなければ叩かない。
+    設定項目に書かれた名前で内側を探らせないため。"""
     try:
-        addrs = {ai[4][0] for ai in resolve(host, None)}
-    except Exception:                                # noqa: BLE001  引けない＝叩いても届かない
-        return True                                  # 判定は叩く側に任せる（名前が引けない＝止まっている）
-    return bool(addrs) and all(ipaddress.ip_address(a.split("%")[0]).is_global for a in addrs)
+        addrs = sorted({ai[4][0].split("%")[0] for ai in resolve(host, None)}, key=lambda a: (":" in a, a))
+    except Exception:                                # noqa: BLE001
+        return None, "名前を引けません"
+    if not addrs:
+        return None, "名前を引けません"
+    if not all(ipaddress.ip_address(a).is_global for a in addrs):
+        return None, "内側のアドレスを指しています（叩きません）"
+    return addrs, None
 
 
-def probe_once(url):
+CURL_RC = {6: "名前を引けません", 7: "つながりません", 28: "時間切れ", 35: "TLS エラー", 51: "証明書エラー",
+           52: "応答が空", 56: "通信が切れました", 60: "証明書エラー"}
+
+
+def probe_once(url, resolve_fn=None, run=subprocess.run):
     """(応答があったか, 生きているか, 短い理由)。生きている＝HTTP の応答が返り、5xx でないこと。
-    ログイン画面（401/403）や転送（3xx）は「応答している」ので生きている扱い。"""
-    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(
-        context=ssl.create_default_context()))
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    if not public_host(re.sub(r"^https?://", "", url).split("/")[0].split(":")[0]):
-        return True, False, "内側のアドレスを指しています（叩きません）"
+    ログイン画面（401/403）や転送（3xx）は「応答している」ので生きている扱い。転送は追わない。
+
+    ★確かめたアドレスにだけつなぐ★（2026-12-12 セキュリティ指摘）：名前を引いて確かめたあと、つなぐ時に
+      もう一度引かせると、その間に内側のアドレスへ差し替えられる。curl の --resolve で、確かめた
+      アドレスに固定する（Host・SNI・証明書の照合は元の名前のまま）。プロキシも通さない。
+    ★1件にかける時間の上限は全体で TIMEOUT 秒★＝少しずつ返し続ける相手に見回り全体を止めさせない。"""
+    m = re.match(r"^(https?)://([^/:]+)(?::(\d+))?(/.*)?$", url)
+    if not m:
+        return True, False, "URL の形が読めません"
+    scheme, host, port = m.group(1), m.group(2), m.group(3) or ("443" if m.group(1) == "https" else "80")
+    addrs, why = (resolve_fn or resolve_public)(host)
+    if not addrs:
+        # どちらも通信せずに失敗として返す。内側を指すときは「答えは出た」扱い＝http で叩き直さない
+        return (why.startswith("内側")), False, why
+    ip = addrs[0]
+    pin = f"{host}:{port}:[{ip}]" if ":" in ip else f"{host}:{port}:{ip}"
     try:
-        with opener.open(req, timeout=TIMEOUT) as r:
-            r.read(512)
-            return True, True, f"HTTP {r.status}"
-    except urllib.error.HTTPError as e:
-        return True, (e.code < 500), f"HTTP {e.code}"
-    except Exception as e:                           # noqa: BLE001  つながらない理由を短く
-        reason = getattr(e, "reason", e)
-        return False, False, f"{type(reason).__name__}"[:60]
+        r = run(["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", str(TIMEOUT),
+                 "--connect-timeout", "10", "--noproxy", "*", "--proto", "=http,https", "--max-redirs", "0",
+                 "--resolve", pin, "-A", UA, "--", url],
+                capture_output=True, text=True, timeout=TIMEOUT + 5)
+    except subprocess.TimeoutExpired:
+        return False, False, "時間切れ"
+    code = int(r.stdout) if r.stdout.strip().isdigit() else 0
+    if code >= 100 and r.returncode in (0, 28, 18, 23, 63):
+        # ヘッダまで返っていれば応答はあった（本文の途中で時間切れ・打ち切りでも生死は決まる）
+        return True, code < 500, f"HTTP {code}"
+    return False, False, CURL_RC.get(r.returncode, f"curl rc={r.returncode}")
 
 
 def probe(url, once=probe_once):
@@ -377,6 +392,14 @@ def cmd_run(a):
     except Exception as e:                           # noqa: BLE001
         print(f"❌ 対象の一覧を取得できず、控えもありません＝何も書きません: {str(e)[:160]}", file=sys.stderr)
         return 1
+    # 前の回がまだ動いていたら、この回は何もしない（重なって状態を書き合わない）
+    os.makedirs(a.state_dir, exist_ok=True)
+    lock = open(os.path.join(a.state_dir, ".run.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("ℹ️ 前の回の見回りがまだ動いています＝この回は何もしません")
+        return 4
     state = read_json(state_path)
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
         res = dict(zip([t["key"] for t in targets], ex.map(lambda t: probe(t["url"]), targets)))

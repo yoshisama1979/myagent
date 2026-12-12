@@ -222,17 +222,41 @@ r = up.probe("https://a.example.jp/", once_factory({"https://a.example.jp/": (Fa
                                                     "http://a.example.jp/": (True, False, "HTTP 503")}))
 check(r[0] is False, "http が 5xx でも止まっている")
 fake_dns = lambda ips: (lambda host, port: [(2, 1, 6, "", (ip, 0)) for ip in ips])
-check(up.public_host("a.example.jp", fake_dns(["93.184.216.34"])) is True, "外のアドレスを指す名前は叩く")
+check(up.resolve_public("a.example.jp", fake_dns(["93.184.216.34"])) == (["93.184.216.34"], None), "外のアドレスを指す名前は叩く")
 for ips in (["127.0.0.1"], ["10.1.2.3"], ["192.168.1.5"], ["100.123.104.87"], ["169.254.169.254"], ["::1"],
             ["93.184.216.34", "10.0.0.1"]):
-    check(up.public_host("a.example.jp", fake_dns(ips)) is False,
+    check(up.resolve_public("a.example.jp", fake_dns(ips))[0] is None,
           f"内側を指す名前は叩かない（{ips}）＝設定項目の値でこのサーバーの内側を探らせない")
-_o = up.public_host; up.public_host = lambda host: False
-try:
-    r = up.probe_once("https://a.example.jp/")
-finally:
-    up.public_host = _o
-check(r[0] is True and r[1] is False and "内側" in r[2], "内側を指していたら通信せずに「叩きません」と返す")
+def _nodns(host, port): raise OSError("引けない")
+check(up.resolve_public("a.example.jp", _nodns) == (None, "名前を引けません"), "名前を引けないときは叩かない（引けないまま通信へ進まない）")
+ran = []
+def fake_run(rc, out):
+    def run(cmd, **k):
+        ran.append((cmd, k)); return type("R", (), {"returncode": rc, "stdout": out, "stderr": ""})()
+    return run
+r = up.probe_once("https://a.example.jp/", lambda h: (None, "内側のアドレスを指しています（叩きません）"), fake_run(0, "200"))
+check(r[1] is False and "内側" in r[2] and not ran, "内側を指していたら通信しない（curl を起動しない）")
+r = up.probe_once("https://a.example.jp/", lambda h: (None, "名前を引けません"), fake_run(0, "200"))
+check(r == (False, False, "名前を引けません") and not ran, "名前を引けなければ通信しない")
+r = up.probe_once("https://a.example.jp:8443/x", lambda h: (["93.184.216.34"], None), fake_run(0, "200"))
+cmd, kw = ran[-1]
+check(r == (True, True, "HTTP 200") and cmd[cmd.index("--resolve") + 1] == "a.example.jp:8443:93.184.216.34",
+      "確かめたアドレスにだけつなぐ（つなぐ時に名前を引き直させない）", str(cmd))
+check(cmd[cmd.index("--noproxy") + 1] == "*" and cmd[cmd.index("--max-redirs") + 1] == "0" and cmd[-2] == "--",
+      "プロキシを通さない・転送を追わない・URL をオプションとして読ませない")
+check(cmd[cmd.index("--max-time") + 1] == str(up.TIMEOUT) and kw.get("timeout") == up.TIMEOUT + 5,
+      "1件にかける時間は全体で上限つき（少しずつ返す相手に見回りを止めさせない）")
+up.probe_once("http://a.example.jp/", lambda h: (["2001:db8::1"], None), fake_run(0, "301"))
+check(ran[-1][0][ran[-1][0].index("--resolve") + 1] == "a.example.jp:80:[2001:db8::1]", "IPv6 のアドレスも固定できる")
+check(up.probe_once("https://a.example.jp/", lambda h: (["93.184.216.34"], None), fake_run(0, "502")) == (True, False, "HTTP 502"),
+      "5xx は応答あり・止まっている")
+check(up.probe_once("https://a.example.jp/", lambda h: (["93.184.216.34"], None), fake_run(60, "000")) == (False, False, "証明書エラー"),
+      "証明書エラーは応答なし（http で確かめ直す対象）")
+check(up.probe_once("https://a.example.jp/", lambda h: (["93.184.216.34"], None), fake_run(28, "000")) == (False, False, "時間切れ"),
+      "時間切れは応答なし")
+def _hang(cmd, **k): raise up.subprocess.TimeoutExpired(cmd, 1)
+check(up.probe_once("https://a.example.jp/", lambda h: (["93.184.216.34"], None), _hang) == (False, False, "時間切れ"),
+      "curl ごと固まっても、その1件の失敗で終わる")
 check(up.network_ok(lambda u: (False, "x")) is False and up.network_ok(lambda u: (u.endswith("trace"), "x")) is True,
       "外へ出られるかは、基準の宛先のどれか1つに届けばよい")
 
@@ -267,6 +291,12 @@ st2 = json.load(open(os.path.join(D2, "state.json")))
 check(rc == 3 and st2 == st, f"この VPS が外へ出られない回は状態を1文字も変えない（rc={rc}）")
 rc, out = run(D2, at(4, 15), R_A)
 check("🔴 アルファ窓口（12/20 04:05〜" in out, "次の回で2回目＝赤（外へ出られなかった回は数えない）", out)
+import fcntl as _f
+_lk = open(os.path.join(D2, ".run.lock"), "w"); _f.flock(_lk, _f.LOCK_EX)
+_before = open(os.path.join(D2, "state.json")).read()
+rc, out = run(D2, at(4, 20), R_OK)
+check(rc == 4 and open(os.path.join(D2, "state.json")).read() == _before, f"前の回が動いている間は重ねて走らない（rc={rc}）")
+_f.flock(_lk, _f.LOCK_UN); _lk.close()
 rc, out = run(D2, at(4, 40), R_A)
 check("ToDo を作ります（--post なし＝表示だけ）" in out and "【障害】アルファ窓口" in out,
       "--post なしでは ToDo の中身を表示するだけ")
