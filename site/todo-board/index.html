@@ -41,6 +41,14 @@
   .banner.err { border-color: var(--r); color: var(--r); background: #2a1212; }
   .banner.show { display: block; }
 
+  /* 止まっているサービス（異常のときだけ出る。平常時は右上に小さく件数だけ） */
+  .down { display: none; margin-bottom: 18px; padding: 14px 20px; border-radius: 8px;
+    background: #b42318; color: #fff; font-weight: 700; font-size: clamp(20px, 2.4vw, 42px); line-height: 1.35; }
+  .down.show { display: block; }
+  .down .head { font-size: .62em; font-weight: 400; opacity: .9; }
+  .down .since { font-weight: 400; font-size: .7em; margin-left: .6em; white-space: nowrap; }
+  #uptime.warn { color: var(--o); }
+
   ul { list-style: none; margin: 0; padding: 0; }
   .row { display: flex; align-items: baseline; gap: .6em; width: 100%; text-align: left;
     background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: .28em .3em; border-radius: 6px; }
@@ -80,13 +88,14 @@
 </head>
 <body class="idle">
 
+<div class="down" id="down" role="alert"></div>
 <header>
   <div>
     <div class="total" id="total">読み込み中…</div>
     <div class="sub" id="scope">社長が担当の未完了 ToDo のうち、作業日か期限が今日より前のもの</div>
   </div>
   <div class="trend" id="trend" aria-live="polite"></div>
-  <div class="meta"><div id="updated"></div><div id="next"></div></div>
+  <div class="meta"><div id="updated"></div><div id="next"></div><div id="uptime"></div></div>
 </header>
 
 <div class="banner" id="banner" role="status"></div>
@@ -263,6 +272,49 @@
         + (data.stale_reason ? '（' + data.stale_reason + '）' : '');
     }
   }
+
+  // ── 止まっているサービス（判定は bin/uptime-check.py。ここは映すだけ）──────
+  var UPTIME_API = '/tools/todo-board/uptime.php';
+  var UPTIME_MS = 60 * 1000;               // 手元の記録を読むだけなので1分ごと（外へは出ない）
+  // 見え方の確認用（?demo=1）。架空の名前の見本で、本物の記録は読まない
+  var DEMO = /[?&]demo=1(&|$)/.test(location.search) ? {
+    ok: true, enabled: true, total: 42, up: 40, stale: false,
+    down: [{ name: '（見本）サンプル予約システム', since_label: '12/7 03:16', minutes: 785 },
+           { name: '（見本）サンプル問い合わせ窓口', since_label: '12/7 15:50', minutes: 31 }] } : null;
+  function span(min) {
+    var h = Math.floor(min / 60), m = min % 60;
+    return h ? h + '時間' + (m ? m + '分' : '') : m + '分';
+  }
+  function renderUptime(u) {
+    var box = $('down'), small = $('uptime');
+    box.className = 'down'; box.textContent = ''; small.className = ''; small.textContent = '';
+    if (!u || u.enabled === false) return;              // 見回りがまだ始まっていない＝何も出さない
+    if (!u.ok) { small.className = 'warn'; small.textContent = '⚠️ ' + (u.error || '生存確認の記録を読めません'); return; }
+    if (u.down && u.down.length) {
+      box.className = 'down show';
+      box.appendChild(el('div', 'head', '止まっているサービス（' + u.down.length + '件）'));
+      u.down.forEach(function (d) {
+        var line = el('div', null, '🔴 ' + d.name);
+        line.appendChild(el('span', 'since', d.since_label + ' から・' + span(d.minutes)));
+        box.appendChild(line);
+      });
+    }
+    if (u.stale) {
+      // 古い結果で「正常」と言い続けない
+      small.className = 'warn';
+      small.textContent = '⚠️ 生存確認が ' + span(u.stale_minutes) + ' 動いていません';
+    } else if (!u.down || !u.down.length) {
+      small.textContent = '全サービス正常（' + u.total + '件）';
+    }
+  }
+  function loadUptime() {
+    if (DEMO) { renderUptime(DEMO); return; }
+    fetch(UPTIME_API, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, enabled: true, error: '生存確認の記録に届きませんでした' }; })
+      .then(renderUptime);
+  }
+  loadUptime(); setInterval(loadUptime, UPTIME_MS);
 
   function load(force) {
     nextRefreshAt = Date.now() + REFRESH_MS;
