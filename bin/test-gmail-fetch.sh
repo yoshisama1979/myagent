@@ -304,8 +304,89 @@ blob = json.dumps(pend, ensure_ascii=False)
     "許可の相手の件名は pending に混ざらない（本文つきで raw に入る側）")
 (ok if len(recs) == 1 and recs[0]["subject"] == "許可の人からの件名" else ng)(
     f"許可の相手は従来どおり本文つきで raw へ（{len(recs)}件）")
-(ok if counts == {"new": 3, "saved": 1, "pending": 1, "ignored": 1} else ng)(
+(ok if counts == {"new": 3, "saved": 1, "pending": 1, "ignored": 1, "by_subject": 0} else ng)(
     f"件数の内訳が変わっていない（{counts}）")
+
+print("\n=== 件名で許可（差出人が毎回ちがうフォームのメールを件名で取り込む・2026-12-12）===")
+# 見出し「件名で許可」は「許可」を含む＝差出人の許可として読まれないこと、が最初の関門
+gf.SENDERS_FILE.write_text("""## 許可（本文を取得し蒸留対象にする）
+ok@allow.jp
+## 無視（承認待ちにも出さない）
+@blocked.jp
+## 件名で許可（件名にこの文字列を含む受信メール）
+【架空フォームTEST】   # 自社フォーム
+件名@に見える行
+Re:
+## メモ（どの節でもない見出し）
+memo@after.jp
+""", encoding="utf-8")
+import io, contextlib
+_err = io.StringIO()
+with contextlib.redirect_stderr(_err):
+    lists = gf.parse_senders()
+(ok if [r for _, r in lists[4]] == ["【架空フォームTEST】", "件名@に見える行"] else ng)(
+    f"件名のパターンは行ごとに読む・行末のコメントは落とす（{[r for _, r in lists[4]]}）")
+(ok if lists[0] == {"ok@allow.jp"} and not lists[1] else ng)(
+    f"「件名で許可」の行を差出人の許可として読まない（@ を含む行でも）（{sorted(lists[0])}）")
+(ok if "Re:" in _err.getvalue() else ng)(
+    "短すぎるパターンは読まずに知らせる＝何にでも一致して門番が無くなるのを防ぐ")
+(ok if gf.classify("memo@after.jp", lists) == "pending" else ng)(
+    "知らない見出しの下は、前の節の続きとして読まない")
+(ok if gf.subject_match("【別タグ】【架空フォームTEST】相談がありました", lists) == "【架空フォームTEST】" else ng)(
+    "一致は「含む」＝前に別のタグが付いた件名も拾う")
+(ok if gf.subject_match("【架空フォームｔｅｓｔ】 お問い合わせ", lists) == "【架空フォームTEST】" else ng)(
+    "全角半角・大文字小文字のゆれでは外さない")
+(ok if gf.subject_match("【架空フォームのTEST】お問い合わせ", lists) is None else ng)(
+    "1文字ちがう件名は一致しない（似た件名を勝手に拾わない）")
+(ok if gf.subject_match("", lists) is None and gf.subject_match("何か", lists[:4]) is None else ng)(
+    "空の件名・件名の節が無い一覧では一致しない")
+
+_MSGS_KEEP = MSGS
+MSGS = {
+    "s1": ("new1@unknown.jp",  "【架空フォームTEST】お問い合わせがありました", 5_000_000, "INBOX"),
+    "s2": ("dm@blocked.jp",    "【架空フォームTEST】営業のご案内",           4_000_000, "INBOX"),
+    "s3": ("new2@unknown.jp",  "ふつうの件名",                               3_000_000, "INBOX"),
+    "s4": ("ok@allow.jp",      "【架空フォームTEST】許可の人から",           2_000_000, "INBOX"),
+    "s5": ("me@self.jp",       "Re: 【架空フォームTEST】お問い合わせがありました", 1_000_000, "SENT"),
+}
+
+class SubjMessages(FakeMessages):
+    def get(self, userId=None, id=None, format=None, metadataHeaders=None):
+        r = super().get(userId=userId, id=id, format=format, metadataHeaders=metadataHeaders).execute()
+        label = MSGS[id][3]
+        r["labelIds"] = [label]
+        if label == "SENT":   # 社長からフォームの相手への返信
+            for hh in r["payload"]["headers"]:
+                if hh["name"] == "To":
+                    hh["value"] = "new1@unknown.jp"
+        return fake_resp(r)
+
+_new_cur, recs, pend, counts = gf._poll_account(
+    fake_svc(SubjMessages()), "me@self.jp", {"cursor_ms": 0, "recent_ids": []},
+    lists, {}, {"me@self.jp"})
+by_id = {r["message_id"]: r for r in recs}
+(ok if "s1" in by_id and by_id["s1"].get("via") == "subject"
+       and by_id["s1"].get("via_pattern") == "【架空フォームTEST】"
+       and by_id["s1"]["body"] == "本文です" else ng)(
+    f"件名一致→差出人が未登録でも本文つきで raw へ・件名で入った印が付く（{by_id.get('s1', {}).get('via')}）")
+(ok if "s2" not in by_id and "dm@blocked.jp" not in json.dumps(pend, ensure_ascii=False) else ng)(
+    "無視の差出人＋件名一致→取り込まない・記録も残さない（誤爆の逃げ道）")
+(ok if "s3" not in by_id and [x["s"] for x in pend.get("new2@unknown.jp", {}).get("subs", [])] == ["ふつうの件名"] else ng)(
+    "件名が一致しない未登録の相手→従来どおり承認待ち（本文は取らない）")
+(ok if "s4" in by_id and "via" not in by_id["s4"] else ng)(
+    "もともと許可の差出人には、件名で入った印を付けない")
+(ok if "s5" not in by_id else ng)(
+    "社長が出したメールは件名で取り込まない（受信だけ）")
+_p1 = pend.get("new1@unknown.jp") or {}
+(ok if _p1.get("in", 0) == 0 and _p1.get("out") == 1 else ng)(
+    f"件名で入った差出人は承認待ちに足さない／社長が返信したら従来どおり承認待ちに出る（{_p1.get('in')}/{_p1.get('out')}）")
+(ok if gf.classify("new1@unknown.jp", lists) == "pending" else ng)(
+    "件名で入っても差出人は許可リストに入らない")
+(ok if counts == {"new": 5, "saved": 2, "pending": 2, "ignored": 1, "by_subject": 1} else ng)(
+    f"件数の内訳（件名で入った数を別に数える）（{counts}）")
+(ok if "件名で許可" in gf.SENDERS_TEMPLATE and "許可" in gf.SENDERS_TEMPLATE else ng)(
+    "雛形に「件名で許可」の節がある")
+MSGS = _MSGS_KEEP
 
 print("\n=== 件名の後埋め backfill（受/送を取り違えない・変な文字列で検索しない）===")
 

@@ -38,6 +38,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from email.header import decode_header, make_header
 from email.utils import getaddresses, parseaddr
 from pathlib import Path
@@ -64,6 +65,9 @@ RECENT_WINDOW_MS = 2000   # after: クエリが秒精度のための境界重複
 # 本文は従来どおり許可リスト該当だけ。
 PEND_SUBJ_MAX = 5         # 1アドレスあたり保持する件名の数（新しい順）
 PEND_SUBJ_LEN = 120       # 1件名の保存上限（pending.json の肥大防止）
+# 件名で許可（2026-12-12 社長合意）＝問い合わせフォームのように差出人が毎回ちがうメールを、
+# 件名に含まれる決まった文字列で取り込む。短すぎるパターンは何にでも一致して門番が無くなるので読まない。
+SUBJ_PATTERN_MIN = 4
 SAFE_ADDR_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 
 SENDERS_TEMPLATE = """# Gmail 送信者リスト（社長が編集してよいファイル）
@@ -78,6 +82,9 @@ SENDERS_TEMPLATE = """# Gmail 送信者リスト（社長が編集してよい�
 ## 許可（本文を取得し蒸留対象にする）
 
 ## 無視（承認待ち一覧にも出さない）
+
+## 件名で許可（差出人が未登録でも、件名にこの文字列を含む受信メールは本文を取得する）
+# 1行1パターン。差出人は許可リストに入らない。「無視」の差出人は件名が合っても取り込まない。
 """
 
 
@@ -155,20 +162,39 @@ def merge_subjects(old, new):
 
 
 def parse_senders():
-    """senders.md → (allow_exact, allow_dom, ign_exact, ign_dom)。無ければ雛形を作る"""
+    """senders.md → (allow_exact, allow_dom, ign_exact, ign_dom, subject_patterns)。無ければ雛形を作る。
+    subject_patterns は書かれた順の一覧（照合用に正規化した形, 書かれたままの形）"""
     if not SENDERS_FILE.is_file():
         atomic_write(SENDERS_FILE, SENDERS_TEMPLATE)
     allow_e, allow_d, ign_e, ign_d = set(), set(), set(), set()
+    subj_pats = []
     sec = None
     for line in SENDERS_FILE.read_text(encoding="utf-8").splitlines():
         ls = line.strip()
         if ls.startswith("##"):
-            if "許可" in ls:
+            # 「件名で許可」も「許可」を含む＝先に見ないと差出人の許可として読んでしまう。
+            # どれにも当たらない見出しは「どの節でもない」に戻す（前の節の続きとして読まない）
+            if "件名" in ls:
+                sec = "subject"
+            elif "許可" in ls:
                 sec = "allow"
             elif "無視" in ls:
                 sec = "ignore"
+            else:
+                sec = None
             continue
         if ls.startswith("#") or not ls or sec is None:
+            continue
+        if sec == "subject":
+            # 件名は空白も「#」も含みうる＝行をそのまま1パターンとして読む（空白＋# 以降だけコメント）
+            raw_pat = re.split(r"\s+#", ls, maxsplit=1)[0].strip()
+            key = norm_subject(raw_pat)
+            if len(key) < SUBJ_PATTERN_MIN:
+                print(f"⚠️ senders.md 件名で許可: 短すぎるパターンは読みません（{SUBJ_PATTERN_MIN}文字以上）: {raw_pat}",
+                      file=sys.stderr)
+                continue
+            if key not in [k for k, _ in subj_pats]:
+                subj_pats.append((key, raw_pat))
             continue
         tok = ls.split("#", 1)[0].strip().split()
         tok = tok[0].lower() if tok else ""
@@ -176,11 +202,29 @@ def parse_senders():
             (allow_d if sec == "allow" else ign_d).add(tok[1:])
         elif "@" in tok:
             (allow_e if sec == "allow" else ign_e).add(tok)
-    return allow_e, allow_d, ign_e, ign_d
+    return allow_e, allow_d, ign_e, ign_d, subj_pats
+
+
+def norm_subject(s: str) -> str:
+    """件名の照合用の形。全角半角・大文字小文字のゆれと空白の有無では外さない"""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s or "")).casefold()
+
+
+def subject_match(subject: str, lists):
+    """件名が「件名で許可」のどれかを含めば、書かれたままのパターンを返す。無ければ None。
+    「含む」で見る＝フォームの件名は前に別のタグが付くことがある"""
+    pats = lists[4] if len(lists) > 4 else []
+    if not pats:
+        return None
+    key = norm_subject(subject)
+    for k, raw_pat in pats:
+        if k in key:
+            return raw_pat
+    return None
 
 
 def classify(addr: str, lists) -> str:
-    allow_e, allow_d, ign_e, ign_d = lists
+    allow_e, allow_d, ign_e, ign_d = lists[:4]
     a = addr.lower()
     d = a.split("@")[-1]
     if a in ign_e:
@@ -619,7 +663,7 @@ def _headers_map(meta):
 def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=None):
     """1アカウント分の差分処理。成功時に (新cursor辞書, rawレコード群, pending更新, counts) を返す。
     例外はそのまま上げる＝呼び出し側がカーソル未前進のまま次回へ回す"""
-    counts = {"new": 0, "saved": 0, "pending": 0, "ignored": 0}
+    counts = {"new": 0, "saved": 0, "pending": 0, "ignored": 0, "by_subject": 0}
     recent = set(cur.get("recent_ids", []))
     cursor_ms = cur["cursor_ms"]
 
@@ -681,6 +725,14 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
         verdicts = [(n, a, classify(a, lists)) for n, a in counterparts]
         ts = internal // 1000
         subj = hdec(h.get("subject", ""))
+        # 件名で許可：受信だけ・差出人が未登録（承認待ち扱い）のときだけ。
+        # 「無視」の差出人は件名が合っても取り込まない（誤爆の逃げ道）。
+        # 差出人は一度きりの相手なので、許可リストにも承認待ち一覧にも足さない。
+        via_pattern = None
+        if not outgoing and verdicts and all(v == "pending" for _, _, v in verdicts):
+            via_pattern = subject_match(subj, lists)
+            if via_pattern:
+                verdicts = [(n, a, "allow") for n, a, _ in verdicts]
         for n, a, v in verdicts:
             if v == "pending":
                 p = pend_local.get(a) or dict(pending.get(a) or
@@ -707,7 +759,7 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
             body_txt = extract_body(full.get("payload", {}), attachment_fetcher(svc, mid))
             decode_issues = list(DECODE_FAILURES)
             body_new, strip_method = strip_body(body_txt)
-            recs.append(with_decode_note({
+            rec = {
                 "ts": ts,
                 "account": acct,
                 "dir": "out" if outgoing else "in",
@@ -726,7 +778,13 @@ def _poll_account(svc, acct: str, cur: dict, lists, pending: dict, self_addrs=No
                 "message_id": mid,
                 "auth": auth,
                 "link": f"https://mail.google.com/mail/#all/{mid}",
-            }, decode_issues))
+            }
+            if via_pattern:
+                # 差出人の許可ではなく件名で入ったメール＝蒸留側が「知らない相手」と分かるように印を残す
+                rec["via"] = "subject"
+                rec["via_pattern"] = via_pattern
+                counts["by_subject"] += 1
+            recs.append(with_decode_note(rec, decode_issues))
             counts["saved"] += 1
         elif all(v == "ignore" for _, _, v in verdicts):
             counts["ignored"] += 1
@@ -767,7 +825,7 @@ def cmd_poll():
         print(f"pending整理: 振り分け済み {len(resolved)} 件を承認待ちから除去")
     accounts = get_accounts()
 
-    totals = {"new": 0, "saved": 0, "pending": 0, "ignored": 0}
+    totals = {"new": 0, "saved": 0, "pending": 0, "ignored": 0, "by_subject": 0}
     ok_accts = 0
     for acct in accounts:
         cur = dict(st["accounts"].get(acct) or {"cursor_ms": st["baseline"] * 1000, "recent_ids": []})
@@ -802,7 +860,7 @@ def cmd_poll():
         ok_accts += 1
 
     print(f"gmail poll done: acct_ok={ok_accts}/{len(accounts)} "
-          f"new={totals['new']} saved={totals['saved']} "
+          f"new={totals['new']} saved={totals['saved']}(件名で{totals['by_subject']}) "
           f"pending={totals['pending']} ignored={totals['ignored']} "
           f"承認待ちアドレス累計={len(pending)}")
     if ok_accts < len(accounts):
