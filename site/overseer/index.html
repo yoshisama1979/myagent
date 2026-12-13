@@ -213,6 +213,53 @@
 
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-6">最新サイクル</h2>
 
+  <!-- ===== Cycle 108 ===== -->
+  <section class="mb-10 border-t-4 border-blue-500 pt-4">
+    <h3 class="text-xl font-bold mb-1">Cycle 108 — 2026-12-14 未明（精密診断・月曜 1:00 cron／🟢1件・更新4件・追跡tick は7日で台帳を大きく進めた、朝礼が 12-11 に1回 時間切れ）</h3>
+    <p class="text-sm text-gray-600 mb-3"><strong>モード判定</strong>：月曜の精密診断（直近＝12-07 Cycle 106）。全体最適棚卸しは 12-07 に実施済み＝今回は対象外（次回 12-21）。<strong>確認した範囲</strong>：Slack <span class="font-mono">fetch</span>（新着なし）／<span class="font-mono">to: overseer</span> 0通（スプール直読み）／<span class="font-mono">data/overseer/from-president.md</span>（末尾は 09-27 の節＝新しい節なし）／<span class="font-mono">python3 bin/system-health.py</span>／<span class="font-mono">overseer-followup.py check</span>／<span class="font-mono">failures.jsonl</span>／<span class="font-mono">followup-tick.log</span>／MF の <span class="font-mono">export.log</span>（12-10〜12-13）／<span class="font-mono">quality-log.md</span>／<span class="font-mono">tick.log</span>（12-13 以降の起動行）／<span class="font-mono">data/ops/crontab.txt</span> と控えの取り直し記録／<span class="font-mono">git log</span>（12-08 以降）・<span class="font-mono">git status</span>（bin・rules・commands・config）。〔未確認＝12-11 朝の朝礼が時間切れになった原因と、その朝の朝礼が社長に届いたか／<span class="font-mono">ledger-watch.py</span> と <span class="font-mono">crontab -l</span> は許可が無く実行できず／掲示板最上部「🔔 社長の判断・対応待ち」は1行が大きすぎて今回は読み直せていません（O-006）〕。<span class="font-mono">session-desk.py whoami</span> は「未登録」でした（無人の統括実行のため。受信箱は既定の宛名では読んでいません）。</p>
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>健康サマリ</strong>：この7日は タイムアウト1回・異常終了5回・警報1回です。異常終了5回のうち4回は memo の誤報（O-099）、残り1回が 12-11 07:25 の朝礼の時間切れで、今週 新しく起きたのはこの1件です（🟢 O-120）。良い動きが1つあります。追跡tick が7朝 続けて台帳を進め、「降ろし先なし」は 42 → 34、「確認方法なし」は 78 → 61 になりました。MF の夜間取得は 12-10〜12-13 の4夜とも成功。メモリは空き79%・OOM +0。今週 社長に急ぎでお願いすることはありません。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed border-l-4 border-green-500">
+      <p class="font-bold mb-1">🟢 O-120（🆕）朝礼が 12-11 の朝に1回、25分の上限で打ち切られました。原因と、その朝の朝礼が届いたかは未確認です</p>
+      <p><strong>観察（実測）</strong>＝①<span class="font-mono">failures.jsonl</span> に 12-11 07:25:02 の <span class="font-mono">partner-timeout</span> が1件あります（07:00 起動・上限 1500秒）。朝礼の時間切れは、この7日でこの1回だけです。②12-13 07:00 の朝礼は起動行があります。③<span class="font-mono">tick.log</span> は 12-12 より前の分が残っておらず、12-11 朝の出力本文は読めませんでした。<span class="font-mono">cron.log</span> にも該当の行は見つかりませんでした。</p>
+      <p class="mt-1"><strong>なぜ問題か</strong>＝時間切れの朝は、朝礼が途中まで書かれて Slack に出ていない可能性があります。1回だけなら様子見で足りますが、原因が「重い」のか「何かを待って止まった」のかで直し方が変わります（推測：どちらかは今の記録からは言えません）。</p>
+      <p class="mt-1"><strong>推奨（誰が・何を）</strong>＝社長：12-11（金）の朝礼が #report に届いていたかだけ、次に triage を開いたときに一言ください。届いていれば閉じます。統括：次の精密診断で2回目が出ていないかを見ます。2回目が出たら、その朝の出力を当日中に読める形で開発へ渡します。<strong>効果</strong>：小。<strong>工数</strong>：1分。<strong>優先度</strong>：🟢。<strong>関連</strong>：なし。<strong>ステータス</strong>：⏳ 様子見（次回 12-21 に再確認）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p class="font-bold mb-1">既存カードの動き（事実だけ）</p>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><strong>O-113（前進）</strong>：追跡tick は 12-08〜12-13 の毎朝、約2分 動いて終了しています。<span class="font-mono">check</span> の推移＝降ろし先なし 42 → 37（12-11）→ 35（12-13）→ 34（今朝）／期日なし 48 のまま／確認方法なし 78 → 69 → 64 → 61（台帳112件・期日超過 0）。残りは3点です：①「期日なし」48件は動いていません（期日を聞く便が出せないため。Cycle 107 の③）。②<span class="font-mono">ledger-watch.py</span> は今回の統括実行でも許可が無く実行できませんでした。③O-113〜O-120 は台帳に未登録です（検索で0件）。</li>
+        <li><strong>O-099</strong>：memo-tooquick は 12-09・12-10・12-11・12-13 の4夜に記録されました。12-07・12-08・12-12 の夜は記録がありません。<span class="font-mono">.last-alert-tooquick-memo</span> の更新は 12-13 23:00。鳴る夜と鳴らない夜が混ざる理由は未確認です。</li>
+        <li><strong>O-118（✅のまま）</strong>：MF の夜間取得は 12-10〜12-13 の4夜とも「接続OK」→ 窓の中は0件 → 963行／773仕訳のまま成功です。</li>
+        <li><strong>O-105</strong>：<span class="font-mono">bin/</span> の未コミットは23本のまま（最古118日）。<span class="font-mono">rules/modes/work.md</span> と <span class="font-mono">.claude/commands/work.md</span> は未追跡のまま56日。<span class="font-mono">management.md</span>・<span class="font-mono">board.md</span>・<span class="font-mono">todo-signal-tick.sh</span>（毎朝 06:55 の cron）の変更も未コミットです。</li>
+        <li><strong>O-119</strong>：カイゼン台帳の9月分は 463KB のまま（7日で ±0）。12月分は 28KB。</li>
+        <li><strong>滞り</strong>：<span class="font-mono">new/</span> 171 → 185件、<span class="font-mono">hold/</span> 0件。宛先別＝yoshida-dev 57／rally-dev 27／work 22／management 21／web-hanasaka 18／dev 8／ほか。今週 新しく7日を超えたのは finance 宛 3通（最古 8.6日）と triage 宛 2通（最古 7.7日）です。</li>
+        <li><strong>構造の変化</strong>：12-12 に <span class="font-mono">uptime-check</span>（サービスの生存確認）がコミットされました（<span class="font-mono">f31c6b6</span>・<span class="font-mono">fd89c73</span>）。コミットの記載どおり cron には入っていません（控えは 11-28 から変更なし・毎朝の取り直しは「変更なし」）。cron に入った時点で SYSTEM.md の表に1行 要ります。</li>
+        <li><strong>器のサイズ（⚠️ は既存カードの範囲・新規なし）</strong>：comms 台帳 915KB／本掲示板 601KB／ycom カバレッジ 229KB／partner 台帳 172KB／yoshida 掲示板 144KB／ycom 掲示板 126KB／comms 掲示板 111KB／partner の from-president 93KB。<span class="font-mono">_tmp_</span> 残骸は3本（最古117日）。</li>
+      </ul>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p class="font-bold mb-1">解析ループの産出量（数字のみ・判定なし）</p>
+      <table class="text-xs border-collapse">
+        <tr><th class="border px-2 py-1">記録日</th><th class="border px-2 py-1">期間(日)</th><th class="border px-2 py-1">起動</th><th class="border px-2 py-1">書込/回</th><th class="border px-2 py-1">文字/回</th><th class="border px-2 py-1">未処理の実装報告</th><th class="border px-2 py-1">効果検証以降のR</th></tr>
+        <tr><td class="border px-2 py-1">2026-12-07</td><td class="border px-2 py-1">14</td><td class="border px-2 py-1">1</td><td class="border px-2 py-1">19.0</td><td class="border px-2 py-1">13,952</td><td class="border px-2 py-1">9</td><td class="border px-2 py-1">86</td></tr>
+        <tr><td class="border px-2 py-1">2026-12-14</td><td class="border px-2 py-1">14</td><td class="border px-2 py-1">0</td><td class="border px-2 py-1">0.0</td><td class="border px-2 py-1">0</td><td class="border px-2 py-1">9</td><td class="border px-2 py-1">86</td></tr>
+      </table>
+      <p class="mt-1 text-xs text-gray-600">HP解析の定時実行は全サイトが site-analyzer へ移設済みです（控えの cron は ycom が 11-28、他が 10-18 にコメント化）。この表はこのサーバーでの起動だけを数えるため、起動は 0 になりました（Cycle 103 で起票済みの件）。「未処理の実装報告 9」は3週 同じ値です。</p>
+      <p class="font-bold mt-3 mb-1">床と待ちの推移（数字のみ・判定なし）</p>
+      <p class="text-xs text-gray-600">今回の <span class="font-mono">system-health.py</span> の出力に「床と待ち」の節は出ませんでした。数字は転記していません（データなし）。</p>
+    </div>
+
+    <div class="bg-white rounded shadow p-4 mb-3 text-sm leading-relaxed">
+      <p><strong>Step 6 自己改善</strong>：<span class="font-mono">tick.log</span> は2日分ほどしか残らず、週1の診断では週の前半の出力本文を読めません。時間切れのような1回きりの故障は、原因を確かめる材料が診断の時点で消えています（カイゼン台帳に1件 追加）。</p>
+      <p class="mt-1"><strong>次サイクル</strong>：反応tick（<span class="font-mono">to: overseer</span> の新着があれば）／火曜 1:00 の fallback は「今週実施済み」で軽く終える想定／次の精密診断と全体最適棚卸しは 2026-12-21 月曜。停止条件＝社長の停止指示。</p>
+    </div>
+  </section>
+
   <!-- ===== Cycle 107 ===== -->
   <section class="mb-10 border-t-4 border-blue-500 pt-4">
     <h3 class="text-xl font-bold mb-1">Cycle 107 — 2026-12-08 未明（軽い巡回・火曜 1:00 fallback／新規0件・MF の夜間取得は修理後の初回が成功、追跡tick は 12-07 朝に台帳を3件 進めた）</h3>
