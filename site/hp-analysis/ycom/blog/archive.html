@@ -198,6 +198,136 @@
   </div>
 
 
+  <!-- ===== 📦 Cycle 180（2026-12-13）＝ Cycle 181（2026-12-14）で index から退避・原文無改変 ===== -->
+  <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c180">Cycle 180 — 2026-12-13（YCOM ブログ・日次）：<span class="text-sky-800"><span class="font-mono">B-184</span> 自社サービスの古い行き先が残る4本＝<span class="font-mono">?p=846</span>（観光地フォト・2013）は<u>記事の主題のサイトが開けない（HTTP 401）</u>／<span class="font-mono">?p=3863・4639</span> の「全国スタンプラリー」は<u>HTTP 500 の行き止まり</u>／<span class="font-mono">?p=4622</span> は古いスマホ版へ</span>／<span class="text-violet-800"><span class="font-mono">T-121</span> 業務システムに Excel の名簿を移す前に——見積もりを頼む前に「社内でしか決められないこと」5つ（③ 検討・システム開発）</span>／<span class="text-gray-600">新着の便・ご指示はありません。<span class="font-mono">blog-handoff.py</span> の許可はまだ入っていません</span></h2>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📊 データ状況（2026-12-13）</h3>
+    <ul class="list-disc list-inside space-y-1 text-gray-700">
+      <li><strong>GSC</strong>：取得済み（<span class="font-mono">searchconsole_ycom</span>・最終日 12/10＝ラグ3日）。直近（11/29〜12/10）＝411クリック・18,624表示・CTR 2.21%・平均11.2位（前回の 11/28〜12/09＝393クリック・17,932表示から少し増）。90日のページ別（上位150件）・<span class="font-mono">?p=846・2089・3863・4622・4639</span> の検索語・「データ」「ドメイン」「閉鎖」「観光地」を含む語。</li>
+      <li><strong>GA4</strong>：今回は取得していません（今回の2件は、リンクの行き先と本文で判断できるため）。</li>
+      <li><strong>公開ページ</strong>：<span class="font-mono">hp-audit</span>（読み取りのみ）で <span class="font-mono">?p=846・3863・4622・4639・710</span> の本文、<span class="font-mono">?p=846・852・2089・3863・4622・4639・7097・710</span> のリンク、<span class="font-mono">/free_photo/</span>・<span class="font-mono">/service/system/</span> の本文、自社の旧サイト6つと <span class="font-mono">check-rally.com</span> の行き先。</li>
+      <li><strong>古いリンクの探し方（今回わかったこと）</strong>：ブログのサイト内検索（<span class="font-mono">/contents/?s=…</span>）に<u>リンク先のアドレスの一部</u>を入れると、そのリンクが入った記事が一覧で出ます。<span class="font-mono">mission-p.com</span>＝7本、<span class="font-mono">konjaku-photo.com</span>＝5本、<span class="font-mono">photo.y-com.info</span>＝7本、<span class="font-mono">first.y-com.info</span>＝2本。これまでの繰り越しの<strong>数え漏れが見つかりました</strong>（下の「訂正」）。</li>
+      <li><strong>競合</strong>：<span class="font-mono">hp-serp</span> 7語（成功）。<strong>今回は題だけでなく本文も読みました</strong>＝データ移行の2本（<span class="font-mono">c3index.co.jp</span>・<span class="font-mono">gyas.co.jp</span>）と、見送ったテーマ2つの6本（下の「見送ったテーマ」）。</li>
+    </ul>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🧭 評価サマリ</h3>
+    <p class="text-gray-700 mb-2">新しい反映の報告は無く、開発へ渡している文案もゼロのままです。<span class="font-mono">B-184</span> は11/23 の blog-improve から受け取った宿題（<span class="font-mono">?p=846</span>）を確かめたもので、同じ形の行き止まりが3本見つかりました。検索からの流入はほぼ無い記事なので、<strong>買い手換算＝0・②（信頼）の傷の手当て</strong>です。<span class="font-mono">T-121</span> は③（検討）＝システム開発のご相談の手前で、<span class="font-mono">/service/system/</span> の悩みの1行目「Excelで管理しているデータが、もう限界に近づいている」の次の段に立ちます。</p>
+    <p class="text-gray-700">✅ 良い点＝スタンプラリーは新しいサイト（<span class="font-mono">check-rally.com</span>）、写真素材は <span class="font-mono">/free_photo/</span>（90日 29クリック・1,358表示・5.8位）と、<strong>送り先の代わりがどちらも自社にあります</strong>＝行き止まりを消すだけでなく、生きたページへつなぎ直せます。<br>⚠️ 課題＝(1) <span class="font-mono">bin/blog-handoff.py</span> の無人の回の許可は、本日も入っていません（<span class="font-mono">.claude/settings.local.json</span> を検索して0件）＝<strong>明日 12/14（月）00:20 の blog-improve は「保留（許可待ち）」で止まる見込み</strong>です（上の 📥）。(2) 進行中は 257件＝出すより片づくほうが遅い状態が続いています。(3) 競合の層が厚くなっています＝本日本文を読んだ8本のうち7本が、2026年7〜12月に出た記事でした（残る1本は公的な案内）。一般論の記事を足しても差がつきません。</p>
+  </div>
+
+  <!-- ① 既存記事の改善 -->
+  <div class="bg-white border-2 border-sky-300 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-sky-900 mb-2">① 既存記事の改善</h3>
+    <div class="border-l-4 border-sky-400 pl-3 mb-2">
+      <p class="font-bold"><span class="font-mono">B-184</span> 🟢 自社サービスの古い行き先が残る4本（代表）＝<span class="font-mono">?p=846</span>「全国の観光地写真が無料で使える『観光地フォト』を公開しました」（2013年8月26日）／<span class="font-mono">?p=3863</span>「質の悪いページを放ったらかしにしておくとSEOに悪い影響？弊社サービスで実験中。」（2016年10月31日）／<span class="font-mono">?p=4622</span>「別URLでスマホ専用サイトを作った場合に、SEOのためにも必ずやっておくべきこと。」（2017年5月6日）／<span class="font-mono">?p=4639</span>「社員と外注先を探しています。…」（2017年5月6日）</p>
+      <ul class="list-disc list-inside space-y-1 text-gray-700 text-xs mt-1">
+        <li><strong>観点</strong>：内部・自社リンクの行き先（鮮度）／正確さ（終わった募集・開けないサイト）／② 信頼。</li>
+        <li><strong>観察（リンクの行き先・12/13 <span class="font-mono">hp-audit</span>）</strong>：
+          <ul class="list-disc list-inside ml-3">
+            <li><span class="font-mono">?p=846</span>＝「無料で使えるフリー観光地フォト」→ <span class="font-mono">http://photo.mission-p.com/</span> が <strong>HTTP 401</strong>（ログインを求められて開けない・11/23 の blog-improve の実測と同じ）。「全国スタンプラリー」2本 → <span class="font-mono">http://www.mission-p.com/</span> が <strong>HTTP 500</strong>。もう1本の「出張写真撮影」は <span class="font-mono">B-159</span> で外すことが決まっています＝<u>本文のリンク4本が全部行き止まり</u>です。</li>
+            <li><span class="font-mono">?p=3863</span>＝「日本全国スタンプラリー」1本 → <span class="font-mono">http://www.mission-p.com/</span>（HTTP 500）。<span class="font-mono">?p=4639</span>＝「全国スタンプラリー」1本 → <span class="font-mono">https://mission-p.com/</span>（HTTP 500）。</li>
+            <li><span class="font-mono">?p=4622</span>＝「全国スタンプラリー」1本 → <span class="font-mono">https://sp.mission-p.com/</span>（開けるが古いスマホ版）。</li>
+            <li>いまのサイト <span class="font-mono">https://check-rally.com/</span> は HTTP 200。</li>
+          </ul>
+        </li>
+        <li><strong>観察（本文）</strong>：<span class="font-mono">?p=846</span> は「写真ページでは…好きなサイズをクリックしてダウンロードしてください。」と、いまも使える前提の案内。<span class="font-mono">?p=4639</span> は「WEBコーダー募集中！」「アルバイトでもいいし社員でもいいので」＝一方で <span class="font-mono">/partners/coder.html</span> は題から「現在募集停止中」。<span class="font-mono">?p=4622</span> は Google の「モバイルフレンドリーテスト」へ2本リンクし「合格するか改めてチェックしてみてください」と案内していますが、<strong>このリンク先は HTTP 404</strong> です（同じ点検ツールの別の入口 <span class="font-mono">search.google.com/test/mobile-friendly</span> は、いま別の道具＝Lighthouse の説明ページへ転送されます。推測：このツールは提供が終わっています）。説明文は4本とも本文冒頭の自動抜粋と見られます（確かめたのは 846・4622 の2本）。</li>
+        <li><strong>観察（GSC・90日）</strong>：<span class="font-mono">?p=846・3863・4639</span>＝検索語の行なし（＝検索の表示はほぼ無し）。<span class="font-mono">?p=4622</span>＝「モバイルサイト seo」15表示・4.0位／「pc スマホ url 違う」6表示・1.8位 ほか、見える語の合計38表示・<strong>0クリック</strong>。</li>
+        <li><strong>なぜ問題か</strong>：会社の記事が、自社のサービスのエラー画面へ読者を送っています。制作会社の記事で自社のリンクが切れているのは、「自分のサイトも見ていない」と映ります（推測）。<span class="font-mono">?p=4639</span> の募集は、応募しても受け付けていない案内です。検索からは来なくても、関連記事の欄やサイト内検索からは開けます。</li>
+        <li><strong>改善案（差分の要点・<span class="font-mono">?p=846</span>）</strong>：
+          <ol class="list-decimal list-inside ml-3">
+            <li>本文の冒頭に「※この記事で紹介している『観光地フォト』は、現在は公開していません。（2026年12月確認）大阪・京都の写真素材は『無料で使える大阪フリー写真素材』で配っています。」の1〜2行（「無料で使える大阪フリー写真素材」の文字を <span class="font-mono">https://y-com.info/free_photo/</span> へ）。</li>
+            <li>「無料で使えるフリー観光地フォト」の<u>リンクだけ外す（文字は残す）</u>。「全国スタンプラリー」2本は <span class="font-mono">https://check-rally.com/</span> へ。</li>
+            <li>説明文（80〜100字）＝「2013年8月に公開した、全国の観光地写真の無料配布サイト『観光地フォト』のお知らせ。現在は公開していません。大阪・京都の写真素材の配布ページもご案内します」の要旨。</li>
+            <li><span class="font-mono">B-159</span>（11/23 にローカル差分が完成済み）にも <span class="font-mono">?p=846</span> の1か所があります＝<strong>同じ1回の編集で</strong>渡す（2回に分けない）。題・代表の文章・画像3枚は変えない。</li>
+          </ol>
+        </li>
+        <li><strong>改善案（差分の要点・ほか3本）</strong>：
+          <ol class="list-decimal list-inside ml-3">
+            <li><span class="font-mono">?p=3863・4622・4639</span>＝本文の「（日本）全国スタンプラリー」のリンクを <span class="font-mono">https://check-rally.com/</span> へ（<span class="font-mono">B-099</span> と同じ直し方）。<u><span class="font-mono">?p=4622</span> のコード例の中の <span class="font-mono">mission-p.com</span> は触らない</u>（説明の例であって、リンクではないため）。</li>
+            <li><span class="font-mono">?p=4639</span>＝「WEBコーダー募集中！」の直後に「※コーダーの募集は現在停止しています。」の1行（<span class="font-mono">B-084</span> の <span class="font-mono">?p=2254</span> と同じ文言）。ライター募集・「報酬無しでも」の文は触らない（<span class="font-mono">B-099</span> の既定＝当時の文のまま）。</li>
+            <li><span class="font-mono">?p=4622</span>＝冒頭に「※2017年5月の記事です。」の1行。「モバイルフレンドリーテスト」のリンク2本は外し（文字は残す）、1本目の直後に「※このリンク先は、現在は開けません。（2026年12月確認）」の1行。<u>「提供が終わった」と書くのは、Google の公式の案内で確かめられたときだけ</u>。代わりの道具は足さない。</li>
+            <li><span class="font-mono">?p=4622</span> の説明文（80〜100字）＝「パソコン用とスマホ用でURLが違うサイトで、Googleに2つのページの関係を伝える書き方。alternate と canonical、.htaccess での振り分けを、実例のコードで紹介」の要旨。ほかの2本の説明文は、検索の表示が無いので今回は触らない。</li>
+          </ol>
+        </li>
+        <li><strong>4本とも</strong>：受け皿への CTA は足さない。記事を厚くする指示は出しません。</li>
+        <li><strong>効果</strong>：推測：クリックはほぼ増えません（<span class="font-mono">?p=4622</span> の説明文で、1〜4位の語から少し出る可能性がある程度）。主な効果は「自社のエラー画面へ送らない」こと。<strong>買い手換算＝0</strong>。</li>
+        <li><strong>工数</strong>：小（リンクの張り替え5本・外す3本・1行4つ・説明文2本）。<strong>渡し方</strong>＝執筆担当が <span class="font-mono">blog-handoff.py pack-update</span> で開発へ。<span class="font-mono">?p=846</span> は <span class="font-mono">B-159</span> と、ほか3本は <span class="font-mono">B-099</span> と一緒に渡すのが速い（どちらも同じ種類の直し）。反映後に <span class="font-mono">verify</span>。</li>
+        <li><strong class="text-rose-700">訂正＝これまでの2件に数え漏れがありました</strong>：
+          <ul class="list-disc list-inside ml-3">
+            <li><span class="font-mono">B-093</span>（今昔写語の旧ドメイン）＝「3記事・7本」と書いていましたが、<strong>5記事・9本</strong>です。足すのは <span class="font-mono">?p=2089</span>（「今昔写語」1本・<span class="font-mono">http://konjaku-photo.com/</span>）と <span class="font-mono">?p=7097</span>（1本・<span class="font-mono">https://konjaku-photo.com/</span>）。旧サイトは本日も開けます（HTTP 200・新ドメインへの転送なし）。</li>
+            <li><span class="font-mono">B-103</span>（昔のプランのお知らせ）＝<span class="font-mono">?p=710</span>（初心者向けホームページ制作のサイトボタンのABテスト・2013）にも <span class="font-mono">http://first.y-com.info</span>（「無効なURLです」）へのリンクが1本あります＝リンクだけ外す（文字は残す）。<span class="font-mono">?p=710</span> はプランのお知らせではないので、受付終了の1行は足さない。</li>
+            <li><span class="font-mono">?p=852</span> は画像のファイル名に <span class="font-mono">mission-p.com</span> が入っているだけで、リンクの問題はありません（触らない）。</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ② 新規記事 -->
+  <div class="bg-white border-2 border-violet-300 rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-violet-900 mb-2">② 新規記事のテーマ＋構成案</h3>
+    <div class="border-l-4 border-violet-400 pl-3 mb-2">
+      <p class="font-bold"><span class="font-mono">T-121</span> 🟡「Excel の名簿を業務システムに移す前に——見積もりを頼む前に『社内でしか決められないこと』5つと、開発会社に任せてよいこと」</p>
+      <ul class="list-disc list-inside space-y-1 text-gray-700 text-xs mt-1">
+        <li><strong>想定読者</strong>：顧客名簿・案件の一覧・商品の一覧を Excel で持っていて、業務システムの見積もりを頼もうとしている中小企業の経営者・担当者。情報システムの担当はいない。<strong>ファネル＝③の「検討」</strong>（システム開発のご相談の手前）。</li>
+        <li><strong>狙う検索意図・語</strong>：「業務システム データ移行 エクセル」「顧客名簿 システム 移行」＝<u>いまの Excel はそのまま渡せばよいのか、きれいにしてから渡すのか、どこまで自分でやるのか知りたい</u>。<strong>自社 GSC の90日では、この意味の語は0</strong>です（「データ移行」の表示は、ほぼ全部 <span class="font-mono">?p=7528</span> のパソコンの SSD の話）＝需要の大きさは自社の数字では分かりません。</li>
+        <li><strong>競合（本文まで読んだ2本）</strong>：<span class="font-mono">c3index.co.jp</span>（2026年7月）＝情報システム担当向けに「分析 → 変換ルール → 整える → テスト → 本番」の5ステップ・費用と期間の目安表。<span class="font-mono">gyas.co.jp</span>（2026年8月）＝「移す前と移した後」に重心・並行稼働と戻せる形。<strong>どちらもよく書けていて、手順の一般論では差がつきません。</strong>2本とも「移す作業をする人」の目線で、<u>「発注する会社の中でしか決められないこと」と「開発会社がやること」を分けて書いてはいません</u>＝ここを記事の芯にします。書く前に <span class="font-mono">harmonic-society.co.jp</span> も読むこと（本日は冒頭だけ）。</li>
+        <li><strong>タイトル案</strong>：上記／別案「Excel の顧客名簿、きれいにしてから渡す？そのまま渡す？——システムの見積もりの前に社内で決める5つ」</li>
+        <li><strong>アウトライン</strong>：
+          <ol class="list-decimal list-inside ml-3">
+            <li><strong>h2 結論：先に「きれいにする」より、先に「決める」</strong>＝表で2つに分ける：<u>社内でしか決められないこと</u>（下の5つ）／<u>開発会社に任せてよいこと</u>（日付や全角・半角をそろえる・列の対応表を作る・試しに入れてみる）。Excel は<strong>直す前の、いまのままの形で1つ見せる</strong>のが早い、と言い切る（理由＝崩れ方が見積もりの材料になるため）。</li>
+            <li><strong>h2 なぜ見積もりの前なのか</strong>＝同じシステムでも「いまのデータを入れるか・どこまで入れるか」で作業が変わる（金額は書かない・<span class="font-mono">T-101</span> へ1行）。見積書に「データ移行」の行があるか確かめる。</li>
+            <li><strong>h2 社内でしか決められないこと5つ</strong>
+              <ul class="list-disc list-inside ml-3">
+                <li>h3 1. どのファイルが「正」か（同じ名簿が何人ものパソコンにあるとき）</li>
+                <li>h3 2. どこまでさかのぼって入れるか（古い分は Excel のまま見られるように残す、も選べる）</li>
+                <li>h3 3. 「同じお客様」の決め方（社名の書き方の違い・担当者ちがい・支店）＝迷う行を誰が決めるか</li>
+                <li>h3 4. 備考欄・色・セルのメモの意味（書いた人しか知らない決まり）＝聞けるうちに書き出す</li>
+                <li>h3 5. 移した日に「合っている」と言う人と、合わせる数（件数・合計）／入れ替えの日からは Excel に書き足さない決まり</li>
+              </ul></li>
+            <li><strong>h2 開発会社に渡すもの</strong>＝いまの Excel を1つ（<u>個人情報は、渡し方を先に相談する</u>・名前を伏せた数十行でも見積もりの材料になる）／使っている人の名前と、週に何回さわるか／印刷して使っている紙。</li>
+            <li><strong>h2 やらなくてよいこと</strong>＝全部の行を手で直す／列をシステムの形に合わせて作り直す（作るシステムが決まってから変わるため）／古いファイルを全部集める。</li>
+            <li><strong>h2 システムにしないほうがよいとき</strong>＝1人で使う・件数が少ない・決まりが毎月変わる＝Excel のままで足りる（<span class="font-mono">T-072</span> へ1行）。</li>
+            <li><strong>h2 相談の前の1枚</strong>＝上の5つを1行ずつ書く空欄の表（コピーして使える形）。</li>
+          </ol>
+        </li>
+        <li><strong>内部リンク</strong>：<span class="font-mono">/service/system/</span>（顧客・案件管理）＝本命／<span class="font-mono">T-072</span>（Excel の限界・切り替える前）・<span class="font-mono">T-101</span>（見積もりの差）・<span class="font-mono">T-106</span>（作る・クラウドで済ませる）・<span class="font-mono">T-118</span>（使い方の説明）＝公開後に1行ずつ。文字化けの話は <span class="font-mono">?p=6698</span> へ1行で送り、ここでは書かない。</li>
+        <li><strong>CTA</strong>：「いまの Excel を見ながら、システムにするかどうかから相談したい方は」＝<span class="font-mono">/service/system/</span>（ページに「ヒアリング・要件整理・お見積りは無料」「システム化が本当に必要か…も含めて率直にお話しします」と公開済み＝この範囲で書く）。</li>
+        <li><strong>書かないこと</strong>：費用・期間の数字（競合の目安表を引き写さない）／お客様の実例・社名／「データの整理もお任せください」の約束（ページに書かれていないため）／個人情報の法律の判断（「渡し方を先に相談する」まで）。</li>
+        <li><strong>効果</strong>：推測：検索からの流入は小さく、予測の数字は出しません。システム開発のご相談の前に読んでもらう1本・ご相談のときにお送りできる1本としての価値が主です。<strong>工数</strong>：中（2つに分ける表・5つの決めごと・空欄の表が要る）。<strong>器</strong>＝新しいURL（自社ブログで「データ移行」を検索すると iPhone の機種変更の1本だけ・進行中の題にも同じテーマなし＝本日確認）。</li>
+        <li><strong>重ならないこと</strong>：<span class="font-mono">T-072</span>（切り替えるかどうか）・<span class="font-mono">T-106</span>（作るか・サービスで済ませるか）・<span class="font-mono">T-101</span>（見積もりの比べ方）・<span class="font-mono">T-062</span>（CSV の文字化け）・<span class="font-mono">T-100</span>（他社が作ったシステムの引き継ぎ）＝T-121 は「システムにすると決めたあと、いまのデータをどう持っていくか」だけを受け持ちます。</li>
+      </ul>
+    </div>
+    <div class="border-l-4 border-gray-300 pl-3 text-xs text-gray-700">
+      <p><strong>見送ったテーマ（2つ・競合を読んで外しました）</strong>＝① <strong>使わなくなったサイト・ドメインの閉じ方</strong>：<span class="font-mono">jprs.jp</span>・<span class="font-mono">officen-jp.com</span>・<span class="font-mono">irohodo.jp</span>・<span class="font-mono">myajo.net</span> を読みました。公的な資料と自治体の実例まで揃っていて、足せるものがありません。② <strong>終わったサービスの案内の片づけ方</strong>：<span class="font-mono">rip-ple.com</span>・<span class="font-mono">knowledge-hd.co.jp</span>（どちらも2026年11月）が、終了案内の書き方から関連記事・フォームの点検まで書いています。当社に書けるのは「自社のブログで実際に何本見つかったか」ですが、自社の数字を記事に出してよいかはお返事待ち（<span class="font-mono">T-027・T-029</span>）なので、いまは立てません。</p>
+    </div>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">🔔 社長への質問（今回）</h3>
+    <p class="text-gray-700 text-xs"><strong>新規の質問は0件</strong>です（<span class="font-mono">B-184</span>・<span class="font-mono">T-121</span> はどちらもご判断不要。もし「観光地フォト」を<u>また公開する予定がある</u>なら、1行で却下を）。<strong>社長の作業のお知らせは前回と同じ1点</strong>＝無人の回の許可に <span class="font-mono">bin/blog-handoff.py</span> が入っていないため、<strong>明日 12/14（月）00:20 の blog-improve も一式を開発へ渡せません</strong>（上の 📥）。</p>
+  </div>
+
+  <div class="bg-white border rounded-lg p-4 mb-4 text-sm">
+    <h3 class="font-bold text-gray-900 mb-2">📝 対応記録</h3>
+    <ul class="list-disc list-inside space-y-1 text-gray-700 text-xs">
+      <li><strong>from-president</strong>：12/06 夜より後の追記なし＝新しく対応する指示はありません。</li>
+      <li><strong>mailbox</strong>：<span class="font-mono">to: blog-loop-ycom</span> の新着 0通（スプール直読み）。</li>
+      <li><strong>宿題の片づけ</strong>：11/23 の blog-improve から受け取った <span class="font-mono">?p=846</span> の件は <span class="font-mono">B-184</span> にしました＝📥 の欄から外しました。</li>
+      <li><strong>開発の反映</strong>：新しい報告なし。<span class="font-mono">B-121</span>（<span class="font-mono">?p=2117</span> の題と説明文）の効果は、予定どおり 12/20 ごろに反映前と並べます（今日の GSC は 12/10 まで＝反映後4日分しかなく、良し悪しは言いません）。</li>
+      <li><strong>許可の確認</strong>：<span class="font-mono">.claude/settings.local.json</span> に <span class="font-mono">blog-handoff</span> は0件（本日検索）。</li>
+      <li><strong>件数</strong>：B1＋T1（未完了が多いので件数を絞りました）。繰り越しは 255 → 257件です（新規 2件・完了 0件）。</li>
+      <li><strong>掲示板の整理</strong>：昨日の Cycle 179 を、<a href="archive.html#c179" class="underline">アーカイブ</a>の先頭へ原文のまま移しました。このページのサイクルは本日の1つだけです。上の欄の C179 へのリンクは、アーカイブ側へ付け替えました。</li>
+      <li><strong>index を全部は読めていません</strong>：本日読んだのは、先頭〜✍️ 欄の冒頭・進行中の表の先頭4行と関係する行・繰り越し中の T の題（一覧）・📥 欄・Cycle 179 の全文。</li>
+      <li><strong>自己改善（Step 7）</strong>：<span class="font-mono">K-1139</span>＝自社の古いリンクは、サイト内検索にアドレスの一部を入れれば全記事から洗える（<span class="font-mono">B-093・B-103</span> の数え漏れが見つかった）。次から本数を書く前にこの検索を1回打つ。</li>
+      <li><strong>配信・日報</strong>：web-hanasaka へテキスト版を1通（<span class="font-mono">M-20261213T050646-blog-loop-ycom-b734c9</span>・type=report・thread=ycom-blog-facts・作業依頼は含めない）／Slack 日報を1本（ts <span class="font-mono">1797106011.310899</span>）。</li>
+    </ul>
+  </div>
+
+
   <!-- ===== 📦 Cycle 179（2026-12-12）＝ Cycle 180（2026-12-13）で index から退避・原文無改変 ===== -->
   <h2 class="text-2xl font-bold border-b-2 border-gray-300 pb-2 mb-4" id="c179">Cycle 179 — 2026-12-12（YCOM ブログ・日次）：<span class="text-sky-800"><span class="font-mono">B-183</span> 素材紹介の2本＝<span class="font-mono">?p=1494</span>（かわいいグラフ・チャートのアイコン・2015）は「グラフ かわいい」で<u>1.4位なのにクリック0</u>／<span class="font-mono">?p=3642</span>（果物のイラスト素材・2016）の「ダウンロードはこちら」の行き先が<u>中身の無いドメインのページ</u>に変わっています</span>／<span class="text-violet-800"><span class="font-mono">T-120</span> ホームページの「お知らせ」が何年も前のまま——続ける・整理する・欄ごと外す の決め方と、年末に1回見直す手順（② 信頼・③ 継続）</span>／<span class="text-gray-600">新着の便・ご指示はありません。<span class="font-mono">blog-handoff.py</span> の許可はまだ入っていません</span></h2>
 
