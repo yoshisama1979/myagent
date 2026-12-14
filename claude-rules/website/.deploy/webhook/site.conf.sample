@@ -1,0 +1,43 @@
+# 自動反映の設定。サーバーの公開フォルダの「外」に site.conf という名前で置き、chmod 600 にする。
+# 🚨 記入したものはリポジトリに入れない（合言葉と Slack の URL が入るため）。
+# 検証サイトと本番は、フォルダを分けて1つずつ置く。例: /home/<user>/deploy/<site>-staging
+
+# 知らせに出るサイトの名前
+SITE_NAME=CHANGE_ME
+
+# 取得先。鍵は ~/.ssh/config の Host で選ぶ（GitHub の読み取り専用の Deploy key）
+REPO_URL=CHANGE_ME
+
+# 反映する枝（本番＝main／検証サイト＝staging）
+BRANCH=main
+
+# リポジトリの中の、公開する部分（. ＝ 全部）
+SOURCE_DIR=.
+
+# 公開フォルダ
+DOCROOT=CHANGE_ME
+
+# GitHub の Webhook に登録する合言葉。作り方: openssl rand -hex 32（定期実行だけなら空でよい）
+WEBHOOK_SECRET=
+
+# 止まったとき・失敗したときの知らせ先。両方書くと、Slack に送れないときだけメールにする
+SLACK_WEBHOOK_URL=
+MAIL_TO=
+
+# 反映できたときも毎回知らせるか（yes / no）
+NOTIFY_SUCCESS=no
+
+# 一度に消えてよいファイルの数。超えると止まって知らせる
+MAX_DELETE=20
+
+# 反映ごとの控え（変える前のファイル）を残す数
+BACKUP_KEEP=10
+
+# 上げない・消さない・比べないもの（1行に1つ。* が使える。フォルダ名を書くと中身も対象外）
+# 書かなくても対象外: .git* .deploy .claude .vscode .env* *.md *.sh .htaccess .htpasswd
+#                     .user.ini php.ini php.cgi wp-config.php deploy-webhook.php
+EXCLUDE=documents
+EXCLUDE=rules
+EXCLUDE=bin
+EXCLUDE=css/sass
+#EXCLUDE=uploads
