@@ -42,3 +42,4 @@
 | RR-025 | y-com.info | website | `rr-ycom` | 2026-11-28 | 2027-11-28 | 有効 | — |  |  |
 | RR-026 | 横浜 今昔まち歩きキャンペーン | websystem | `rr-konjaku-machiaruki` | 2026-11-29 | 2027-11-29 | 有効 | — |  |  |
 | RR-027 | marukoma-tool | websystem | `rr-marukoma-tool` | 2026-12-07 | 2027-12-07 | 有効 | — |  |  |
+| RR-028 | 滋賀トヨタ（shigatoyota.co.jp） | website | `rr-shigatoyota` | 2026-12-14 | 2027-12-14 | 有効 | — |  |  |
